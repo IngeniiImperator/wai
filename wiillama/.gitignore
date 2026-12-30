@@ -1,0 +1,21 @@
+# downloaded weights / big binaries (ship via GitHub Releases)
+models/
+fonts/*.ttf
+*.bin
+!wii/data/*.bin
+*.zip
+*.elf
+*.dol
+wii/build/
+wii/build_bench/
+.venv/
+*.kv
+bench_host_fp32
+bench_host_q8
+# host test binaries
+tools/chat_host
+tools/host_test
+tools/ui_host
+.DS_Store
+__pycache__/
+tools/skills_test

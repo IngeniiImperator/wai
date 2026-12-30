@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<app version="1">
+  <name>WiiLlama // NC-Deck</name>
+  <coder>ved1j &amp; Syntaxis</coder>
+  <version>2.4</version>
+  <release_date>20261224</release_date>
+  <short_description>Cyberdeck UI + Matrix offline AI (33M / 15M / 260K)</short_description>
+  <long_description>Offline multi-model LLM inference on your Nintendo Wii with a Cyberpunk 2077 / Edgerunners Cyberdeck HUD across menus, model swapper, and keyboard, plus a live Matrix digital-rain phosphor terminal on raw inference screens. Click the round MODEL parameter badge (33M / 15M / 260K) or press 2 on Wiimote / Z on GameCube controller to swap models offline.</long_description>
+</app>
