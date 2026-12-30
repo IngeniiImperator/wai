@@ -1,0 +1,23 @@
+diff --git a/source/llm.c b/source/llm.c
+index 6105e4d..0000000 100644
+--- a/source/llm.c
++++ b/source/llm.c
+@@ -749,6 +749,8 @@ float *llm_forward(LlmModel *m, int token, int pos) {
+             int t = 0;
+ #ifdef GEKKO
+             if (ps_attn) {
++                // Reload GQR7 after GX_DrawDone() (libogc 3.2.x KThreadSwitchTo drops volatile GQRs)
++                __asm__ volatile("mtspr 919, %0\n\tisync" : : "r"(GQR_S8) : "memory");
+                 float s4[4] __attribute__((aligned(8)));
+                 for (; t + 4 <= pos + 1; t += 4) {
+                     qk4_s8(q, m->key_cache8 + loff + (size_t)t * kv_dim + kh * head_size, kv_dim, head_size / 2, s4);
+@@ -778,6 +780,9 @@ float *llm_forward(LlmModel *m, int token, int pos) {
+             prof_lap(pf, LLM_PROF_SOFTMAX);
+             float *xb = m->xb + h * head_size;
+             memset(xb, 0, head_size * sizeof(float));
++#ifdef GEKKO
++            if (ps_attn) __asm__ volatile("mtspr 919, %0\n\tisync" : : "r"(GQR_S8) : "memory");
++#endif
+             for (int t = 0; t <= pos; t++) {
+                 size_t at = loff + (size_t)t * kv_dim + kh * head_size;
+                 float a = att[t];

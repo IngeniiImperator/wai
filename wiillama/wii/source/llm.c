@@ -1,10 +1,63 @@
 // WiiLlama engine. See llm.h. Inference math adapted from llama2.c (MIT, Andrej Karpathy).
+#if !defined(__wii__) && !defined(_POSIX_C_SOURCE)
+#define _POSIX_C_SOURCE 200809L
+#endif
 #include "llm.h"
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <ctype.h>
+#ifdef __wii__
+#include <ogc/lwp_watchdog.h>
+#else
+#include <time.h>
+#endif
+
+// ---------------------------------------------------------------- profiling & timing
+uint64_t llm_tick_now(void) {
+#ifdef __wii__
+    return (uint64_t)gettime();
+#else
+    struct timespec ts;
+    clock_gettime(CLOCK_MONOTONIC, &ts);
+    return (uint64_t)ts.tv_sec * 1000000000ULL + (uint64_t)ts.tv_nsec;
+#endif
+}
+
+uint64_t llm_ticks_to_us(uint64_t ticks) {
+#ifdef __wii__
+    return (uint64_t)ticks_to_microsecs(ticks);
+#else
+    return (ticks + 500ULL) / 1000ULL;
+#endif
+}
+
+const char *llm_op_name(int op) {
+    static const char *const names[LLM_OP_COUNT] = {
+        "emb", "rmsnorm", "qkv", "rope", "gqa_scores", "softmax",
+        "gqa_mix", "wo", "swiglu_w1w3", "w2", "cls", "sample"
+    };
+    if (op < 0 || op >= LLM_OP_COUNT) return "unknown";
+    return names[op];
+}
+
+void llm_set_prof(Model *m, LlmProf *prof) {
+    if (m) m->prof = prof;
+}
+
+void llm_set_ps_enabled(Model *m, int enabled) {
+    if (m) m->use_ps = enabled ? 1 : 0;
+}
+
+#define PROF_LAP(pf, t_prev, op_id) do { \
+    if (pf) { \
+        uint64_t _now = llm_tick_now(); \
+        (pf)->ticks[(op_id)] += (_now - (t_prev)); \
+        (pf)->calls[(op_id)]++; \
+        (t_prev) = _now; \
+    } \
+} while (0)
 
 // ---------------------------------------------------------------- endian
 static int host_is_le(void) { uint32_t x = 1; return *(uint8_t *)&x == 1; }
@@ -58,6 +111,8 @@ static QTensor *take_layers(Cursor *c, int L, size_t n, int gs) {
 
 const char *llm_load(Model *m, uint8_t *buf, size_t len, llm_alloc_fn alloc) {
     memset(m, 0, sizeof(*m));
+    m->prof = NULL;
+    m->use_ps = 1;
     int v2 = len >= 52 && !memcmp(buf, "WLM2", 4);
     if (len < 44 || (!v2 && memcmp(buf, "WLM1", 4))) return "not a WiiLlama model (bad magic)";
     int *ci = (int *)&m->c;
@@ -143,9 +198,11 @@ static void softmax(float *x, int n) {
     for (int i = 0; i < n; i++) x[i] /= sum;
 }
 
-static void quantize(QTensor *qx, const float *x, int n, int gs) {
+static void quantize(QTensor *qx, const float *x, int n, int gs, int use_ps) {
 #ifdef GEKKO
-    if ((gs & 3) == 0) return;  // the paired-single kernels read the float activations directly
+    if (use_ps && (gs & 3) == 0) return;  // the paired-single kernels read the float activations directly
+#else
+    (void)use_ps;
 #endif
     for (int g = 0; g < n / gs; g++) {
         float wmax = 0.0f;
@@ -168,9 +225,9 @@ void att_mix_ps(float *out, const float *a, const float *v, int stride_bytes, in
 
 // W (d,n) @ x (n,) -> xout (d,). Int8 x int8 dot products per group, scaled in float.
 // xf is the unquantized activation, used by the Wii paired-single fast path.
-static void matmul(float *xout, const QTensor *x, const float *xf, const QTensor *w, int n, int d, int gs) {
+static void matmul(float *xout, const QTensor *x, const float *xf, const QTensor *w, int n, int d, int gs, int use_ps) {
 #ifdef GEKKO
-    if ((gs & 3) == 0) {
+    if (use_ps && (gs & 3) == 0) {
         int d4 = d & ~3;  // four rows at a time, then any leftovers one by one
         matmul_q8_ps_x4(xout, xf, w->q, w->s, n, d4, gs);
         if (d4 < d) {
@@ -181,6 +238,8 @@ static void matmul(float *xout, const QTensor *x, const float *xf, const QTensor
         }
         return;
     }
+#else
+    (void)use_ps;
 #endif
     (void)xf;
     for (int i = 0; i < d; i++) {
@@ -201,26 +260,34 @@ static void matmul(float *xout, const QTensor *x, const float *xf, const QTensor
 }
 
 // out[t] = dot(q, k[t]) * scale for t < count
-static void att_dot(float *out, const float *q, const float *k, int stride, int hs, int count) {
+static void att_dot(float *out, const float *q, const float *k, int stride, int hs, int count, int use_ps) {
 #ifdef GEKKO
-    att_dot_ps(out, q, k, stride * 4, hs, count);
+    if (use_ps) {
+        att_dot_ps(out, q, k, stride * 4, hs, count);
+        return;
+    }
 #else
+    (void)use_ps;
+#endif
     for (int t = 0; t < count; t++, k += stride) {
         float score = 0.0f;
         for (int i = 0; i < hs; i++) score += q[i] * k[i];
         out[t] = score;
     }
-#endif
 }
 
 // out += sum_t a[t] * v[t]
-static void att_mix(float *out, const float *a, const float *v, int stride, int hs, int count) {
+static void att_mix(float *out, const float *a, const float *v, int stride, int hs, int count, int use_ps) {
 #ifdef GEKKO
-    att_mix_ps(out, a, v, stride * 4, hs, count);
+    if (use_ps) {
+        att_mix_ps(out, a, v, stride * 4, hs, count);
+        return;
+    }
 #else
+    (void)use_ps;
+#endif
     for (int t = 0; t < count; t++, v += stride)
         for (int i = 0; i < hs; i++) out[i] += a[t] * v[i];
-#endif
 }
 
 // cos/sin of the rotary angle of each pair of a head, for a (possibly negative) position offset
@@ -247,6 +314,9 @@ static float *forward(Model *m, int token, int pos, int want_logits) {
     int D = c->dim, H = c->hidden_dim, gs = c->gs;
     int kv_dim = D * c->n_kv_heads / c->n_heads, kv_mul = c->n_heads / c->n_kv_heads;
     int hs = D / c->n_heads;
+    int use_ps = m->use_ps;
+    LlmProf *pf = m->prof;
+    uint64_t t_prev = pf ? llm_tick_now() : 0;
     float *x = m->x;
     g_eps = c->norm_eps;
     float rcos[MAX_HEAD_PAIRS], rsin[MAX_HEAD_PAIRS];
@@ -256,19 +326,23 @@ static float *forward(Model *m, int token, int pos, int want_logits) {
         size_t k = (size_t)token * D + i;
         x[i] = m->tok.q[k] * m->tok.s[k / gs];
     }
+    PROF_LAP(pf, t_prev, LLM_OP_EMB);
 
     for (int l = 0; l < c->n_layers; l++) {
         rmsnorm(m->xb, x, m->rms_att + l * D, D);
+        PROF_LAP(pf, t_prev, LLM_OP_RMSNORM);
         size_t loff = (size_t)l * c->seq_len * kv_dim;
         float *k = m->key_cache + loff + (size_t)pos * kv_dim;
         float *v = m->value_cache + loff + (size_t)pos * kv_dim;
-        quantize(&m->xq, m->xb, D, gs);
-        matmul(m->q, &m->xq, m->xb, &m->wq[l], D, D, gs);
-        matmul(k, &m->xq, m->xb, &m->wk[l], D, kv_dim, gs);
-        matmul(v, &m->xq, m->xb, &m->wv[l], D, kv_dim, gs);
+        quantize(&m->xq, m->xb, D, gs, use_ps);
+        matmul(m->q, &m->xq, m->xb, &m->wq[l], D, D, gs, use_ps);
+        matmul(k, &m->xq, m->xb, &m->wk[l], D, kv_dim, gs, use_ps);
+        matmul(v, &m->xq, m->xb, &m->wv[l], D, kv_dim, gs, use_ps);
+        PROF_LAP(pf, t_prev, LLM_OP_QKV);
 
         rope_apply(m->q, D, hs, rcos, rsin);
         rope_apply(k, kv_dim, hs, rcos, rsin);
+        PROF_LAP(pf, t_prev, LLM_OP_ROPE);
 
         // multi-head attention
         float isq = 1.0f / sqrtf((float)hs);
@@ -276,35 +350,48 @@ static float *forward(Model *m, int token, int pos, int want_logits) {
             float *q = m->q + h * hs;
             float *att = m->att + (size_t)h * c->seq_len;
             size_t hoff = loff + (h / kv_mul) * hs;
-            att_dot(att, q, m->key_cache + hoff, kv_dim, hs, pos + 1);
+            att_dot(att, q, m->key_cache + hoff, kv_dim, hs, pos + 1, use_ps);
             for (int t = 0; t <= pos; t++) att[t] *= isq;
+            PROF_LAP(pf, t_prev, LLM_OP_GQA_SCORES);
             softmax(att, pos + 1);
+            PROF_LAP(pf, t_prev, LLM_OP_SOFTMAX);
             float *xb = m->xb + h * hs;
             memset(xb, 0, hs * sizeof(float));
-            att_mix(xb, att, m->value_cache + hoff, kv_dim, hs, pos + 1);
+            att_mix(xb, att, m->value_cache + hoff, kv_dim, hs, pos + 1, use_ps);
+            PROF_LAP(pf, t_prev, LLM_OP_GQA_MIX);
         }
-        quantize(&m->xq, m->xb, D, gs);
-        matmul(m->xb2, &m->xq, m->xb, &m->wo[l], D, D, gs);
+        quantize(&m->xq, m->xb, D, gs, use_ps);
+        matmul(m->xb2, &m->xq, m->xb, &m->wo[l], D, D, gs, use_ps);
         for (int i = 0; i < D; i++) x[i] += m->xb2[i];
+        PROF_LAP(pf, t_prev, LLM_OP_WO);
 
         // FFN (SwiGLU)
         rmsnorm(m->xb, x, m->rms_ffn + l * D, D);
-        quantize(&m->xq, m->xb, D, gs);
-        matmul(m->hb, &m->xq, m->xb, &m->w1[l], D, H, gs);
-        matmul(m->hb2, &m->xq, m->xb, &m->w3[l], D, H, gs);
+        PROF_LAP(pf, t_prev, LLM_OP_RMSNORM);
+        quantize(&m->xq, m->xb, D, gs, use_ps);
+        matmul(m->hb, &m->xq, m->xb, &m->w1[l], D, H, gs, use_ps);
+        matmul(m->hb2, &m->xq, m->xb, &m->w3[l], D, H, gs, use_ps);
         for (int i = 0; i < H; i++) {
             float a = m->hb[i];
             m->hb[i] = a * (1.0f / (1.0f + expf(-a))) * m->hb2[i];
         }
-        quantize(&m->hq, m->hb, H, gs);
-        matmul(m->xb, &m->hq, m->hb, &m->w2[l], H, D, gs);
+        PROF_LAP(pf, t_prev, LLM_OP_SWIGLU_W1W3);
+        quantize(&m->hq, m->hb, H, gs, use_ps);
+        matmul(m->xb, &m->hq, m->hb, &m->w2[l], H, D, gs, use_ps);
         for (int i = 0; i < D; i++) x[i] += m->xb[i];
+        PROF_LAP(pf, t_prev, LLM_OP_W2);
     }
 
-    if (!want_logits) return NULL;  // reading a prompt: the output layer is ~40% of the work
+    if (!want_logits) {
+        if (pf) pf->tokens_prefill++;
+        return NULL;  // reading a prompt: the output layer is ~40% of the work
+    }
     rmsnorm(x, x, m->rms_final, D);
-    quantize(&m->xq, x, D, gs);
-    matmul(m->logits, &m->xq, x, &m->wcls, D, c->vocab_size, gs);
+    PROF_LAP(pf, t_prev, LLM_OP_RMSNORM);
+    quantize(&m->xq, x, D, gs, use_ps);
+    matmul(m->logits, &m->xq, x, &m->wcls, D, c->vocab_size, gs, use_ps);
+    PROF_LAP(pf, t_prev, LLM_OP_CLS);
+    if (pf) pf->tokens_decode++;
     return m->logits;
 }
 float *llm_forward(Model *m, int token, int pos) { return forward(m, token, pos, 1); }
@@ -552,7 +639,13 @@ int llm_generate(Model *m, Tokenizer *t, Sampler *s, const char *prompt, int ste
     while (pos < steps) {
         int next;
         if (pos < np - 1) { llm_feed(m, token, pos); next = ptoks[pos + 1]; }
-        else next = sample(s, llm_forward(m, token, pos));
+        else {
+            float *logits = llm_forward(m, token, pos);
+            LlmProf *pf = m->prof;
+            uint64_t t_samp = pf ? llm_tick_now() : 0;
+            next = sample(s, logits);
+            PROF_LAP(pf, t_samp, LLM_OP_SAMPLE);
+        }
         if (pos >= np - 1) generated++;
         pos++;
         if (next == 1) break;  // BOS = end of story
@@ -707,7 +800,10 @@ int chat_send(Chat *c, Model *m, Tokenizer *t, Sampler *s, const char *msg, int 
         if (p - reply_start >= 4)
             for (int i = reply_start; i + 3 < p; i++)
                 if (h[i] == h[p - 3] && h[i + 1] == h[p - 2] && h[i + 2] == h[p - 1]) logits[h[i + 3]] = -1e30f;
+        LlmProf *pf = m->prof;
+        uint64_t t_samp = pf ? llm_tick_now() : 0;
         int next = sample(s, logits);
+        PROF_LAP(pf, t_samp, LLM_OP_SAMPLE);
         if (next == c->im_end || next == 2 || next == c->im_start) break;
         generated++;
         const char *piece = tok_decode(t, prev < 0 ? 1 : prev, next);  // first piece: drop leading space
@@ -748,7 +844,7 @@ void llm_selftest(void) {
             int gs = gss[g];
             QTensor q = {w, ws};
             out[d] = 1234.5f;
-            matmul(out, &q, x, &q, N, d, gs);
+            matmul(out, &q, x, &q, N, d, gs, 1);
             if (out[d] != 1234.5f) bad++;
             for (int i = 0; i < d; i++) {
                 float v = 0, mag = 1;
@@ -759,10 +855,10 @@ void llm_selftest(void) {
     for (int hs = 2; hs <= 48; hs += 2)
         for (int n = 1; n <= R; n++) {
             out[n] = 1234.5f;
-            att_dot(out, x, kv, 104, hs, n);
+            att_dot(out, x, kv, 104, hs, n, 1);
             if (out[n] != 1234.5f) bad++;
             for (int i = 0; i < 64; i++) mix[i] = i;
-            att_mix(mix, x, kv, 104, hs, n);
+            att_mix(mix, x, kv, 104, hs, n, 1);
             for (int t = 0; t < n; t++) { float v = 0; for (int i = 0; i < hs; i++) v += x[i] * kv[t * 104 + i]; CHECK(out[t], v, 50.0f); }
             for (int i = 0; i < 64; i++) { float v = i; if (i < hs) for (int t = 0; t < n; t++) v += x[t] * kv[t * 104 + i]; CHECK(mix[i], v, 50.0f); }
         }

@@ -1,0 +1,38 @@
+{
+  "test_id": "t1_5_manifest_reconcile",
+  "description": "Reconcile stage8_post_deploy_manifest.json expected SHA-256 and byte sizes against observed artifact records.",
+  "expected_manifest": [
+    {
+      "path": "SD:/apps/wiillama/boot.dol",
+      "bytes": 16,
+      "sha256": "38d1a61ed17aee38932cc3094335d2fac88907be2e7f0b411cdada398f087f4f"
+    },
+    {
+      "path": "SD:/apps/wiillama/model.bin",
+      "bytes": 17,
+      "sha256": "0a0d0be85ce752af338520a0b0eeb27e92204c6871e1e052bf8c63c28530c2e9"
+    },
+    {
+      "path": "SD:/apps/wiillama/slice_hdr.bin",
+      "bytes": 19,
+      "sha256": "bdf788dea0ac60301841d1ede1a73a708eabec62b28db32754414a7e8cf7ad06"
+    }
+  ],
+  "observed_artifacts": [
+    {
+      "path": "SD:/apps/wiillama/boot.dol",
+      "bytes": 16,
+      "sha256": "38d1a61ed17aee38932cc3094335d2fac88907be2e7f0b411cdada398f087f4f"
+    },
+    {
+      "path": "SD:/apps/wiillama/model.bin",
+      "bytes": 18,
+      "sha256": "f730170ee3c9719ed8376bb11db254f7270d980f4b9e4b8ab7a2e4965cdeb1b3"
+    },
+    {
+      "path": "SD:/apps/wiillama/slice_hdr.bin",
+      "bytes": 19,
+      "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+    }
+  ]
+}

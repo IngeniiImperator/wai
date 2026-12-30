@@ -358,7 +358,7 @@ static int build_chat_turn_tokens(Chat *c, Tokenizer *t, const char *user_msg, i
 static void run_decode_pass(Model *m, Tokenizer *tok, Sampler *s, Chat *chat_opt,
                             int chat_mode, double chat_prime_ms,
                             float temp, int topk, float topp, float rep_pen, uint64_t seed,
-                            DecodeStats *st) {
+                            int steps, LlmProf *prof_opt, DecodeStats *st) {
     static uint64_t step_us[DEC_STEPS];
     static uint64_t sorted_us[DEC_STEPS];
     static int gen_ids[DEC_STEPS];
@@ -368,9 +368,12 @@ static void run_decode_pass(Model *m, Tokenizer *tok, Sampler *s, Chat *chat_opt
     int pos = 0;
     int prefix_len = 0;
 
+    if (steps <= 0 || steps > DEC_STEPS) steps = DEC_STEPS;
+
     memset(st, 0, sizeof(*st));
     st->first_eos_step = -1;
     clear_kv(m);
+    llm_set_prof(m, NULL);
 
     if (chat_mode && chat_opt) {
         chat_prime(chat_opt, m, tok, STOCK_EXAMPLES);
@@ -400,7 +403,12 @@ static void run_decode_pass(Model *m, Tokenizer *tok, Sampler *s, Chat *chat_opt
     size_t prev_len = 0;
     int prev_for_decode = -1;
 
-    for (int step = 0; step < DEC_STEPS; step++) {
+    if (prof_opt) {
+        memset(prof_opt, 0, sizeof(*prof_opt));
+        llm_set_prof(m, prof_opt);
+    }
+
+    for (int step = 0; step < steps; step++) {
         bench_tick_t ts0 = tick_now();
         hist_buf[nhist++] = cur_tok;
         float *logits = llm_forward(m, cur_tok, pos++);
@@ -411,7 +419,12 @@ static void run_decode_pass(Model *m, Tokenizer *tok, Sampler *s, Chat *chat_opt
             s->hist = NULL;
             s->nhist = 0;
         }
+        uint64_t t_samp = prof_opt ? llm_tick_now() : 0;
         int next = sample(s, logits);
+        if (prof_opt) {
+            prof_opt->ticks[LLM_OP_SAMPLE] += (llm_tick_now() - t_samp);
+            prof_opt->calls[LLM_OP_SAMPLE]++;
+        }
         uint64_t dt = tick_diff_us(ts0, tick_now());
         step_us[step] = dt;
         if (step == 0) {
@@ -440,32 +453,45 @@ static void run_decode_pass(Model *m, Tokenizer *tok, Sampler *s, Chat *chat_opt
         (void)prefix_len;
     }
 
+    llm_set_prof(m, NULL);
+
     uint64_t total_us = 0;
-    for (int i = 0; i < DEC_STEPS; i++) {
+    for (int i = 0; i < steps; i++) {
         total_us += step_us[i];
         sorted_us[i] = step_us[i];
     }
-    qsort(sorted_us, DEC_STEPS, sizeof(uint64_t), cmp_u64);
+    qsort(sorted_us, (size_t)steps, sizeof(uint64_t), cmp_u64);
 
-    st->steps = DEC_STEPS;
+    st->steps = steps;
     st->total_decode_ms = (double)total_us / 1000.0;
-    st->tok_per_s = total_us > 0 ? ((double)DEC_STEPS * 1000000.0 / (double)total_us) : 0.0;
-    st->mean_ms = st->total_decode_ms / (double)DEC_STEPS;
+    st->tok_per_s = total_us > 0 ? ((double)steps * 1000000.0 / (double)total_us) : 0.0;
+    st->mean_ms = st->total_decode_ms / (double)steps;
     st->min_ms = (double)sorted_us[0] / 1000.0;
-    st->p50_ms = 0.5 * ((double)sorted_us[63] + (double)sorted_us[64]) / 1000.0;
-    st->p95_ms = (double)sorted_us[121] / 1000.0;
-    st->max_ms = (double)sorted_us[DEC_STEPS - 1] / 1000.0;
-    st->fnv1a64 = fnv1a_tokens(gen_ids, DEC_STEPS);
+    if ((steps & 1) != 0) {
+        st->p50_ms = (double)sorted_us[steps / 2] / 1000.0;
+    } else {
+        st->p50_ms = 0.5 * ((double)sorted_us[steps / 2 - 1] + (double)sorted_us[steps / 2]) / 1000.0;
+    }
+    int idx95 = (steps * 95) / 100;
+    if (idx95 >= steps) idx95 = steps - 1;
+    st->p95_ms = (double)sorted_us[idx95] / 1000.0;
+    st->max_ms = (double)sorted_us[steps - 1] / 1000.0;
+    st->fnv1a64 = fnv1a_tokens(gen_ids, steps);
 }
 
 #ifndef __wii__
 static uint8_t *load_host_data_file(const char *fname, size_t *out_len) {
-    const char *dir = getenv("WII_DATA_DIR");
-    if (!dir) dir = "wii/data";
+    const char *env_dir = getenv("WII_DATA_DIR");
+    const char *dirs[4] = { env_dir, "wii/data", "data", "wiillama/wii/data" };
     char path[512];
-    snprintf(path, sizeof(path), "%s/%s", dir, fname);
     uint64_t dummy_us = 0;
-    return load_file_raw(path, out_len, &dummy_us, 0);
+    for (int i = 0; i < 4; i++) {
+        if (!dirs[i] || !dirs[i][0]) continue;
+        snprintf(path, sizeof(path), "%s/%s", dirs[i], fname);
+        uint8_t *buf = load_file_raw(path, out_len, &dummy_us, 0);
+        if (buf) return buf;
+    }
+    return NULL;
 }
 #endif
 
@@ -509,18 +535,49 @@ int main(int argc, char **argv) {
 #else
     int arg_base = 1;
 #endif
-    const char *model_arg = (argc > arg_base && argv[arg_base] && argv[arg_base][0]) ? argv[arg_base] : "auto";
-    const char *run_tag = (argc > arg_base + 1 && argv[arg_base + 1] && argv[arg_base + 1][0]) ? argv[arg_base + 1] : "run1";
+    const char *model_arg = "auto";
+    const char *run_tag = "run1";
 #ifdef __wii__
-    const char *mode_arg = (argc > arg_base + 2 && argv[arg_base + 2] && argv[arg_base + 2][0]) ? argv[arg_base + 2] : "wait";
+    const char *mode_arg = "wait";
     const char *platform_name = "wii-broadway-729mhz-gekko-ps";
+    const char *timer_name = "mftb_60.75MHz";
 #elif defined(HOST_BENCH_FP32)
-    const char *mode_arg = (argc > arg_base + 2 && argv[arg_base + 2] && argv[arg_base + 2][0]) ? argv[arg_base + 2] : ".";
+    const char *mode_arg = ".";
     const char *platform_name = "host-x86_64-w_q8-x_fp32";
+    const char *timer_name = "clock_gettime_monotonic_ns";
 #else
-    const char *mode_arg = (argc > arg_base + 2 && argv[arg_base + 2] && argv[arg_base + 2][0]) ? argv[arg_base + 2] : ".";
+    const char *mode_arg = ".";
     const char *platform_name = "host-x86_64-w_q8-x_q8";
+    const char *timer_name = "clock_gettime_monotonic_ns";
 #endif
+    int cli_pass_c_steps = 0;
+    int ops_only = 0;
+    int pos_idx = 0;
+    for (int i = arg_base; i < argc; i++) {
+        const char *a = argv[i];
+        if (!a || !a[0]) continue;
+        if (strcmp(a, "--help") == 0 || strcmp(a, "-h") == 0) {
+            printf("Usage: %s [model|auto|260k] [run_tag] [out_dir|wait|exit]\n"
+                   "  or flags: --model <path> --tag <tag> --out <dir> --pass-c-steps <N> --ops-only\n",
+                   argc > 0 && argv[0] ? argv[0] : "bench_host");
+            return 0;
+        } else if (strcmp(a, "--model") == 0 && i + 1 < argc) {
+            model_arg = argv[++i];
+        } else if (strcmp(a, "--tag") == 0 && i + 1 < argc) {
+            run_tag = argv[++i];
+        } else if ((strcmp(a, "--out") == 0 || strcmp(a, "--mode") == 0) && i + 1 < argc) {
+            mode_arg = argv[++i];
+        } else if (strcmp(a, "--pass-c-steps") == 0 && i + 1 < argc) {
+            cli_pass_c_steps = atoi(argv[++i]);
+        } else if (strcmp(a, "--ops-only") == 0) {
+            ops_only = 1;
+        } else {
+            if (pos_idx == 0) model_arg = a;
+            else if (pos_idx == 1) run_tag = a;
+            else if (pos_idx == 2) mode_arg = a;
+            pos_idx++;
+        }
+    }
 
     printf("=== WiiLlama Raw Hardware Telemetry (%s) ===\n", platform_name);
     printf("Model spec: %s | Tag: %s\n", model_arg, run_tag);
@@ -700,28 +757,91 @@ int main(int argc, char **argv) {
            prefill_counts[1], prefill_tps[1],
            prefill_counts[2], prefill_tps[2]);
 
-    // [5/7] Greedy decode (temp=0.0, 128 tok) + FNV-1a parity hash
+    // [5/7] Pass A (PS, prof=NULL, 128 tok), Pass B (PS, prof=ON, 128 tok), Pass C (Scalar, prof=ON)
+    llm_set_ps_enabled(&m, 1);
+    llm_set_prof(&m, NULL);
     DecodeStats greedy_st;
     run_decode_pass(&m, &tok, &sampler, chat_mode ? &chat : NULL,
-                    chat_mode, chat_prime_ms, 0.0f, 0, 1.0f, 1.0f, 42ULL, &greedy_st);
-    printf("[5/7] Greedy 128: %.2f tok/s | TTFT=%.1f ms | p50=%.2f p95=%.2f ms | FNV=%016llx\n",
-           greedy_st.tok_per_s, greedy_st.ttft_warm_ms, greedy_st.p50_ms, greedy_st.p95_ms,
+                    chat_mode, chat_prime_ms, 0.0f, 0, 1.0f, 1.0f, 42ULL,
+                    DEC_STEPS, NULL, &greedy_st);
+    printf("[5/7] Pass A (PS, prof=NULL, %d): %.2f tok/s | TTFT=%.1f ms | p50=%.2f p95=%.2f ms | FNV=%016llx\n",
+           greedy_st.steps, greedy_st.tok_per_s, greedy_st.ttft_warm_ms, greedy_st.p50_ms, greedy_st.p95_ms,
            (unsigned long long)greedy_st.fnv1a64);
+
+    static LlmProf prof_ps;
+    DecodeStats pass_b_st;
+    llm_set_ps_enabled(&m, 1);
+    run_decode_pass(&m, &tok, &sampler, chat_mode ? &chat : NULL,
+                    chat_mode, chat_prime_ms, 0.0f, 0, 1.0f, 1.0f, 42ULL,
+                    DEC_STEPS, &prof_ps, &pass_b_st);
+    int parity_ab = (pass_b_st.fnv1a64 == greedy_st.fnv1a64);
+    double pass_b_overhead_pct = (greedy_st.total_decode_ms > 0.0)
+        ? ((pass_b_st.total_decode_ms - greedy_st.total_decode_ms) / greedy_st.total_decode_ms * 100.0)
+        : 0.0;
+    printf("[5b/7] Pass B (PS, prof=ON, %d): %.2f tok/s | ovh=%.2f%% | FNV=%016llx (%s)\n",
+           pass_b_st.steps, pass_b_st.tok_per_s, pass_b_overhead_pct,
+           (unsigned long long)pass_b_st.fnv1a64, parity_ab ? "PARITY_OK" : "PARITY_MISMATCH");
+
+    int pass_c_steps = (cli_pass_c_steps > 0)
+        ? cli_pass_c_steps
+        : ((m.c.vocab_size <= 1024 && m.c.dim <= 128) ? DEC_STEPS : 32);
+    if (pass_c_steps > DEC_STEPS) pass_c_steps = DEC_STEPS;
+    static LlmProf prof_scalar;
+    DecodeStats pass_c_st;
+    llm_set_ps_enabled(&m, 0);
+    run_decode_pass(&m, &tok, &sampler, chat_mode ? &chat : NULL,
+                    chat_mode, chat_prime_ms, 0.0f, 0, 1.0f, 1.0f, 42ULL,
+                    pass_c_steps, &prof_scalar, &pass_c_st);
+    llm_set_ps_enabled(&m, 1);
+    llm_set_prof(&m, NULL);
+
+    double overall_ps_speedup = (pass_b_st.mean_ms > 0.0) ? (pass_c_st.mean_ms / pass_b_st.mean_ms) : 0.0;
+    printf("[5c/7] Pass C (Scalar, prof=ON, %d): %.2f tok/s | mean=%.2f ms | speedup=%.2fx | FNV=%016llx\n",
+           pass_c_st.steps, pass_c_st.tok_per_s, pass_c_st.mean_ms, overall_ps_speedup,
+           (unsigned long long)pass_c_st.fnv1a64);
+
+    uint64_t ps_total_ticks = 0, sc_total_ticks = 0;
+    for (int op = 0; op < LLM_OP_COUNT; op++) {
+        ps_total_ticks += prof_ps.ticks[op];
+        sc_total_ticks += prof_scalar.ticks[op];
+    }
+    double ps_sum_ops_ms = (double)llm_ticks_to_us(ps_total_ticks) / 1000.0;
+    double sc_sum_ops_ms = (double)llm_ticks_to_us(sc_total_ticks) / 1000.0;
+
+    printf("      Op breakdown (PS us/tok | share | Scalar us/tok | speedup):\n");
+    for (int op = 0; op < LLM_OP_COUNT; op++) {
+        double ps_us = (double)llm_ticks_to_us(prof_ps.ticks[op]) / (double)pass_b_st.steps;
+        double ps_pct = ps_total_ticks > 0 ? (double)prof_ps.ticks[op] * 100.0 / (double)ps_total_ticks : 0.0;
+        double sc_us = (double)llm_ticks_to_us(prof_scalar.ticks[op]) / (double)pass_c_st.steps;
+        double spd = ps_us > 0.0 ? (sc_us / ps_us) : 0.0;
+        printf("        %-12s %8.1f us (%5.1f%%) | %9.1f us | %5.2fx\n",
+               llm_op_name(op), ps_us, ps_pct, sc_us, spd);
+    }
 
     // [6/7] Sampled decode (temp=0.4, top_k=35, top_p=0.55, rep_penalty=1.176, 128 tok)
     DecodeStats sampled_st;
+    memset(&sampled_st, 0, sizeof(sampled_st));
+    sampled_st.first_eos_step = -1;
+    int depth_pts[4] = {0, 0, 0, 0};
+    double depth_ms[4] = {0, 0, 0, 0}, depth_tps[4] = {0, 0, 0, 0};
+    int forget_from = 0, forget_to = 0, forget_end = 0, forget_shifted = 0;
+    double llm_forget_ms = 0.0, endurance_ms = 0.0;
+    int endurance_total_gen = 0, endurance_evictions = 0;
+    size_t heap_before_turns = heap_used_bytes(), heap_after_turn1 = heap_before_turns, heap_after_turn10 = heap_before_turns;
+    long heap_drift_bytes = 0, heap_delta_vs_pre = 0;
+
+    if (!ops_only) {
     run_decode_pass(&m, &tok, &sampler, chat_mode ? &chat : NULL,
-                    chat_mode, chat_prime_ms, 0.4f, 35, 0.55f, 1.176f, 0x5749494C4C414D41ULL, &sampled_st);
+                    chat_mode, chat_prime_ms, 0.4f, 35, 0.55f, 1.176f, 0x5749494C4C414D41ULL,
+                    DEC_STEPS, NULL, &sampled_st);
     printf("[6/7] Sampled 128: %.2f tok/s | p50=%.2f p95=%.2f max=%.2f ms\n",
            sampled_st.tok_per_s, sampled_st.p50_ms, sampled_st.p95_ms, sampled_st.max_ms);
 
     // [7/7] Context-depth scaling + llm_forget() RoPE shift + 10-turn zero-heap-drift endurance
-    int depth_pts[4];
     if (m.c.seq_len >= 1024) { depth_pts[0] = 64; depth_pts[1] = 256; depth_pts[2] = 512; depth_pts[3] = 896; }
     else if (m.c.seq_len >= 512) { depth_pts[0] = 64; depth_pts[1] = 192; depth_pts[2] = 384; depth_pts[3] = 496; }
     else { depth_pts[0] = 32; depth_pts[1] = 96; depth_pts[2] = 160; depth_pts[3] = m.c.seq_len - 16; }
 
-    double depth_ms[4], depth_tps[4];
     clear_kv(&m);
     int cur_pos = 0;
     for (int d = 0; d < 4; d++) {
@@ -742,9 +862,9 @@ int main(int argc, char **argv) {
     }
 
     // Fill remaining positions up to forget_end and time llm_forget()
-    int forget_from = (m.c.seq_len >= 1024) ? 128 : 64;
-    int forget_to = (m.c.seq_len >= 1024) ? 256 : 128;
-    int forget_end = m.c.seq_len;
+    forget_from = (m.c.seq_len >= 1024) ? 128 : 64;
+    forget_to = (m.c.seq_len >= 1024) ? 256 : 128;
+    forget_end = m.c.seq_len;
     while (cur_pos < forget_end) {
         llm_feed(&m, prefill_seq[cur_pos & 1023], cur_pos);
         cur_pos++;
@@ -752,8 +872,8 @@ int main(int argc, char **argv) {
     bench_tick_t tfg = tick_now();
     llm_forget(&m, forget_from, forget_to, forget_end);
     uint64_t forget_us = tick_diff_us(tfg, tick_now());
-    double llm_forget_ms = (double)forget_us / 1000.0;
-    int forget_shifted = forget_end - forget_to;
+    llm_forget_ms = (double)forget_us / 1000.0;
+    forget_shifted = forget_end - forget_to;
 
     // 10-turn endurance check (steady-state heap after Turn 1 vs after Turn 10)
     static const char *const ENDURANCE_MSGS[10] = {
@@ -775,10 +895,10 @@ int main(int argc, char **argv) {
     if (chat_mode) {
         chat_reset(&chat);
     }
-    size_t heap_before_turns = heap_used_bytes();
-    size_t heap_after_turn1 = 0;
-    int endurance_total_gen = 0;
-    int endurance_evictions = 0;
+    heap_before_turns = heap_used_bytes();
+    heap_after_turn1 = 0;
+    endurance_total_gen = 0;
+    endurance_evictions = 0;
     bench_tick_t tend0 = tick_now();
     for (int turn = 0; turn < 10; turn++) {
         if (chat_mode) {
@@ -792,16 +912,19 @@ int main(int argc, char **argv) {
         if (turn == 0) heap_after_turn1 = heap_used_bytes();
     }
     uint64_t endurance_us = tick_diff_us(tend0, tick_now());
-    double endurance_ms = (double)endurance_us / 1000.0;
-    size_t heap_after_turn10 = heap_used_bytes();
-    long heap_drift_bytes = (long)heap_after_turn10 - (long)heap_after_turn1;
-    long heap_delta_vs_pre = (long)heap_after_turn10 - (long)heap_before_turns;
+    endurance_ms = (double)endurance_us / 1000.0;
+    heap_after_turn10 = heap_used_bytes();
+    heap_drift_bytes = (long)heap_after_turn10 - (long)heap_after_turn1;
+    heap_delta_vs_pre = (long)heap_after_turn10 - (long)heap_before_turns;
 
     printf("[7/7] Depth tok/s: @%d=%.1f @%d=%.1f @%d=%.1f @%d=%.1f\n",
            depth_pts[0], depth_tps[0], depth_pts[1], depth_tps[1],
            depth_pts[2], depth_tps[2], depth_pts[3], depth_tps[3]);
     printf("      llm_forget(%d->%d, %d shifted): %.2f ms | 10-turn drift=%ld B (evict=%d)\n",
            forget_to, forget_from, forget_shifted, llm_forget_ms, heap_drift_bytes, endurance_evictions);
+    } else {
+        printf("[6/7] Skipped (--ops-only)\n[7/7] Skipped (--ops-only)\n");
+    }
 
     // Format JSON and CSV outputs
     char esc_src[300], esc_greedy[512], esc_sampled[512];
@@ -987,16 +1110,115 @@ int main(int argc, char **argv) {
         depth_pts[0], depth_tps[0], depth_pts[1], depth_tps[1], depth_pts[2], depth_tps[2], depth_pts[3], depth_tps[3],
         llm_forget_ms, heap_drift_bytes);
 
+    // Format per-operator profile JSON & CSV (bench_op_profile.json / bench_op_profile.csv)
+#ifdef GEKKO
+    const int ps_kernel_active = 1;
+#else
+    const int ps_kernel_active = 0;
+#endif
+    static char op_json_buf[8192];
+    int oj = snprintf(
+        op_json_buf, sizeof(op_json_buf),
+        "{\n"
+        "  \"platform\": \"%s\",\n"
+        "  \"run_tag\": \"%s\",\n"
+        "  \"model_source\": \"%s\",\n"
+        "  \"model_bytes\": %lu,\n"
+        "  \"timer\": \"%s\",\n"
+        "  \"ps_kernel_active\": %d,\n"
+        "  \"config\": {\n"
+        "    \"dim\": %d, \"hidden_dim\": %d, \"n_layers\": %d,\n"
+        "    \"n_heads\": %d, \"n_kv_heads\": %d, \"vocab_size\": %d,\n"
+        "    \"seq_len\": %d, \"group_size\": %d, \"shared\": %d, \"chat_mode\": %d\n"
+        "  },\n"
+        "  \"pass_a_baseline\": {\n"
+        "    \"use_ps\": 1, \"prof_enabled\": 0, \"steps\": %d,\n"
+        "    \"total_ms\": %.3f, \"tok_per_s\": %.3f, \"mean_ms\": %.3f, \"p50_ms\": %.3f, \"p95_ms\": %.3f,\n"
+        "    \"fnv1a64_hex\": \"%016llx\"\n"
+        "  },\n"
+        "  \"pass_b_ps_profiled\": {\n"
+        "    \"use_ps\": 1, \"prof_enabled\": 1, \"steps\": %d,\n"
+        "    \"total_ms\": %.3f, \"tok_per_s\": %.3f, \"mean_ms\": %.3f, \"p50_ms\": %.3f, \"p95_ms\": %.3f,\n"
+        "    \"sum_ops_ms\": %.3f, \"overhead_vs_pass_a_pct\": %.3f, \"parity_vs_pass_a\": %d,\n"
+        "    \"tokens_prefill\": %u, \"tokens_decode\": %u,\n"
+        "    \"fnv1a64_hex\": \"%016llx\"\n"
+        "  },\n"
+        "  \"pass_c_scalar_profiled\": {\n"
+        "    \"use_ps\": 0, \"prof_enabled\": 1, \"steps\": %d,\n"
+        "    \"total_ms\": %.3f, \"tok_per_s\": %.3f, \"mean_ms\": %.3f, \"p50_ms\": %.3f, \"p95_ms\": %.3f,\n"
+        "    \"sum_ops_ms\": %.3f, \"tokens_prefill\": %u, \"tokens_decode\": %u,\n"
+        "    \"fnv1a64_hex\": \"%016llx\"\n"
+        "  },\n"
+        "  \"overall_ps_speedup\": %.4f,\n"
+        "  \"operators\": [\n",
+        platform_name, run_tag, esc_src, (unsigned long)mlen, timer_name, ps_kernel_active,
+        m.c.dim, m.c.hidden_dim, m.c.n_layers, m.c.n_heads, m.c.n_kv_heads, m.c.vocab_size,
+        m.c.seq_len, m.c.gs, m.c.shared, chat_mode,
+        greedy_st.steps, greedy_st.total_decode_ms, greedy_st.tok_per_s, greedy_st.mean_ms,
+        greedy_st.p50_ms, greedy_st.p95_ms, (unsigned long long)greedy_st.fnv1a64,
+        pass_b_st.steps, pass_b_st.total_decode_ms, pass_b_st.tok_per_s, pass_b_st.mean_ms,
+        pass_b_st.p50_ms, pass_b_st.p95_ms, ps_sum_ops_ms, pass_b_overhead_pct, parity_ab,
+        (unsigned)prof_ps.tokens_prefill, (unsigned)prof_ps.tokens_decode,
+        (unsigned long long)pass_b_st.fnv1a64,
+        pass_c_st.steps, pass_c_st.total_decode_ms, pass_c_st.tok_per_s, pass_c_st.mean_ms,
+        pass_c_st.p50_ms, pass_c_st.p95_ms, sc_sum_ops_ms,
+        (unsigned)prof_scalar.tokens_prefill, (unsigned)prof_scalar.tokens_decode,
+        (unsigned long long)pass_c_st.fnv1a64,
+        overall_ps_speedup);
+
+    static char op_csv_buf[4096];
+    int oc = snprintf(
+        op_csv_buf, sizeof(op_csv_buf),
+        "platform,run_tag,op,ps_steps,ps_calls,ps_total_us,ps_us_per_tok,ps_pct,"
+        "scalar_steps,scalar_calls,scalar_total_us,scalar_us_per_tok,scalar_pct,speedup_ps_vs_scalar\n");
+
+    for (int op = 0; op < LLM_OP_COUNT; op++) {
+        uint64_t ps_tot_us = llm_ticks_to_us(prof_ps.ticks[op]);
+        double ps_us = (double)ps_tot_us / (double)pass_b_st.steps;
+        double ps_pct = ps_total_ticks > 0 ? (double)prof_ps.ticks[op] * 100.0 / (double)ps_total_ticks : 0.0;
+        uint64_t sc_tot_us = llm_ticks_to_us(prof_scalar.ticks[op]);
+        double sc_us = (double)sc_tot_us / (double)pass_c_st.steps;
+        double sc_pct = sc_total_ticks > 0 ? (double)prof_scalar.ticks[op] * 100.0 / (double)sc_total_ticks : 0.0;
+        double spd = ps_us > 0.0 ? (sc_us / ps_us) : 0.0;
+
+        if (oj > 0 && oj < (int)sizeof(op_json_buf)) {
+            oj += snprintf(
+                op_json_buf + oj, sizeof(op_json_buf) - (size_t)oj,
+                "    {\"op\": \"%s\", \"ps_calls\": %u, \"ps_total_us\": %llu, \"ps_us_per_tok\": %.3f, \"ps_pct\": %.3f, "
+                "\"scalar_calls\": %u, \"scalar_total_us\": %llu, \"scalar_us_per_tok\": %.3f, \"scalar_pct\": %.3f, \"speedup_ps_vs_scalar\": %.4f}%s\n",
+                llm_op_name(op),
+                (unsigned)prof_ps.calls[op], (unsigned long long)ps_tot_us, ps_us, ps_pct,
+                (unsigned)prof_scalar.calls[op], (unsigned long long)sc_tot_us, sc_us, sc_pct,
+                spd, (op + 1 < LLM_OP_COUNT) ? "," : "");
+        }
+        if (oc > 0 && oc < (int)sizeof(op_csv_buf)) {
+            oc += snprintf(
+                op_csv_buf + oc, sizeof(op_csv_buf) - (size_t)oc,
+                "%s,%s,%s,%d,%u,%llu,%.3f,%.3f,%d,%u,%llu,%.3f,%.3f,%.4f\n",
+                platform_name, run_tag, llm_op_name(op),
+                pass_b_st.steps, (unsigned)prof_ps.calls[op], (unsigned long long)ps_tot_us, ps_us, ps_pct,
+                pass_c_st.steps, (unsigned)prof_scalar.calls[op], (unsigned long long)sc_tot_us, sc_us, sc_pct,
+                spd);
+        }
+    }
+    if (oj > 0 && oj < (int)sizeof(op_json_buf)) {
+        oj += snprintf(op_json_buf + oj, sizeof(op_json_buf) - (size_t)oj, "  ]\n}\n");
+    }
+
 #ifdef __wii__
     if (fat_ok && jlen > 0 && clen > 0) {
         mkdir("sd:/apps", 0777);
         mkdir("sd:/apps/wiillama", 0777);
-        char jpath[256], cpath[256];
+        char jpath[256], cpath[256], ojpath[256], ocpath[256];
         snprintf(jpath, sizeof(jpath), "sd:/apps/wiillama/bench_%s.json", run_tag);
         snprintf(cpath, sizeof(cpath), "sd:/apps/wiillama/bench_%s.csv", run_tag);
+        snprintf(ojpath, sizeof(ojpath), "sd:/apps/wiillama/bench_op_%s.json", run_tag);
+        snprintf(ocpath, sizeof(ocpath), "sd:/apps/wiillama/bench_op_%s.csv", run_tag);
 
         const char *jtargets[2] = {jpath, "sd:/apps/wiillama/bench_results.json"};
         const char *ctargets[2] = {cpath, "sd:/apps/wiillama/bench_results.csv"};
+        const char *ojtargets[2] = {ojpath, "sd:/apps/wiillama/bench_op_profile.json"};
+        const char *octargets[2] = {ocpath, "sd:/apps/wiillama/bench_op_profile.csv"};
         int wrote_ok = 1;
         for (int i = 0; i < 2; i++) {
             FILE *fj = fopen(jtargets[i], "wb");
@@ -1005,9 +1227,16 @@ int main(int argc, char **argv) {
             FILE *fc = fopen(ctargets[i], "wb");
             if (fc) { fwrite(csv_buf, 1, (size_t)clen, fc); fflush(fc); fclose(fc); }
             else wrote_ok = 0;
+            FILE *foj = fopen(ojtargets[i], "wb");
+            if (foj) { fwrite(op_json_buf, 1, (size_t)oj, foj); fflush(foj); fclose(foj); }
+            else wrote_ok = 0;
+            FILE *foc = fopen(octargets[i], "wb");
+            if (foc) { fwrite(op_csv_buf, 1, (size_t)oc, foc); fflush(foc); fclose(foc); }
+            else wrote_ok = 0;
         }
         fatUnmount("sd");
-        printf("Saved telemetry to %s & .csv (%s)\n", jpath, wrote_ok ? "ok" : "partial");
+        printf("Saved telemetry to %s, %s & bench_op_profile.{json,csv} (%s)\n",
+               jpath, ojpath, wrote_ok ? "ok" : "partial");
     } else {
         printf("SD card not mounted; results shown on screen only.\n");
     }
@@ -1040,15 +1269,34 @@ int main(int argc, char **argv) {
     }
 #else
     if (jlen > 0 && clen > 0) {
-        char jpath[512], cpath[512];
+        char jpath[512], cpath[512], ojpath[512], ocpath[512], odefj[512], odefc[512];
         snprintf(jpath, sizeof(jpath), "%s/bench_%s.json", mode_arg, run_tag);
         snprintf(cpath, sizeof(cpath), "%s/bench_%s.csv", mode_arg, run_tag);
+        snprintf(ojpath, sizeof(ojpath), "%s/bench_op_%s.json", mode_arg, run_tag);
+        snprintf(ocpath, sizeof(ocpath), "%s/bench_op_%s.csv", mode_arg, run_tag);
+        snprintf(odefj, sizeof(odefj), "%s/bench_op_profile.json", mode_arg);
+        snprintf(odefc, sizeof(odefc), "%s/bench_op_profile.csv", mode_arg);
         FILE *fj = fopen(jpath, "wb");
         if (fj) { fwrite(json_buf, 1, (size_t)jlen, fj); fclose(fj); }
         FILE *fc = fopen(cpath, "wb");
         if (fc) { fwrite(csv_buf, 1, (size_t)clen, fc); fclose(fc); }
-        printf("Saved host reference to %s & %s\n", jpath, cpath);
+        FILE *foj = fopen(ojpath, "wb");
+        if (foj) { fwrite(op_json_buf, 1, (size_t)oj, foj); fclose(foj); }
+        FILE *foc = fopen(ocpath, "wb");
+        if (foc) { fwrite(op_csv_buf, 1, (size_t)oc, foc); fclose(foc); }
+        FILE *fodj = fopen(odefj, "wb");
+        if (fodj) { fwrite(op_json_buf, 1, (size_t)oj, fodj); fclose(fodj); }
+        FILE *fodc = fopen(odefc, "wb");
+        if (fodc) { fwrite(op_csv_buf, 1, (size_t)oc, fodc); fclose(fodc); }
+        printf("Saved host reference to %s, %s & %s\n", jpath, ojpath, odefj);
     }
+    if (chat_mode) chat_free(&chat);
+    sampler_free(&sampler);
+    tok_free(&tok);
+    llm_free(&m, NULL);
+    free(tbuf);
+    if (!from_sd) free(mbuf);
+    for (int i = 0; i < g_nhost_ptrs; i++) free(g_host_ptrs[i]);
 #endif
     return 0;
 }

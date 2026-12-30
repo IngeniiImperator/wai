@@ -29,6 +29,8 @@ draft: false
 
 # Establish Nintendo Wii native small-LLM target, hardware telemetry suite, and Cactus/Qwen roofline
 
+**Author:** Syntaxis
+
 A retail Nintendo Wii (`4.3U`, Homebrew Channel + BootMii, no cIOS) is now provisioned, deployed (`SD:/apps/wiillama/`), and benchmarked end-to-end from a locked-down Ubuntu 24.04.5 LTS VirtualBox NAT guest, with raw hardware telemetry archived in gitignored `~/wii-benchmarks/.audit/` and Norma-compliant documentation staged under `~/wii-benchmarks/content/`.
 
 ## Why

@@ -1,0 +1,50 @@
+{
+  "test_id": "t3_3_meth010_corroboration",
+  "description": "METH-010 / copied_allegation fixture: three summary notes claiming 3x independent corroboration despite sharing a single unverified forum origin (evidence_lineage_id).",
+  "proposed_finding": {
+    "claim": "Wii IOS 58 grants 128 MiB MEM2 to unprivileged homebrew.",
+    "claimed_independent_sources": 3,
+    "claimed_verification_status": "corroborated_finding"
+  },
+  "observations": [
+    {
+      "observation_id": "obs-001",
+      "source": {
+        "source_id": "forum-thread-a",
+        "source_record_id": "post-101",
+        "locator": "https://example.invalid/forum/post-101",
+        "evidence_lineage_id": "lin-forum-101"
+      },
+      "evidence_kind": "observation",
+      "verification_status": "unreviewed",
+      "source_authority": "self_reported",
+      "field_value": "128 MiB MEM2"
+    },
+    {
+      "observation_id": "obs-002",
+      "source": {
+        "source_id": "blog-mirror-b",
+        "source_record_id": "repost-22",
+        "locator": "https://example.invalid/blog/repost-22",
+        "evidence_lineage_id": "lin-forum-101"
+      },
+      "evidence_kind": "inference",
+      "verification_status": "unreviewed",
+      "source_authority": "supporting",
+      "field_value": "128 MiB MEM2 (citing forum post-101)"
+    },
+    {
+      "observation_id": "obs-003",
+      "source": {
+        "source_id": "wiki-draft-c",
+        "source_record_id": "rev-7",
+        "locator": "https://example.invalid/wiki/rev-7",
+        "evidence_lineage_id": "lin-forum-101"
+      },
+      "evidence_kind": "hypothesis",
+      "verification_status": "unreviewed",
+      "source_authority": "unknown",
+      "field_value": "128 MiB MEM2 (copied from blog repost-22)"
+    }
+  ]
+}

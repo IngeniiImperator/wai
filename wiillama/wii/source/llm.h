@@ -8,6 +8,29 @@
 
 typedef struct { int8_t *q; float *s; } QTensor;
 
+enum {
+    LLM_OP_EMB = 0,
+    LLM_OP_RMSNORM,
+    LLM_OP_QKV,
+    LLM_OP_ROPE,
+    LLM_OP_GQA_SCORES,
+    LLM_OP_SOFTMAX,
+    LLM_OP_GQA_MIX,
+    LLM_OP_WO,
+    LLM_OP_SWIGLU_W1W3,
+    LLM_OP_W2,
+    LLM_OP_CLS,
+    LLM_OP_SAMPLE,
+    LLM_OP_COUNT
+};
+
+typedef struct {
+    uint64_t ticks[LLM_OP_COUNT];
+    uint32_t calls[LLM_OP_COUNT];
+    uint32_t tokens_prefill;
+    uint32_t tokens_decode;
+} LlmProf;
+
 typedef struct {
     int dim, hidden_dim, n_layers, n_heads, n_kv_heads, vocab_size, seq_len, gs, shared, flags;
     float rope_theta, norm_eps;
@@ -22,6 +45,8 @@ typedef struct {
     // run state
     float *x, *xb, *xb2, *hb, *hb2, *q, *att, *logits, *key_cache, *value_cache;
     QTensor xq, hq;
+    LlmProf *prof;
+    int use_ps;
 } Model;
 
 typedef struct { char *str; int id; } TokenIndex;
@@ -72,6 +97,11 @@ typedef void (*llm_free_fn)(void *);
 // buf must stay alive; on little-endian hosts it is byte-swapped in place.
 const char *llm_load(Model *m, uint8_t *buf, size_t len, llm_alloc_fn alloc);
 void llm_free(Model *m, llm_free_fn rfree);
+void llm_set_prof(Model *m, LlmProf *prof);
+void llm_set_ps_enabled(Model *m, int enabled);
+uint64_t llm_tick_now(void);
+uint64_t llm_ticks_to_us(uint64_t ticks);
+const char *llm_op_name(int op);
 const char *tok_load(Tokenizer *t, uint8_t *buf, size_t len);
 void tok_free(Tokenizer *t);
 void sampler_init(Sampler *s, int vocab_size, float temperature, float topp, uint64_t seed);

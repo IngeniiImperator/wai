@@ -1,0 +1,63 @@
+{
+  "schema_version": 1,
+  "suite": "needle_v1_canonical_10",
+  "description": "10 canonical tool-calling prompts for Cactus-Compute/needle (v1, 30.4M params, safetensors) float32 parity vectors targeting wai_05.",
+  "cases": [
+    {
+      "id": "nv1_01_weather_sf",
+      "query": "What is the weather in San Francisco?",
+      "tools": [{"name": "get_weather", "description": "Get current weather", "parameters": {"type": "object", "properties": {"location": {"type": "string"}}, "required": ["location"]}}]
+    },
+    {
+      "id": "nv1_02_weather_tokyo",
+      "query": "What is the weather in Tokyo?",
+      "tools": [{"name": "get_weather", "description": "Get current weather", "parameters": {"type": "object", "properties": {"location": {"type": "string"}}, "required": ["location"]}}]
+    },
+    {
+      "id": "nv1_03_timer_10m",
+      "query": "Set a timer for 10 minutes",
+      "tools": [{"name": "set_timer", "description": "Set a countdown timer", "parameters": {"type": "object", "properties": {"minutes": {"type": "integer"}}, "required": ["minutes"]}}]
+    },
+    {
+      "id": "nv1_04_timer_45m",
+      "query": "Set a timer for 45 minutes",
+      "tools": [{"name": "set_timer", "description": "Set a countdown timer", "parameters": {"type": "object", "properties": {"minutes": {"type": "integer"}}, "required": ["minutes"]}}]
+    },
+    {
+      "id": "nv1_05_play_music",
+      "query": "Play Moonlight Sonata",
+      "tools": [{"name": "play_music", "description": "Play a song by title", "parameters": {"type": "object", "properties": {"song": {"type": "string"}}, "required": ["song"]}}]
+    },
+    {
+      "id": "nv1_06_set_alarm",
+      "query": "Set an alarm for 7:30 AM",
+      "tools": [{"name": "set_alarm", "description": "Set an alarm clock", "parameters": {"type": "object", "properties": {"time": {"type": "string"}}, "required": ["time"]}}]
+    },
+    {
+      "id": "nv1_07_convert_currency",
+      "query": "Convert 100 USD to EUR",
+      "tools": [{"name": "convert_currency", "description": "Convert currency", "parameters": {"type": "object", "properties": {"amount": {"type": "number"}, "from": {"type": "string"}, "to": {"type": "string"}}, "required": ["amount", "from", "to"]}}]
+    },
+    {
+      "id": "nv1_08_two_tools_weather",
+      "query": "What is the weather in Seattle?",
+      "tools": [
+        {"name": "get_weather", "description": "Get current weather", "parameters": {"type": "object", "properties": {"location": {"type": "string"}}, "required": ["location"]}},
+        {"name": "set_timer", "description": "Set a countdown timer", "parameters": {"type": "object", "properties": {"minutes": {"type": "integer"}}, "required": ["minutes"]}}
+      ]
+    },
+    {
+      "id": "nv1_09_two_tools_timer",
+      "query": "Set a timer for 5 minutes",
+      "tools": [
+        {"name": "get_weather", "description": "Get current weather", "parameters": {"type": "object", "properties": {"location": {"type": "string"}}, "required": ["location"]}},
+        {"name": "set_timer", "description": "Set a countdown timer", "parameters": {"type": "object", "properties": {"minutes": {"type": "integer"}}, "required": ["minutes"]}}
+      ]
+    },
+    {
+      "id": "nv1_10_abstain_hamlet",
+      "query": "Who wrote Hamlet?",
+      "tools": [{"name": "get_weather", "description": "Get current weather", "parameters": {"type": "object", "properties": {"location": {"type": "string"}}, "required": ["location"]}}]
+    }
+  ]
+}

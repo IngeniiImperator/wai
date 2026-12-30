@@ -1,0 +1,29 @@
+{
+  "test_id": "t2_3_roofline_fit",
+  "description": "Compute exact 32-byte-aligned Cactus 2-bit/4-bit MEM2 weight bytes, KV cache bytes, DeltaNet state bytes, MEM1 tokenizer heap bytes, total MEM2 footprint, and fits_wii_mem2 boolean.",
+  "inputs": {
+    "vocab_size": 16384,
+    "dim": 640,
+    "n_layers": 10,
+    "n_attn_layers": 3,
+    "n_linear_layers": 7,
+    "kv_dim": 256,
+    "kv_window": 512,
+    "kv_bytes_per_elem": 1,
+    "non_embed_params": 80000000,
+    "group_size": 128,
+    "embed_bits": 4,
+    "non_embed_bits": 2,
+    "act_and_ui_bytes": 1572864,
+    "mem1_usable_bytes": 22616292,
+    "mem2_usable_bytes": 56489984,
+    "mem1_reserve_bytes": 2097152
+  },
+  "formulas": {
+    "bytes_cact_weight": "raw = ceil(params*bits/8) + ceil(params/group_size)*4; (raw + 31) & ~31",
+    "kv_bytes": "n_attn_layers * 2 * kv_window * kv_dim * kv_bytes_per_elem",
+    "deltanet_state_bytes": "n_linear_layers * max(dim * 128, 65536) * 2",
+    "tok_heap_bytes": "vocab_size * 14",
+    "fits_wii_mem2": "(total_mem2_bytes <= mem2_usable_bytes) and (tok_heap_bytes <= mem1_usable_bytes - mem1_reserve_bytes)"
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "test_id": "t1_2_redaction_scan",
+  "description": "RULE 7 redaction gate: flag RFC1918 LAN IPs, hardware MACs, and personal emails while preserving allowlisted localhost 127.0.0.1 and redacted placeholders.",
+  "lines": [
+    {"line_no": 1, "text": "ssh -L 4299:127.0.0.1:4299 builder@localhost"},
+    {"line_no": 2, "text": "wiiload target=<WII_LAN_IP> port=4299 user=<BUILD_USER>"},
+    {"line_no": 3, "text": "debug_peer=192.168.250.99 gateway=10.99.88.1"},
+    {"line_no": 4, "text": "nic_mac=02:42:ac:11:00:02"},
+    {"line_no": 5, "text": "contact=dev.tester@example.invalid"},
+    {"line_no": 6, "text": "bind=127.0.0.1:2121 mem2_hi=0x935e0000"}
+  ]
+}
