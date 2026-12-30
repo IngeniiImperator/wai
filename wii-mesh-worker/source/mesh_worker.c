@@ -96,8 +96,12 @@ static uint32_t bswap32(uint32_t v) {
 
 static void fix_be_floats(float *f, size_t n) {
     if (!host_is_le()) return;
-    uint32_t *u = (uint32_t *)f;
-    for (size_t i = 0; i < n; i++) u[i] = bswap32(u[i]);
+    for (size_t i = 0; i < n; i++) {
+        uint32_t u;
+        memcpy(&u, &f[i], sizeof u);
+        u = bswap32(u);
+        memcpy(&f[i], &u, sizeof u);
+    }
 }
 
 static int qtensor_disk_bytes(size_t n, int gs, size_t *out) {
@@ -560,7 +564,7 @@ const char *mesh_worker_load_shard(ShardWorker *w, const char *path,
 
 void mesh_worker_reset_kv(ShardWorker *w, uint32_t req_id, uint32_t prefix_len) {
     if (!w || !w->loaded || req_id >= WMSH_MAX_REQS) return;
-    int kv_dim = w->c.dim * w->c.n_kv_heads / w->c.n_heads;
+    int kv_dim = (int)((int64_t)w->c.dim * w->c.n_kv_heads / w->c.n_heads);
     if (prefix_len >= (uint32_t)w->c.seq_len) return;
     size_t layer_stride = (size_t)w->c.seq_len * (size_t)kv_dim;
     size_t clear_elems = (size_t)((uint32_t)w->c.seq_len - prefix_len) * (size_t)kv_dim;
@@ -671,7 +675,7 @@ int mesh_worker_forward_step(ShardWorker *w, uint32_t req_id, uint32_t seq_pos,
     if (seq_pos >= (uint32_t)c->seq_len) return -1;
 
     int D = c->dim, H = c->hidden_dim, gs = c->gs;
-    int kv_dim = D * c->n_kv_heads / c->n_heads;
+    int kv_dim = (int)((int64_t)D * c->n_kv_heads / c->n_heads);
     int kv_mul = c->n_heads / c->n_kv_heads;
     int hs = D / c->n_heads;
     int pos = (int)seq_pos;
@@ -912,6 +916,9 @@ int mesh_worker_handle_rpc(ShardWorker *w, const MeshHdr *req_hdr, const uint8_t
             }
             return 1;
         }
+        case WMSH_OP_ASR_WHISTLE: /* host bridge only: no Whistle/Mirage/Needle 3 engine on a mesh worker */
+        case WMSH_OP_VLM_MIRAGE:
+        case WMSH_OP_TOOL_NEEDLE3:
         default:
             resp_hdr->flags |= WMSH_FLAG_ERR;
             return -1;

@@ -13,7 +13,7 @@ updated: "2026-12-30"
 version: "v0.1.0"
 maturity: budding
 epistemic_status: established
-relatedNotes: ["svc-022-wii-llm-benchmark-harness", "adr-018-wii-native-llm-runtime-and-transfer", "les-006-wiillama-embedded-tokenizer-and-mem2", "rb-002-wii-native-llm-target"]
+relatedNotes: ["svc-022-wii-llm-benchmark-harness", "svc-024-wii-cyberdeck-v2-5-cactus-trio-and-dory-bridge", "adr-018-wii-native-llm-runtime-and-transfer", "les-006-wiillama-embedded-tokenizer-and-mem2", "rb-002-wii-native-llm-target"]
 ---
 
 # SVC-023 - WiiLlama NC-Deck v2.4 Cyberdeck/Matrix UI, Hot-Swapper, and WKV1 KV Cache

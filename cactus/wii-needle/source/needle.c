@@ -483,13 +483,24 @@ const char *needle_load(NeedleModel *m, const uint8_t *buf, size_t len,
         }
     }
 
-    /* Encoder & KV caches (NEEDLE_MEM_CACHE -> MEM2) */
-    ALLOC_MEM_ARRAY(m->enc_x,       m->max_enc_len, d,        1,         NEEDLE_MEM_CACHE, m->bytes_cache, "OOM allocating KV/encoder cache");
-    ALLOC_MEM_ARRAY(m->enc_q,       m->max_enc_len, m->q_dim, 1,         NEEDLE_MEM_CACHE, m->bytes_cache, "OOM allocating KV/encoder cache");
-    ALLOC_MEM_ARRAY(m->enc_k,       m->max_enc_len, m->kv_dim,1,         NEEDLE_MEM_CACHE, m->bytes_cache, "OOM allocating KV/encoder cache");
-    ALLOC_MEM_ARRAY(m->enc_v,       m->max_enc_len, m->kv_dim,1,         NEEDLE_MEM_CACHE, m->bytes_cache, "OOM allocating KV/encoder cache");
+    /* Encoder & KV caches (NEEDLE_MEM_CACHE -> MEM2).
+     * enc_q, enc_k, and enc_v are only live during encoder self-attention in needle_encode() before
+     * dec_cross_k is written, so alias them inside dec_cross_k whenever its footprint and 32-byte
+     * sub-slice alignment cover all three buffers (saves 1.00 MiB of MEM2 at max_enc_len=256). */
+    ALLOC_MEM_ARRAY(m->enc_x,       m->max_enc_len, d,              1,         NEEDLE_MEM_CACHE, m->bytes_cache, "OOM allocating KV/encoder cache");
     ALLOC_MEM_ARRAY(m->dec_cross_k, nd,             m->max_enc_len, m->kv_dim, NEEDLE_MEM_CACHE, m->bytes_cache, "OOM allocating KV/encoder cache");
     ALLOC_MEM_ARRAY(m->dec_cross_v, nd,             m->max_enc_len, m->kv_dim, NEEDLE_MEM_CACHE, m->bytes_cache, "OOM allocating KV/encoder cache");
+    if ((size_t)nd * (size_t)m->kv_dim >= (size_t)m->q_dim + 2U * (size_t)m->kv_dim &&
+        (((size_t)m->max_enc_len * (size_t)m->q_dim * sizeof(float)) & 31U) == 0U &&
+        (((size_t)m->max_enc_len * (size_t)m->kv_dim * sizeof(float)) & 31U) == 0U) {
+        m->enc_q = m->dec_cross_k;
+        m->enc_k = m->enc_q + (size_t)m->max_enc_len * (size_t)m->q_dim;
+        m->enc_v = m->enc_k + (size_t)m->max_enc_len * (size_t)m->kv_dim;
+    } else {
+        ALLOC_MEM_ARRAY(m->enc_q,   m->max_enc_len, m->q_dim,       1,         NEEDLE_MEM_CACHE, m->bytes_cache, "OOM allocating KV/encoder cache");
+        ALLOC_MEM_ARRAY(m->enc_k,   m->max_enc_len, m->kv_dim,      1,         NEEDLE_MEM_CACHE, m->bytes_cache, "OOM allocating KV/encoder cache");
+        ALLOC_MEM_ARRAY(m->enc_v,   m->max_enc_len, m->kv_dim,      1,         NEEDLE_MEM_CACHE, m->bytes_cache, "OOM allocating KV/encoder cache");
+    }
     ALLOC_MEM_ARRAY(m->dec_self_k,  nd,             m->max_dec_len, m->kv_dim, NEEDLE_MEM_CACHE, m->bytes_cache, "OOM allocating KV/encoder cache");
     ALLOC_MEM_ARRAY(m->dec_self_v,  nd,             m->max_dec_len, m->kv_dim, NEEDLE_MEM_CACHE, m->bytes_cache, "OOM allocating KV/encoder cache");
 
@@ -964,6 +975,11 @@ static void att_mix_dispatch(const NeedleModel *m, float *out, const float *a, c
 }
 
 /* ------------------------------------------------------------------ Encoder & Decoder */
+/* Run the optional poll hook every 8 positions (t = 0 included, so also between layers). */
+static int poll_abort(const NeedleModel *m, int t) {
+    return m->poll && (t & 7) == 0 && m->poll(m->poll_ud) != 0;
+}
+
 int needle_encode(NeedleModel *m, const int *enc_ids, int enc_len,
                   NeedleCkptFn ckpt_fn, void *ckpt_ctx) {
     if (!m || !enc_ids || enc_len <= 0 || enc_len > m->max_enc_len) return -1;
@@ -991,6 +1007,7 @@ int needle_encode(NeedleModel *m, const int *enc_ids, int enc_len,
     for (int l = 0; l < (int)m->cfg.n_enc; l++) {
         const NeedleEncLayer *el = &m->enc_layers[l];
         for (int t = 0; t < enc_len; t++) {
+            if (poll_abort(m, t)) return NEEDLE_ABORTED;
             float *xt = m->enc_x + (size_t)t * (size_t)d;
             float *qt = m->enc_q + (size_t)t * (size_t)m->q_dim;
             float *kt = m->enc_k + (size_t)t * (size_t)m->kv_dim;
@@ -1017,6 +1034,7 @@ int needle_encode(NeedleModel *m, const int *enc_ids, int enc_len,
 
         float gate = sigmoidf_clamped(el->attn_gate);
         for (int t = 0; t < enc_len; t++) {
+            if (poll_abort(m, t)) return NEEDLE_ABORTED;
             const float *qt = m->enc_q + (size_t)t * (size_t)m->q_dim;
             for (int qh = 0; qh < nh; qh++) {
                 int kvh = qh / m->kv_rep;
@@ -1058,6 +1076,7 @@ int needle_encode(NeedleModel *m, const int *enc_ids, int enc_len,
         float *ck_layer = m->dec_cross_k + (size_t)l * l_stride;
         float *cv_layer = m->dec_cross_v + (size_t)l * l_stride;
         for (int t = 0; t < enc_len; t++) {
+            if (poll_abort(m, t)) return NEEDLE_ABORTED;
             const float *et = m->enc_x + (size_t)t * (size_t)d;
             float *ckt = ck_layer + (size_t)t * (size_t)m->kv_dim;
             float *cvt = cv_layer + (size_t)t * (size_t)m->kv_dim;

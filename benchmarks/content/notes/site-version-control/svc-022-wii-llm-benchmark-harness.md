@@ -13,12 +13,12 @@ updated: "2026-12-24"
 version: "v0.1.0"
 maturity: budding
 epistemic_status: established
-relatedNotes: ["svc-000-index", "rb-002-wii-native-llm-target", "adr-018-wii-native-llm-runtime-and-transfer", "les-006-wiillama-embedded-tokenizer-and-mem2", "er-040-wii-cactus-needle-2bit-port"]
+relatedNotes: ["svc-023-wii-cyberdeck-matrix-ui-and-hot-swapper", "rb-002-wii-native-llm-target", "adr-018-wii-native-llm-runtime-and-transfer", "les-006-wiillama-embedded-tokenizer-and-mem2", "er-040-wii-cactus-needle-2bit-port"]
 ---
 
 # SVC-022 - Nintendo Wii Native LLM Benchmark Harness and Hardware Baseline
 
-This note documents how the native Nintendo Wii small-LLM benchmark harness works and records the synthesized physical-hardware baseline captured on retail `4.3U` silicon (`729 MHz` Broadway PowerPC 750CL, `243 MHz` Hollywood GX/TEV GPU, `121.50 MHz` Macronix DSP). Raw per-boot JSON, CSV, and hardware probe outputs live in gitignored `~/wii-benchmarks/.audit/` (`meth-007` Lesson 11).
+This note documents how the native Nintendo Wii small-LLM benchmark harness works and records the synthesized physical-hardware baseline captured on retail `4.3U` silicon (`729 MHz` Broadway PowerPC 750CL, `243 MHz` Hollywood GX/TEV GPU, `121.50 MHz` Macronix DSP). Raw per-boot JSON, CSV, and hardware probe outputs live in gitignored `benchmarks/.audit/` (`meth-007` Lesson 11).
 
 ## Objective: What the Harness Measures
 
@@ -33,11 +33,11 @@ Stock console demos prove that tokens print on a television, but leave memory he
 
 | Component | Location | Role |
 |-----------|----------|------|
-| `wiillama-bench.dol` | `~/WiiLlama/wii/source_bench/bench_main.c` (`Makefile.bench`) | Headless `60.75 MHz` timebase benchmark for `WLM1`/`WLM2` `int8` models (`260K`, `15M`, `32M`); bypasses `skills.c` and `KEYBOARD_Init()`, writes `bench_<tag>.{json,csv}`. |
-| `bench_host_fp32` / `bench_host_q8` | `~/WiiLlama/` | Linux x86_64 host parity runners matching Broadway `W_q8 * x_fp32` and scalar `!GEKKO` `W_q8 * x_q8`. |
-| `iiama2-bench.dol` | `~/iiama2.c/source_bench/bench_entry.c` (`Makefile.bench`) | Automated wrapper around `brysontang/iiama2.c` `SD:/llama/probe.txt` and `bench.txt`; writes `probe_out.txt` and `bench_out.txt`. |
-| `ftpii-sd.dol` + `ftp_deploy.py` | `~/ftpii-sd/` and `~/wii-benchmarks/ftp_deploy.py` | Ephemeral authenticated outbound transfer utility using `4 MiB` `MEM2`-staged `SITE PUTAT` chunks and on-console RFC 6234 `SITE SHA256` verification. |
-| `roofline_cactus.py` | `~/wii-benchmarks/roofline_cactus.py` | Stdlib roofline and RAM-bank calculator (`--selftest` verified within `0.78%` of `needle3.cact` byte size) calibrated from `.audit/` telemetry. |
+| `wiillama-bench.dol` | `wiillama/wii/source_bench/bench_main.c` (`Makefile.bench`) | Headless `60.75 MHz` timebase benchmark for `WLM1`/`WLM2` `int8` models (`260K`, `15M`, `32M`); bypasses `skills.c` and `KEYBOARD_Init()`, writes `bench_<tag>.{json,csv}`. |
+| `bench_host_fp32` / `bench_host_q8` | `wiillama/` | Linux x86_64 host parity runners matching Broadway `W_q8 * x_fp32` and scalar `!GEKKO` `W_q8 * x_q8`. |
+| `iiama2-bench.dol` | `iiama2/source_bench/bench_entry.c` (`Makefile.bench`) | Automated wrapper around `brysontang/iiama2.c` `SD:/llama/probe.txt` and `bench.txt`; writes `probe_out.txt` and `bench_out.txt`. |
+| `ftpii-sd.dol` + `ftp_deploy.py` | `ftpii-sd/` and `benchmarks/ftp_deploy.py` | Ephemeral authenticated outbound transfer utility using `4 MiB` `MEM2`-staged `SITE PUTAT` chunks and on-console RFC 6234 `SITE SHA256` verification. |
+| `roofline_cactus.py` | `benchmarks/roofline_cactus.py` | Stdlib roofline and RAM-bank calculator (`--selftest` verified within `0.78%` of `needle3.cact` byte size) calibrated from `.audit/` telemetry. |
 
 ## Structure and Physical: Verified Hardware Baseline
 
@@ -87,9 +87,9 @@ Hardware DSP probes (`iiama2_probe_out.txt`) also confirmed that the Wii's `121.
 ## Verification
 
 ```bash
-python3 ~/wii-benchmarks/roofline_cactus.py --selftest
-PYTHONPATH=~/iiama2.c/tools/tev_sim ~/WiiLlama/.venv/bin/python \
-  ~/iiama2.c/tools/tev_sim/check_dolphin.py \
-  ~/iiama2.c/models/stories15M.bin ~/iiama2.c/models/tokenizer.bin \
-  ~/wii-benchmarks/.audit/iiama2_bench_out.txt
+python3 benchmarks/roofline_cactus.py --selftest
+PYTHONPATH=iiama2/tools/tev_sim wiillama/.venv/bin/python \
+  iiama2/tools/tev_sim/check_dolphin.py \
+  iiama2/models/stories15M.bin iiama2/models/tokenizer.bin \
+  benchmarks/.audit/iiama2_bench_out.txt
 ```

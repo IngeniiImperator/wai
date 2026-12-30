@@ -31,7 +31,7 @@ draft: false
 
 **Author:** Syntaxis
 
-A retail Nintendo Wii (`4.3U`, Homebrew Channel + BootMii, no cIOS) is now provisioned, deployed (`SD:/apps/wiillama/`), and benchmarked end-to-end from a locked-down Ubuntu 24.04.5 LTS VirtualBox NAT guest, with raw hardware telemetry archived in gitignored `~/wii-benchmarks/.audit/` and Norma-compliant documentation staged under `~/wii-benchmarks/content/`.
+A retail Nintendo Wii (`4.3U`, Homebrew Channel + BootMii, no cIOS) is now provisioned, deployed (`SD:/apps/wiillama/`), and benchmarked end-to-end from a locked-down Ubuntu 24.04.5 LTS VirtualBox NAT guest, with raw hardware telemetry archived in gitignored `benchmarks/.audit/` and Norma-compliant documentation tracked under `benchmarks/content/`.
 
 ## Why
 
@@ -47,11 +47,11 @@ Running small language models natively on 2006 console silicon (`729 MHz` PowerP
 
 - **Physical Wii `wiillama-bench.dol` parity & stability:** `stories260K` (`231.00 tok/s`, FNV `3360c6bfb605ff89`), `stories15M` (`6.84 tok/s` from `MEM2`, FNV `57adca229b132b06`), and `Minueza-32M-Chat` (`4.60 tok/s`, `10.20 MiB/s` SD read, `42.01 / 53.87 MiB` `MEM2`, FNV `2e15bbd4b84c5f84`) all matched Linux `bench_host_fp32` 100% with `< 0.05%` jitter, `0` spillovers, and `0 B` 10-turn heap drift.
 - **Physical Wii `iiama2.c` GPU/memory/DSP verification:** `check_dolphin.py` passed all 6 integer Hollywood TEV stage hashes (`Exit code: 0`), measuring `MEM1` at `408 MB/s`, `MEM2` at `147 MB/s`, `DSP` at `121.50 MHz` (`498.5 MB/s` `MEM1` DMA), `12.66 tok/s` on `MEM1` CPU (`1.85x` vs `MEM2`), `25.38 tok/s` on `split`, and `61.89 tok/s` on `GPU, fast (clamp8)` (`9.05x` vs `MEM2` CPU).
-- **Local unit & schema gates:** `python3 ~/wii-benchmarks/ftp_deploy.py selftest` passed, `python3 ~/wii-benchmarks/roofline_cactus.py --selftest` passed (`0.78%` accuracy vs actual `needle3.cact`), and zero em/en dashes, echelon ordering, frontmatter schema, and LAN-identifier redaction checks passed across `content/`.
+- **Local unit & schema gates:** `python3 benchmarks/ftp_deploy.py selftest` passed, `python3 benchmarks/roofline_cactus.py --selftest` passed (`0.78%` accuracy vs actual `needle3.cact`), and zero em/en dashes, echelon ordering, frontmatter schema, and LAN-identifier redaction checks passed across `content/`.
 
 ## Status
 
-Staged in `~/wii-benchmarks/` for inclusion in a standalone Wii GitHub repository (`norma-agent` remains strictly untouched).
+Tracked under `benchmarks/` in the standalone `IngeniiImperator/wai` repository (`norma-agent` remains strictly untouched).
 
 ## Related
 

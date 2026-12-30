@@ -9,6 +9,7 @@
 # Build directories
 **/build/
 **/build_bench/
+**/build_selftest/
 
 # Downloaded weights, KV snapshots, raw font TTFs, and temporary SD trees
 **/models/
@@ -20,6 +21,8 @@ iiama2/sd/
 *.wnl
 *.wtk
 *.cact
+*.wav
+*.pcm
 *.safetensors
 *.gguf
 *.zip
@@ -41,6 +44,8 @@ wiillama/tools/chat_host
 wiillama/tools/host_test
 wiillama/tools/ui_host
 wiillama/tools/skills_test
+wiillama/tools/*_test
+wiillama/*_test
 iiama2/host/iiama2-host
 iiama2/host/iiama2-host-ppc
 cactus/wii-needle/needle_host

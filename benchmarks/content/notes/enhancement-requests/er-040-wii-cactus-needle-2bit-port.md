@@ -13,7 +13,7 @@ updated: "2026-12-24"
 version: "v0.1.0"
 maturity: seedling
 epistemic_status: working
-relatedNotes: ["er-000-index", "adr-018-wii-native-llm-runtime-and-transfer", "svc-022-wii-llm-benchmark-harness", "rb-002-wii-native-llm-target", "les-006-wiillama-embedded-tokenizer-and-mem2"]
+relatedNotes: ["adr-018-wii-native-llm-runtime-and-transfer", "svc-022-wii-llm-benchmark-harness", "rb-002-wii-native-llm-target", "les-006-wiillama-embedded-tokenizer-and-mem2"]
 relatedPrompts: ["steward"]
 er_type: feature
 er_priority: P2
@@ -38,7 +38,7 @@ Stage 7 and Stage 8 hardware benchmarks ([[svc-022-wii-llm-benchmark-harness]]) 
 
 Three constraints prevent running modern on-device tool-calling models (`Cactus Compute`) or current `Qwen3.8` / `Qwen4` architectures out of the box:
 
-1. **No PowerPC runtime in `cactus-compute` and `270M+` RAM overflow:** `cactus-compute` ships prebuilt ARM64/x86_64/WebAssembly binaries (`libcactus`) and no big-endian 32-bit PowerPC backend. Furthermore, calibrated modeling in `~/wii-benchmarks/roofline_cactus.py` proves that every `270M - 1.7B` Cactus Hub checkpoint (`gemma-3-270m-it` at `115.7 MiB`, `LFM2-350M` at `116.5 MiB`, `Qwen3-0.6B` at `212.5 MiB`) exceeds physical Wii RAM (`88 MiB` raw, `75.44 MiB` usable) even at 2-bit/4-bit due to `65k - 262k` token embedding tables.
+1. **No PowerPC runtime in `cactus-compute` and `270M+` RAM overflow:** `cactus-compute` ships prebuilt ARM64/x86_64/WebAssembly binaries (`libcactus`) and no big-endian 32-bit PowerPC backend. Furthermore, calibrated modeling in `benchmarks/roofline_cactus.py` proves that every `270M - 1.7B` Cactus Hub checkpoint (`gemma-3-270m-it` at `115.7 MiB`, `LFM2-350M` at `116.5 MiB`, `Qwen3-0.6B` at `212.5 MiB`) exceeds physical Wii RAM (`88 MiB` raw, `75.44 MiB` usable) even at 2-bit/4-bit due to `65k - 262k` token embedding tables.
 2. **Why `Cactus-Compute/needle3` (`121M`) DOES fit:** Inspection of `Cactus-Compute/needle3` (`c95d25b4efa1e9601e785d92438e4ade0dbddbf8`) confirmed `vocab_size = 8,192`, `hidden_size = 768`, `20` layers, and `embedding=4, mhc=4, default=2, group_size=128` quantization, producing an actual `needle3.cact` file of `35,335,380` bytes (`33.70 MiB`, within `896` bytes of `Minueza-32M-Chat`!). Even all `20` layers fit in `MEM2` (`37.21 MiB` with `kv_window=256`), and shallow `10L` (`21.20 MiB`) and `6L` (`14.79 MiB`) slices fit with `> 32 MiB` headroom.
 3. **The `Qwen3.8` / `Qwen4` `248,320` Vocabulary Wall vs Hybrid `DeltaNet` Advantage:**
    - Official `Qwen3.8` checkpoints start at `27.78B` (`Qwen/Qwen3.8-27B`, `qwen3_5_text`) and the only public `Qwen4` checkpoint as of December 2026 is `Qwen/Qwen4-35B-A3B` (`56.82B` total / `3.8B` active + `20.5B` N-gram PLE). Official `0.8B` siblings (`Qwen/Qwen3.5-0.8B`) and community conversions (`minusgato/Minus-Qwen4-0.8B`) use `vocab_size = 248,320`, whose tied `dim=1024` embedding table alone (`254.3M` params) exceeds `53.87 MiB` `MEM2` even at 2-bit.

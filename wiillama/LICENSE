@@ -1,7 +1,8 @@
 MIT License
 
 Copyright (c) 2026 ved1j
-NC-Deck v2.4 UI, hot-swapper, WKV1 KV cache, and bench modifications:
+NC-Deck v2.5 UI, hot-swapper, WKV1 KV cache, tools, media, bridge client, and
+bench modifications:
 Copyright (c) 2026 Syntaxis
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
@@ -34,3 +35,7 @@ Third-party components:
   Llama 2 tokenizer as distributed with llama2.c (MIT License).
 - wii/data/tokchat.bin and the release model.bin: converted from
   Felladrin/Minueza-32M-Chat (Apache License 2.0).
+- wiillama.dol links libwiieth from ../wii-eth (MIT License, Copyright 2026
+  Mitchell Vizensky) and its lwIP stack (3-clause BSD, Copyright 2001, 2002
+  Swedish Institute of Computer Science). Ship ../wii-eth/LICENSE and
+  ../wii-eth/lwip/COPYING with any .dol release.

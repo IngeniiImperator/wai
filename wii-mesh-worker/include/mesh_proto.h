@@ -24,7 +24,11 @@ enum {
     WMSH_OP_ALLREDUCE    = 4, /* Sum partial activation vectors across peers (Phase 4C TP) */
     WMSH_OP_RESET_KV     = 5, /* Zero or rewind local MEM2 KV cache for req_id / prefix_len */
     WMSH_OP_PING         = 6, /* Zero-compute MEM2-to-MEM2 RTT probe */
-    WMSH_OP_SHUTDOWN     = 7  /* Clean remote exit back to Homebrew Channel (when enabled) */
+    WMSH_OP_SHUTDOWN     = 7, /* Clean remote exit back to Homebrew Channel (when enabled) */
+    /* Served by cactus/bridge/cactus_bridge.py only; mesh workers answer WMSH_FLAG_ERR. */
+    WMSH_OP_ASR_WHISTLE  = 8, /* Audio PCM -> Whistle ASR UTF-8 JSON transcript */
+    WMSH_OP_VLM_MIRAGE   = 9, /* PNG/RGB frame -> Mirage VLM/OCR UTF-8 JSON */
+    WMSH_OP_TOOL_NEEDLE3 = 10 /* Tool schema + prompt JSON -> Needle 3 (10L/20L) tool-call JSON */
 };
 
 enum {
@@ -35,7 +39,30 @@ enum {
     WMSH_FLAG_INPUT_TOKEN  = 0x0004U, /* FORWARD_STEP input is 4-byte int32 token_id (Stage 0) */
     WMSH_FLAG_NO_LOGITS    = 0x0008U, /* Final stage prefill: skip rms_final + wcls matmul */
     WMSH_FLAG_RETURN_ACT   = 0x0010U, /* Force returning activation vector instead of argmax token */
+    WMSH_FLAG_CHUNK_CONT   = 0x0020U, /* Multi-frame stream continuation chunk (server ACKs with 0-byte payload) */
+    WMSH_FLAG_CHUNK_END    = 0x0040U, /* Final chunk of stream (or single-shot when neither CONT nor END, or END set) */
+    WMSH_FLAG_PCM_BE       = 0x0080U, /* Audio samples are big-endian s16 (default 0 = little-endian s16 WAV PCM) */
     WMSH_FLAG_ERR          = 0x8000U  /* Response error bit */
+};
+
+/* Multi-frame chunking for ASR_WHISTLE / VLM_MIRAGE when 8-byte sub-header + data > WMSH_MAX_PAYLOAD:
+ *   seq_pos 0      CHUNK_CONT  sub-header + data  -> ACK (flags = CHUNK_CONT, payload_len = 0)
+ *   seq_pos 1..k-1 CHUNK_CONT  raw data           -> ACK
+ *   seq_pos k      CHUNK_END   raw data           -> UTF-8 JSON result
+ * Streams are keyed by (op, req_id) per connection. Any WMSH_FLAG_ERR reply discards the stream. */
+#define WMSH_SUBHDR_BYTES  8U
+#define WMSH_ASR_MAX_BYTES 320000U /* Reassembled PCM cap */
+#define WMSH_VLM_MAX_BYTES 524288U /* Reassembled image cap */
+
+enum {
+    WMSH_IMG_PNG   = 1,
+    WMSH_IMG_RGB24 = 2
+};
+
+enum {
+    WMSH_VLM_OCR    = 1,
+    WMSH_VLM_SCENE  = 2,
+    WMSH_VLM_SKETCH = 3
 };
 
 enum {
@@ -66,6 +93,19 @@ typedef struct {
     uint32_t dim;
     uint32_t seq_len;
 } MeshHelloInfo; /* 32 bytes serialized */
+
+typedef struct {
+    uint32_t sample_rate_hz; /* 8000..48000 */
+    uint16_t channels;       /* 1 or 2 (interleaved) */
+    uint16_t bits;           /* 16 */
+} MeshAsrHdr;                /* 8 bytes serialized */
+
+typedef struct {
+    uint16_t width;
+    uint16_t height;
+    uint16_t fmt;  /* WMSH_IMG_* */
+    uint16_t mode; /* WMSH_VLM_* */
+} MeshVlmHdr;      /* 8 bytes serialized */
 
 static inline uint16_t mesh_rd_be16(const uint8_t *p) {
     return (uint16_t)(((uint16_t)p[0] << 8) | (uint16_t)p[1]);
@@ -116,6 +156,32 @@ static inline void mesh_hdr_decode(const uint8_t in[20], MeshHdr *h) {
     h->req_id = mesh_rd_be32(in + 8);
     h->seq_pos = mesh_rd_be32(in + 12);
     h->payload_len = mesh_rd_be32(in + 16);
+}
+
+static inline void mesh_asr_hdr_encode(uint8_t out[8], const MeshAsrHdr *h) {
+    mesh_wr_be32(out + 0, h->sample_rate_hz);
+    mesh_wr_be16(out + 4, h->channels);
+    mesh_wr_be16(out + 6, h->bits);
+}
+
+static inline void mesh_asr_hdr_decode(const uint8_t in[8], MeshAsrHdr *h) {
+    h->sample_rate_hz = mesh_rd_be32(in + 0);
+    h->channels = mesh_rd_be16(in + 4);
+    h->bits = mesh_rd_be16(in + 6);
+}
+
+static inline void mesh_vlm_hdr_encode(uint8_t out[8], const MeshVlmHdr *h) {
+    mesh_wr_be16(out + 0, h->width);
+    mesh_wr_be16(out + 2, h->height);
+    mesh_wr_be16(out + 4, h->fmt);
+    mesh_wr_be16(out + 6, h->mode);
+}
+
+static inline void mesh_vlm_hdr_decode(const uint8_t in[8], MeshVlmHdr *h) {
+    h->width = mesh_rd_be16(in + 0);
+    h->height = mesh_rd_be16(in + 2);
+    h->fmt = mesh_rd_be16(in + 4);
+    h->mode = mesh_rd_be16(in + 6);
 }
 
 static inline uint16_t mesh_fp32_to_fp16(float f) {

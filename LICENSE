@@ -24,8 +24,9 @@ SOFTWARE.
 Third-party attributions:
 
 - wiillama/ is derived from ved1j/WiiLlama (MIT License, Copyright 2026 ved1j)
-  and Andrej Karpathy's llama2.c (MIT License), with NC-Deck v2.4 UI,
-  hot-swapper, WKV1 KV cache, and headless bench modifications by Syntaxis.
+  and Andrej Karpathy's llama2.c (MIT License), with NC-Deck v2.5 UI,
+  hot-swapper, WKV1 KV cache, tools, media, bridge client, and headless bench
+  modifications by Syntaxis. Its .dol also links wii-eth/ (below).
   See wiillama/LICENSE.
 - wiillama/wii/source/font_data.c and wiillama/dist/sd/apps/wiillama/icon.png
   are rasterized from JetBrainsMono Nerd Font (Copyright 2020 The JetBrains
@@ -37,4 +38,9 @@ Third-party attributions:
   Mitchell Vizensky; lwIP 3-clause BSD in wii-eth/lwip/COPYING), with
   wii-eth/bench/ microbenchmark responder by Syntaxis. See wii-eth/LICENSE.
 - ftpii-sd/, benchmarks/, cactus/, and wii-mesh-worker/ are original
-  MIT-licensed software by Syntaxis.
+  MIT-licensed software by Syntaxis, except ladder_layer_order() in
+  cactus/bridge/cactus_bridge.py and cactus/host_bench/bench_cactus_host.py,
+  which is adapted from cactus-compute 4.0.0 cactus/model/config.py (Cactus
+  Compute, Apache License 2.0). See cactus/LICENSE-APACHE-2.0.
+- Model weights are not part of this repository. Their licences are recorded in
+  benchmarks/PROVENANCE.md, section 1.

@@ -537,6 +537,43 @@ static int run_4stage_pipeline(const int fds[4], const char *model_path, const c
     return 0;
 }
 
+/* Exact wire bytes + roundtrip for the 8-byte multimodal sub-headers */
+static int test_multimodal_subheaders(void) {
+    static const uint8_t asr_wire[8] = { 0x00, 0x00, 0xBB, 0x80, 0x00, 0x02, 0x00, 0x10 };
+    static const uint8_t vlm_wire[8] = { 0x02, 0x80, 0x01, 0xE0, 0x00, 0x01, 0x00, 0x03 };
+    uint8_t wire[8];
+
+    const MeshAsrHdr asr_in = { 48000U, 2U, 16U };
+    MeshAsrHdr asr_out;
+    memset(&asr_out, 0xA5, sizeof(asr_out));
+    mesh_asr_hdr_encode(wire, &asr_in);
+    if (memcmp(wire, asr_wire, sizeof(wire)) != 0) return -1;
+    mesh_asr_hdr_decode(wire, &asr_out);
+    if (asr_out.sample_rate_hz != asr_in.sample_rate_hz || asr_out.channels != asr_in.channels ||
+        asr_out.bits != asr_in.bits) return -1;
+
+    const MeshVlmHdr vlm_in = { 640U, 480U, WMSH_IMG_PNG, WMSH_VLM_SKETCH };
+    MeshVlmHdr vlm_out;
+    memset(&vlm_out, 0xA5, sizeof(vlm_out));
+    mesh_vlm_hdr_encode(wire, &vlm_in);
+    if (memcmp(wire, vlm_wire, sizeof(wire)) != 0) return -1;
+    mesh_vlm_hdr_decode(wire, &vlm_out);
+    if (vlm_out.width != vlm_in.width || vlm_out.height != vlm_in.height ||
+        vlm_out.fmt != vlm_in.fmt || vlm_out.mode != vlm_in.mode) return -1;
+
+    /* All-ones fields must survive without sign extension */
+    static const uint8_t ones[8] = { 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF };
+    mesh_asr_hdr_decode(ones, &asr_out);
+    mesh_asr_hdr_encode(wire, &asr_out);
+    if (asr_out.sample_rate_hz != 0xFFFFFFFFU || memcmp(wire, ones, sizeof(wire)) != 0) return -1;
+    mesh_vlm_hdr_decode(ones, &vlm_out);
+    mesh_vlm_hdr_encode(wire, &vlm_out);
+    if (vlm_out.mode != 0xFFFFU || memcmp(wire, ones, sizeof(wire)) != 0) return -1;
+    return 0;
+}
+
+#define FUZZ_CASES 12
+
 static int run_fuzz_suite(uint16_t port) {
     int passed = 0;
 
@@ -667,7 +704,36 @@ static int run_fuzz_suite(uint16_t port) {
         passed++;
     }
 
-    /* 9. Post-fuzz health check: worker must still respond cleanly to PING */
+    /* 9-11. Bridge-only opcodes 8, 9, 10: clean empty ERR reply for empty, sub-header, and max-size bodies */
+    {
+        static uint8_t body[WMSH_MAX_PAYLOAD];
+        static const uint32_t lens[3] = { 0U, WMSH_SUBHDR_BYTES, WMSH_MAX_PAYLOAD };
+        static const uint16_t flags[3] = { 0U, WMSH_FLAG_CHUNK_END | WMSH_FLAG_PCM_BE, WMSH_FLAG_CHUNK_CONT };
+        memset(body, 0xC3, sizeof(body));
+        int s = mesh_tcp_connect("127.0.0.1", port, 2000);
+        if (s < 0) return -1;
+        for (uint16_t op = WMSH_OP_ASR_WHISTLE; op <= WMSH_OP_TOOL_NEEDLE3; op++) {
+            for (int i = 0; i < 3; i++) {
+                MeshHdr h, r;
+                uint8_t resp[64];
+                memset(&h, 0, sizeof(h));
+                h.magic = WMSH_MAGIC;
+                h.op = op;
+                h.flags = flags[i];
+                h.req_id = 3U;
+                h.payload_len = lens[i];
+                if (mesh_rpc_call(s, &h, body, &r, resp, sizeof(resp)) < 0 || !(r.flags & WMSH_FLAG_ERR) ||
+                    r.op != op || r.req_id != 3U || r.payload_len != 0U) {
+                    mesh_close(s);
+                    return -1;
+                }
+            }
+            passed++;
+        }
+        mesh_close(s);
+    }
+
+    /* 12. Post-fuzz health check: worker must still respond cleanly to PING */
     {
         int s = mesh_tcp_connect("127.0.0.1", port, 2000);
         if (s < 0) return -1;
@@ -735,6 +801,11 @@ static int run_selftest(const char *self_exe, const char *audit_json_path) {
     int fds[4] = { -1, -1, -1, -1 };
 
     printf("=== WMSH 4-Stage POSIX Loopback Selftest ===\n");
+    if (test_multimodal_subheaders() < 0) {
+        fprintf(stderr, "ERROR: MeshAsrHdr/MeshVlmHdr wire roundtrip failed\n");
+        return 1;
+    }
+    printf("[unit] MeshAsrHdr + MeshVlmHdr big-endian wire roundtrip OK\n");
     for (int i = 0; i < 4; i++) {
         char pstr[16];
         snprintf(pstr, sizeof(pstr), "%u", (unsigned)ports[i]);
@@ -892,12 +963,12 @@ static int run_selftest(const char *self_exe, const char *audit_json_path) {
     }
 
     int fuzz_cases = run_fuzz_suite(ports[0]);
-    if (fuzz_cases < 0) {
+    if (fuzz_cases != FUZZ_CASES) {
         fprintf(stderr, "ERROR: negative fuzz suite failed\n");
         goto fail;
     }
-    printf("[5/5] ALLREDUCE (max_err=%.2e) + Negative fuzz suite (%d/9 cases passed, 0 crashes)\n",
-           allreduce_max_err, fuzz_cases);
+    printf("[5/5] ALLREDUCE (max_err=%.2e) + Negative fuzz suite (%d/%d cases passed, 0 crashes)\n",
+           allreduce_max_err, fuzz_cases, FUZZ_CASES);
 
     int child_bad = 0;
     for (int i = 0; i < 4; i++) {

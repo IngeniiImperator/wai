@@ -15,6 +15,8 @@
 #include "gfx.h"
 #include "ui.h"
 #include "skills.h"
+#include "deck_app.h"
+#include "deck_hw.h"
 #include "model260k_bin.h"
 #include "tok512_bin.h"
 #include "tok32k_bin.h"
@@ -87,6 +89,7 @@ static void present(void) {
     }
     for (int i = 0; i < gfx_ndirty; i++) convert(gfx_dirty[i].x0, gfx_dirty[i].y0, gfx_dirty[i].x1, gfx_dirty[i].y1);
     gfx_ndirty = 0;
+    deck_frame();
 }
 
 static void video_init(void) {
@@ -106,8 +109,6 @@ static void video_init(void) {
 }
 
 // ------------------------------------------------------------------ input
-enum { K_UP = 1, K_DOWN = 2, K_LEFT = 4, K_RIGHT = 8, K_A = 16, K_B = 32, K_HOME = 64, K_PLUS = 128, K_MINUS = 256,
-       K_ENTER = 512, K_ESC = 1024, K_SWAP_NEXT = 2048, K_SWAP_PREV = 4096 };
 
 // USB keyboard: printable characters and backspace queue up for text entry
 static int kb_ok = 0, kb_connected = 0;
@@ -139,7 +140,7 @@ static void kb_symbol(u16 sym, u32 *k) {
 // there. Real hardware uses libwiikeyboard instead, so this is only opened under Dolphin.
 static s32 dkbd_fd = -1;
 static u8 dkbd_prev[6];
-static u8 dkbd_msg[16] ATTRIBUTE_ALIGN(32);
+static u8 dkbd_msg[32] ATTRIBUTE_ALIGN(32);
 
 static void dkbd_init(void) {
     s32 fd = IOS_Open("/dev/dolphin", 0);
@@ -206,9 +207,9 @@ static int have_loader(void) {
 }
 
 static void check_exit(void) {
-    if (want_poweroff) SYS_ResetSystem(SYS_POWEROFF, 0, 0);
+    if (want_poweroff) { deck_shutdown(); SYS_ResetSystem(SYS_POWEROFF, 0, 0); }
     if (want_exit) {
-        if (have_loader()) exit(0);
+        if (have_loader()) { deck_shutdown(); exit(0); }
         want_exit = 0;
     }
 }
@@ -264,7 +265,18 @@ static u32 read_input(void) {
 #endif
     if (k & K_HOME) want_exit = 1;
     check_exit();
-    return k;
+    return deck_tick(k);
+}
+
+// ---- services for deck_app.c
+uint32_t app_input(void) { return read_input(); }
+void app_present(void) { present(); }
+void app_cursor(int *x, int *y) { *x = cur_x; *y = cur_y; }
+int app_key(void) { return kb_pop(); }
+void app_keys_clear(void) { kb_clear(); }
+uint32_t app_held(void) {
+    u32 w = WPAD_ButtonsHeld(0), g = PAD_ButtonsHeld(0);
+    return ((w & WPAD_BUTTON_A) || (g & PAD_BUTTON_A) ? K_A : 0) | ((w & WPAD_BUTTON_B) || (g & PAD_BUTTON_B) ? K_B : 0);
 }
 
 // ------------------------------------------------------------------ app state
@@ -489,6 +501,11 @@ static int run_input(char *buf, int maxlen, int first_char, const char *title, c
 #undef MAXPROMPT
 #define MAXPROMPT 120
 
+int app_ask(char *buf, int maxlen, int first_char, const char *title, const char *info, const char *placeholder,
+            const char *go) {
+    return run_input(buf, maxlen, first_char, title, info, placeholder, go);
+}
+
 // ------------------------------------------------------------------ chat mode
 static Chat chat;
 static char chat_msg[161];
@@ -566,13 +583,32 @@ static int chat_skill(const char *msg) {
 }
 
 static void chat_send_ui(const char *msg) {
-    ui_chat_add(0, msg);
+    static char spoken[512], with_picture[320];
+    for (;;) {
+        const char *heard = NULL;
+        ui_chat_add(0, msg);
+        ui_chat_begin(&ui);
+        ui_chat_set_hover(&ui, H_NONE, 1);
+        ui_chat_status(&ui, "Thinking...", chat_mem());
+        present();
+        deck_chat_mem = chat_mem();
+        if (!deck_chat_tool(msg, &heard)) break;
+        if (!heard) {  // tool results stay out of the model's memory, like the skills below
+            char st[48];
+            snprintf(st, sizeof st, "Tool  |  memory %d%%", (int)(chat_mem() * 100));
+            ui_chat_set_hover(&ui, H_NONE, 0);
+            ui_chat_status(&ui, st, chat_mem());
+            present();
+            return;
+        }
+        snprintf(spoken, sizeof spoken, "%s", heard);  // voice: treat the transcript as a new message
+        msg = spoken;
+    }
     ui_chat_add(1, "");
-    ui_chat_begin(&ui);
-    ui_chat_set_hover(&ui, H_NONE, 1);
     ui_chat_status(&ui, "Thinking...", chat_mem());
     present();
     if (chat_skill(msg)) return;
+    msg = deck_with_context(msg, with_picture, sizeof with_picture);
     // After a few exchanges the model forgets who it is; with a clean slate it reliably knows.
     if (asks_about_self(msg)) chat_reset(&chat);
     static u64 seed = 0;
@@ -600,9 +636,6 @@ static void chat_send_ui(const char *msg) {
     present();
 }
 
-static int run_input(char *buf, int maxlen, int first_char, const char *title, const char *info,
-                     const char *placeholder, const char *go);
-
 // fresh: start a new conversation; first: message to send right away; open_kb: open the keyboard
 static void run_chat(int fresh, const char *first, int open_kb, int first_char) {
 #ifdef FUZZ
@@ -612,8 +645,9 @@ static void run_chat(int fresh, const char *first, int open_kb, int first_char) 
     ui.has_chat = 1;
     ui_chat_begin(&ui);
     ui_chat_status(&ui, chat.pos ? "Press A to reply" : "Ready", chat_mem());
+    deck_flush_card();
     present();
-    if (first) chat_send_ui(first);
+    if (first && first[0]) chat_send_ui(first);
     for (;;) {
         int type = open_kb, fc = first_char;
         open_kb = 0;
@@ -622,13 +656,22 @@ static void run_chat(int fresh, const char *first, int open_kb, int first_char) 
             VIDEO_WaitVSync();
             u32 k = read_input();
             int h = ui_hit(cur_x, cur_y);
+            deck_chat_mem = chat_mem();
+            deck_chat_idle();
             ui_chat_set_hover(&ui, h, 0);
             if (k & K_UP) ui_chat_scroll(-3);
             if (k & K_DOWN) ui_chat_scroll(3);
             int c = kb_pop();
             if (c > 0 && c != KS_BackSpace) { kb_clear(); type = 1; fc = c; }
             if ((k & K_ENTER) || ((k & K_A) && h != H_BACK)) type = 1;
-            if ((k & (K_B | K_ESC)) || ((k & K_A) && h == H_BACK)) return;
+            if (k & K_B) {  // hold = push to talk, short press = leave
+                const char *heard;
+                int r = deck_push_to_talk(&heard);
+                if (r == PTT_TAP) return;
+                if (r == PTT_TEXT) chat_send_ui(heard);
+                continue;
+            }
+            if ((k & K_ESC) || ((k & K_A) && h == H_BACK)) return;
             present();
         }
         if (type) {
@@ -910,6 +953,7 @@ static void unload_active_model(void) {
 }
 
 static const char *activate_model_slot(int idx) {
+    deck_quiet();
     unload_active_model();
     ModelSlot *slot = &g_models[idx];
     uint8_t *mbuf = NULL;
@@ -935,7 +979,10 @@ static const char *activate_model_slot(int idx) {
         else if (m.c.vocab_size == 32002) err = tok_load(&tok, (uint8_t *)tokchat_bin, tokchat_bin_size);
         else err = "unsupported vocab size (need 512, 32000 or 32002)";
     }
-    if (err) return err;
+    if (err) {
+        unload_active_model();
+        return err;
+    }
 
     g_cur_model = idx;
     int chat_mode = (m.c.flags & LLM_FLAG_CHAT) != 0;
@@ -981,6 +1028,53 @@ static void switch_model_step(int delta) {
     fatal("no working model available");
 }
 
+#ifdef DECK_SELFTEST
+static void st_emit(const char *piece, void *ud) { (void)piece; (*(int *)ud)++; present(); }
+static int st_go(void *ud) { (void)ud; read_input(); return 0; }
+
+static void st_heap(const char *tag) {
+    HwStatus h;
+    hw_status(&h);
+    deck_log("heap %s: used=%u mem1_free=%u mem2_free=%u spillovers=%d malloc_in_mem1=%d\n", tag, (unsigned)h.heap_used, (unsigned)h.mem1_free,
+             (unsigned)h.mem2_free, nrt_spillovers(), deck_heap_ok());
+}
+
+// Every model with Needle resident, then the tools, then the same models again to look for heap drift.
+static void selftest(void) {
+    deck_log("\n==== NC-Deck v2.5 self-test, %d models ====\n", g_nmodels);
+    for (int round = 0; round < 3; round++) {
+        for (int i = 0; i < g_nmodels; i++) {
+            const char *err = activate_model_slot(i);
+            if (err) { deck_log("model %s: %s\n", g_models[i].label, err); continue; }
+            char tag[72];
+            snprintf(tag, sizeof tag, "round %d %s loaded", round, g_models[i].badge);
+            st_heap(tag);
+            int n = 0;
+            sampler_init(&sampler, m.c.vocab_size, 0.0f, 0.9f, 1);
+            u64 t0 = gettime();
+            if (ui.chat_mode) {
+                n = chat_send(&chat, &m, &tok, &sampler, "What is the sun made of?", 60, st_emit, st_go, &n);
+            } else {
+                ui_story_begin(&ui, 0, "Once upon a time");
+                n = llm_generate(&m, &tok, &sampler, "Once upon a time", 100, st_emit, st_go, &n);
+            }
+            u32 ms = ticks_to_millisecs(diff_ticks(t0, gettime()));
+            deck_log("speed %s: %d tokens in %u ms = %.2f tok/s (greedy, prompt included)\n", g_models[i].label, n, (unsigned)ms,
+                     ms ? n * 1000.0f / ms : 0);
+            snprintf(tag, sizeof tag, "round %d %s after text", round, g_models[i].badge);
+            st_heap(tag);
+            if (ui.chat_mode || i == g_nmodels - 1) {
+                static int done;
+                if (!done) { done = 1; deck_selftest(); }
+            }
+        }
+    }
+    deck_log("==== done ====\n");
+    want_exit = 1;
+    check_exit();
+}
+#endif
+
 int main(int argc, char **argv) {
     video_init();
     WPAD_Init();
@@ -994,15 +1088,19 @@ int main(int argc, char **argv) {
     SYS_STDIO_Report(true);
 #endif
 
+    ui_set_backdrop(mem2_alloc(GW * GH * 4));
     ui_init(mem2_alloc(GW * GH * 4));
-    mem2_model_base = ((uintptr_t)SYS_GetArena2Lo() + 31) & ~(uintptr_t)31;
     ui_loading("Starting up...", "scanning offline models on SD / USB", 0);
     present();
 
+    // Everything permanent is allocated before mem2_model_base: switching models rewinds MEM2 to that point.
     int fat_ok = fatInitDefault() != 0;
+    deck_boot(mem2_alloc, fat_ok);
     discover_models(argc, argv, fat_ok);
     dkbd_init();
     if (dkbd_fd < 0) kb_ok = KEYBOARD_Init(NULL) >= 0;
+    deck_mic_boot(mem2_alloc);
+    mem2_model_base = ((uintptr_t)SYS_GetArena2Lo() + 31) & ~(uintptr_t)31;
     if (g_nmodels <= 0) fatal("no models found");
 
     const char *boot_err = NULL;
@@ -1011,7 +1109,13 @@ int main(int argc, char **argv) {
         if (!boot_err) break;
     }
     if (boot_err) fatal(boot_err);
+    deck_start(&ui);
     ui.hour = -1;
+    ui.mon = 1;
+    ui.mday = 1;
+#ifdef DECK_SELFTEST
+    selftest();
+#endif
 
     for (;;) {
         ui.min = -1;
@@ -1065,18 +1169,9 @@ int main(int argc, char **argv) {
             update_clock();
             int h = ui_hit(cur_x, cur_y);
             int sel = ui.sel;
-            const int NSEL = TILE_TYPE + 1 + (ui.chat_mode && ui.has_chat ? 1 : 0);
-            if (h >= 0 && h < NSEL) sel = h;
-            if (sel == H_TEMP || sel == H_MODEL) {
-                if (k & (K_LEFT | K_RIGHT)) sel = (sel == H_TEMP) ? H_MODEL : H_TEMP;
-                if (k & K_UP) sel = (sel == H_TEMP) ? (NSEL > 8 ? 8 : 4) : (NSEL - 1);
-                if (k & K_DOWN) sel = (sel == H_TEMP) ? 0 : 3;
-            } else {
-                if (k & K_LEFT) sel = (sel + NSEL - 1) % NSEL;
-                if (k & K_RIGHT) sel = (sel + 1) % NSEL;
-                if (k & K_UP) sel = sel >= 4 ? sel - 4 : ((sel % 4) < 2 ? H_TEMP : H_MODEL);
-                if (k & K_DOWN) sel = sel + 4 < NSEL ? sel + 4 : ((sel % 4) < 2 ? H_TEMP : H_MODEL);
-            }
+            if (h >= 0 && h < NTILES) sel = h;
+            if (k & (K_LEFT | K_RIGHT | K_UP | K_DOWN))
+                sel = ui_home_next(&ui, sel, (k & K_RIGHT) ? 1 : (k & K_LEFT) ? -1 : 0, (k & K_DOWN) ? 1 : (k & K_UP) ? -1 : 0);
             int c = kb_pop();
             if (c > 0 && c != KS_BackSpace) { kb_clear(); start = 1000 + c; break; }
             ui_home_set(&ui, sel, h);
@@ -1098,9 +1193,9 @@ int main(int argc, char **argv) {
                 int j = 0;
                 while (j < 5 && steps[j] <= t + 0.01f) j++;
                 t = steps[j % 5];
-            } else if (((k & K_A) && !on_model && !on_temp && ((h >= 0 && h < NSEL) || (h == H_NONE && sel >= 0 && sel < NSEL))) ||
+            } else if (((k & K_A) && !on_model && !on_temp && ((h >= 0 && h < NTILES) || (h == H_NONE && sel >= 0 && sel < NTILES))) ||
                        (k & K_ENTER)) {
-                start = (sel >= 0 && sel < NSEL) ? sel : 0;
+                start = (sel >= 0 && sel < NTILES) ? sel : 0;
             }
             if (t < 0.05f) t = 0.0f;
             if (t > 1.5f) t = 1.5f;
@@ -1108,6 +1203,18 @@ int main(int argc, char **argv) {
             present();
         }
         if (swapped) continue;
+        if (start == TILE_TOOLS) { deck_tools_screen(); continue; }
+        if (start == TILE_SKETCH) {  // handwriting works like typing: a message in chat, a prompt for stories
+            const char *text = deck_sketch_screen();
+            if (!text) continue;
+            if (ui.chat_mode) run_chat(!ui.has_chat, text, 0, 0);
+            else if (text[0]) {
+                snprintf(custom, sizeof custom, "%s", text);
+                for (char *p = custom; *p; p++) if (*p == '\n') *p = ' ';
+                while (run_story(NPROMPTS, custom)) {}
+            }
+            continue;
+        }
         if (ui.chat_mode) {
             if (start >= 1000) run_chat(!ui.has_chat, NULL, 1, start - 1000);
             else if (start == TILE_TYPE) run_chat(1, NULL, 1, 0);

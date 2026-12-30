@@ -13,7 +13,7 @@ updated: "2026-12-30"
 version: "v0.1.0"
 maturity: budding
 epistemic_status: established
-relatedNotes: ["adr-018-wii-native-llm-runtime-and-transfer", "svc-022-wii-llm-benchmark-harness", "rb-003-cactus-suite-and-multi-wii-mesh", "er-040-wii-cactus-needle-2bit-port", "les-006-wiillama-embedded-tokenizer-and-mem2"]
+relatedNotes: ["adr-018-wii-native-llm-runtime-and-transfer", "svc-022-wii-llm-benchmark-harness", "svc-024-wii-cyberdeck-v2-5-cactus-trio-and-dory-bridge", "rb-003-cactus-suite-and-multi-wii-mesh", "er-040-wii-cactus-needle-2bit-port", "les-006-wiillama-embedded-tokenizer-and-mem2"]
 ---
 
 # ADR-019 - Wii Hardware RAM Budget, 128 MB Expansion, libwiieth Mesh, and RouteForge Policy Isolation
@@ -60,7 +60,7 @@ Adopt a four-part architecture for memory scaling, mesh networking, and host-sid
    - `citadelgrad/llm-governance-gateway`: Rejected (heavyweight enterprise proxy assumptions incompatible with lightweight K3s/Wii edge orchestration).
    - `tensorzero/tensorzero`: Rejected (archived upstream state / unmaintained dependency surface for active WAI governance).
 
-<!-- echelon: Function/Task -->
+<!-- echelon: Task -->
 ## Consequences
 
 **Easier**

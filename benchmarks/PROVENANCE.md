@@ -10,16 +10,17 @@ This ledger records pinned upstream source repositories, licenses, conversion ar
 |-----------|-----------------|-------------------------|---------|---------------------|
 | Interactive & CPU LLM Runtime | `ved1j/WiiLlama` | `1f4ce7dd188cb14c5bdc9508553bec84e74f9782` | `MIT` | `WAI-PROV-UPSTREAM-001` |
 | GPU TEV & DSP Hardware Profiler | `brysontang/iiama2.c` | `6105e4d3e92c10e5de207b9eb56446a2f3a1eaf7` | `MIT` | `WAI-PROV-UPSTREAM-002` |
-| 33M Chat Checkpoint | `Felladrin/Minueza-32M-Chat` | `cca87ef997249d165f31c61cf5a4dffade8a4dfa` | Upstream HF card | `WAI-PROV-UPSTREAM-003` |
-| 2-Bit Tool-Calling Target (`Needle 3`) | `Cactus-Compute/needle3` | `d6c7d6a2e9655505e0f8e23339356dd1705900eb` (Stage 8 pin: `c95d25b4efa1e9601e785d92438e4ade0dbddbf8`) | Upstream HF card | `WAI-PROV-UPSTREAM-004` |
-| 7-Language ASR Target (`Whistle`) | `Cactus-Compute/whistle` | `741118687e1f008f06d1351a402a731274789790` | Upstream HF card | `WAI-PROV-UPSTREAM-005` |
-| VLM / OCR Target (`Mirage`) | `Cactus-Compute/mirage` | `8cc62ef4521c3508f8c2e35284c9742b43ee606b` | Upstream HF card | `WAI-PROV-UPSTREAM-006` |
-| Native Wii Tool-Calling Target (`Needle v1`) | `Cactus-Compute/needle` | `5f89b4307696d669c3df1d38ae057e6e1728b107` | Upstream HF card | `WAI-PROV-UPSTREAM-007` |
+| 33M Chat Checkpoint | `Felladrin/Minueza-32M-Chat` | `cca87ef997249d165f31c61cf5a4dffade8a4dfa` | `Apache-2.0` | `WAI-PROV-UPSTREAM-003` |
+| 2-Bit Tool-Calling Target (`Needle 3`) | `Cactus-Compute/needle3` | `d6c7d6a2e9655505e0f8e23339356dd1705900eb` (Stage 8 pin: `c95d25b4efa1e9601e785d92438e4ade0dbddbf8`) | `Apache-2.0` | `WAI-PROV-UPSTREAM-004` |
+| 7-Language ASR Target (`Whistle`) | `Cactus-Compute/whistle` | `741118687e1f008f06d1351a402a731274789790` | `Apache-2.0` | `WAI-PROV-UPSTREAM-005` |
+| VLM / OCR Target (`Mirage`) | `Cactus-Compute/mirage` | `8cc62ef4521c3508f8c2e35284c9742b43ee606b` | None declared at the pin (later `main` says `Apache-2.0`): do not redistribute | `WAI-PROV-UPSTREAM-006` |
+| Native Wii Tool-Calling Target (`Needle v1`) | `Cactus-Compute/needle` | `5f89b4307696d669c3df1d38ae057e6e1728b107` | `MIT` | `WAI-PROV-UPSTREAM-007` |
 | Cyberdeck UI Font | `JetBrainsMono Nerd Font` (`wiillama/fonts/OFL.txt`) | Baked `32..126` ASCII atlases | `SIL OFL 1.1` | `WAI-PROV-FONT-001` |
 | Wii USB Ethernet Driver | `hotdog-face/libwiieth` | `4e0d0c3d8697b648efd9571f82daea588b65a531` (+ `05ac:1402` Apple `A1277` patch) | `MIT` (`lwip/` 3-clause BSD) | `WAI-PROV-MESH-001` |
 | Host Policy Router | `mani-mal/routeForge` | Deferred / gitignored (`k3s-orchestrator/` excluded from initial push pending review by Syntaxis) | `Apache-2.0` | `WAI-PROV-ROUTE-001` |
 | System-1 Classifier Sidecar | `BudEcosystem/Bud-Decision-Studio` | Deferred alongside `k3s-orchestrator/` (optional localhost HTTP sidecar `127.0.0.1:8420` only) | `null` (GitHub) / `Apache-2.0` (HF weights) | `WAI-PROV-ROUTE-002` |
-| Host Benchmark Suite | `cactus-compute` (`PyPI`) | `4.0.0` (wheel SHA-256 `28719a867c1eaf235847b8441f7ca50696cf3214d2da8b15faf66ca2070746e2`) | Upstream PyPI | `WAI-PROV-HOST-001` |
+| Host Benchmark & Bridge Suite | `cactus-compute` (`PyPI`) | `4.0.0` (wheel SHA-256 `28719a867c1eaf235847b8441f7ca50696cf3214d2da8b15faf66ca2070746e2`) | `Apache-2.0` | `WAI-PROV-HOST-001` |
+| `Dory` Container Base Image | `ubuntu:24.04` (`cactus/bridge/Dockerfile.dory`) | `ubuntu:24.04@sha256:541f4bc68ba6724c7bbf055e3f8e9fd1be134f690a5521a22e7904249ed82f09` (`linux/arm64` & `linux/amd64`) | `Canonical / Ubuntu` | `WAI-PROV-DORY-BASE-001` |
 | Toolchain Keyring | `https://apt.devkitpro.org/devkitpro-pub.gpg` | `EF43 0A2C 8815 36E3 E3CD  3D98 C9D6 72AF 4128 A2F1` | `devkitPro` | `WAI-PROV-TOOL-001` |
 | Cross-Compiler & SDK | `devkitPPC` / `libogc` / `wiiload` | `r51-1` (`gcc 16.2.0`) / `3.2.1-1` / `0.5.3-1` | `GPL` / `zlib` | `WAI-PROV-TOOL-002` |
 
@@ -61,23 +62,26 @@ Divergent scalar `!GEKKO` `q8` reference hashes: `bdc59d32b66d2507` (`stories260
 | `cactus/wii-needle` (`wii-needle.dol`) | `10`-prompt frozen tool suite on retail Wii `4.3U` (`WNL1` `int8` & `int4`) | `int8`: `6.96 tok/s`, `10/10` tool / bf16 / FNV-1a parity; `int4`: `10.79 tok/s` `MEM1`-resident (`6.11 MB` `MEM1` headroom, `38.78 MiB` `MEM2` free), `10/10` tool / FNV-1a parity (`7/10` bf16-exact) | `WAI-PROV-NEEDLE-WII-001` |
 | `wii-mesh-worker` (4-stage POSIX loopback) | `4`-worker pipeline + `1000` `512 B` pings + `9` fuzz cases | `0` ping errors (`p50=32.51 us`), `allreduce_max_err=1.19e-07`, `9/9` fuzz pass, `128/128` exact FNV-1a (`3360c6bfb605ff89` & `57adca229b132b06`) | `WAI-PROV-MESH-LOOP-001` |
 | `wii-mesh-worker` (Live 2-stage `Ubuntu VM -> Wii 1`) | Live Wi-Fi (`4310/tcp` `WMSH`) hybrid pipeline (`<WII_LAN_IP>`) | `128/128` exact FNV-1a parity (`3360c6bfb605ff89` @ `28.46 tok/s` `FP16` `128 B/tok`; `57adca229b132b06` @ `5.19 tok/s` `FP16` `576 B/tok`, `0 B` KV wire overhead); `WMSH_OP_SHUTDOWN` reopened HBC `4299/tcp` | `WAI-PROV-MESH-LIVE-001` |
+| `NC-Deck v2.5` + `cactus-bridge` (Host ASan/UBSan/TSan & Live Loopback) | `6` C99 sanitizers + live `cactus_bridge.py` (`Whistle`, `Mirage`, `Needle 3 20L`) + `probe_whistle_cact.py` | `3,115,677` C assertions (`0` failures, `0` TSan data races, `1.2 ms` VLM cancel); `MEM2` co-residency verified in `wiillama.elf.map` (`42.40 MiB` free for `42.01 MiB` `Minueza-32M-Chat` + `MEM1` `Needle v1` `int4`); physical Wii `4.3U` + USB UAC1 mic test pending | `WAI-PROV-DECK-V25-HOST-001` |
 
 ## 4. Compiled Wii `.dol` & Verified SD Deployment Digests
 
-### Active Compiled Binaries (Wave 1 & Wave 2 Verified)
+### Active Compiled Binaries (`NC-Deck v2.5` + Wave 1/2)
 
 | Artifact | Size (bytes) | SHA-256 | Supersedes / Notes | Evidence Lineage ID |
 |----------|-------------:|---------|--------------------|---------------------|
-| `wiillama/dist/sd/apps/wiillama/boot.dol` (`v2.4` hardened) | `2,153,056` | `8959bbfee99f49339a4818559eb7ecc0e6c9f295a6d6dd04145d40b148411e39` | Synced & `SITE SHA256` verified on `SD:/apps/wiillama/boot.dol` (supersedes `10ea0135...`) | `WAI-PROV-DOL-WIILLAMA-HARDENED` |
+| `wiillama/dist/sd/apps/wiillama/boot.dol` (`v2.5` staged) | `2,544,864` | `1dbeb417d429eeff30c5f6ff45d425a4f7e57587168edaf6c443845c87d88bf4` | `NC-Deck v2.5` (`wiillama/wii/wiillama.dol`); host/loopback verified, pending `SITE SHA256` SD sync over `v2.4` (`8959bbfe...`) | `WAI-PROV-DOL-WIILLAMA-V25` |
+| `wiillama/wii/wiillama-selftest.dol` (`v2.5` `DECK_SELFTEST=1`) | `2,567,392` | `f815497032bab73e1bfd8ab41590b7320b63271e495b9b3dbfbdba44cb2306a0` | Headless on-console `NC-Deck v2.5` selftest binary (pending `wiiload` run) | `WAI-PROV-DOL-WIILLAMA-SELFTEST` |
+| `wiillama/dist/sd/apps/wiillama/meta.xml` (`v2.5` staged) | `691` | `8a0fb23a2e4386b3702c79c990cb69d0e96099fd8c7129ca4eb9ccfc64e3cc2b` | `v2.5-cyberdeck` HBC metadata (pending SD sync over `v2.4` `121a9a15...`) | `WAI-PROV-META-V25` |
 | `iiama2/iiama2.dol` (`GQR7 + isync` hardened) | `653,792` | `9393e5c15835f1628ee62e2aef271a7fab09fd902ffbc29278fdbcb08c40df41` | Synced & `SITE SHA256` verified on `SD:/apps/iiama2/boot.dol` (supersedes `26aeb3d1...`) | `WAI-PROV-DOL-IIAMA2-HARDENED` |
 | `ftpii-sd/ftpii-sd.dol` (`SITE PUT/PUTAT` bounds hardened) | `505,504` | `99684042c3a7a2c04e87384181e9c2dbf3cd56993c11dec7e2d5b91e62638429` | Ephemeral `wiiload` verified (`SITE EXIT` reopens HBC `4299/tcp`; supersedes `1c1f3a8d...`) | `WAI-PROV-DOL-FTPII-HARDENED` |
 | `wiillama/wii/wiillama-bench.dol` (`mftb` 12-op profiler) | `1,905,312` | `1c0095ace1ffc866e4a83f1c7497c1ece35eb39af34e757572e4ff82dea41ec0` | Supersedes `ac32655c...` (`1,893,632 B`) and Stage 6 `e1e1966f...` (`1,891,168 B`) | `WAI-PROV-DOL-WIILLAMA-BENCH` |
 | `iiama2/iiama2-bench.dol` | `654,784` | `82fff6f0b95170aea2ad56fcff504b42066e9df4344b2d9faadaa23bc0826db3` | Headless TEV / DSP benchmark | `WAI-PROV-DOL-IIAMA2-BENCH` |
-| `cactus/wii-needle/build/wii-needle.dol` | `546,464` | `f172211caa4064f214fc9abdb00390cbaeb52b7e386fe60ef82f059683c7e813` | Native C99 + `matmul_ps.S` `Needle v1` (`WNL1` `int8`/`int4`) runtime | `WAI-PROV-DOL-WII-NEEDLE` |
+| `cactus/wii-needle/build/wii-needle.dol` (`enc_q/k/v` aliased) | `547,008` | `2b937c78419d82ccae2ddaa9692919d6222b0a4baf50b5c7cf961a1cd877eff8` | Reclaims `1.00 MiB` `MEM2` (`dec_cross_k` alias; supersedes `546,464 B` `f172211c...` verified on Wii `4.3U`) | `WAI-PROV-DOL-WII-NEEDLE` |
 | `wii-eth/build/wii-eth-bench.dol` | `472,416` | `956cc56c728640a38de66a0c02f143015983d99e721d9b2165ce29b0fd8a2e31` | `libwiieth` (`4e0d0c3d...` + `05ac:1402` Apple `A1277`) Ethernet probe | `WAI-PROV-DOL-WII-ETH-BENCH` |
-| `wii-mesh-worker/build/wii-mesh-worker.dol` | `1,143,520` | `78146092f812a75a20805a5ce618d2fa645bb650a7bb18dad9fa05333691560f` | `WMSH` (`4310/tcp`) pipeline worker (`FP32`/`FP16`/`INT8`, Wi-Fi & Ethernet) | `WAI-PROV-DOL-WII-MESH-WORKER` |
+| `wii-mesh-worker/build/wii-mesh-worker.dol` (`atomic stop_flag`) | `1,143,264` | `34dbfc9906821b9d8503c38e4f517cae5af83b905eaacfa1eb92a571078b1975` | Non-blocking `mesh_send_all_ex` + `memcpy` endian swap (supersedes `1,143,520 B` `78146092...` verified on Wii `4.3U`) | `WAI-PROV-DOL-WII-MESH-WORKER` |
 
-### Verified Live SD Card State (`<WII_LAN_IP>`, Wii `4.3U`, MAC `00:1b:ea:xx:xx:xx`)
+### Last Verified Live SD Card State (`<WII_LAN_IP>`, Wii `4.3U`, MAC `00:1b:ea:xx:xx:xx`)
 
 | SD Path | Size (bytes) | SHA-256 | `SITE SHA256` Verified | Evidence Lineage ID |
 |---------|-------------:|---------|------------------------|---------------------|
