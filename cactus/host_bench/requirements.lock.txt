@@ -1,0 +1,7 @@
+# Pinned host benchmark environment for Cactus Compute v4.0.0 (Linux x86_64)
+# Wheel SHA-256 digests verified against PyPI JSON API (2026-12-30).
+cactus-compute==4.0.0 --hash=sha256:28719a867c1eaf235847b8441f7ca50696cf3214d2da8b15faf66ca2070746e2
+numpy==2.6.0 --hash=sha256:9c1737987e8ec612b39a357447e3a6a4d5dbb385b05aa234ea913b2dacd3ecf4
+safetensors==0.8.0 --hash=sha256:fd6f3f93c9a0a7cc2788ee63fb763353d4bd2e89b0751bc78fcf7dda00bea774
+huggingface-hub==2.8.0 --hash=sha256:e70940e7dda7b2c49d5bfe521d380501322ba9b96c33745318ffd902793c5ad6
+sentencepiece==0.2.3 --hash=sha256:cc3189b79c1ffda767f71b04238c27ac746f3b7abc263eab9a41c4cf46aee49e

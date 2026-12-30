@@ -1,0 +1,22 @@
+{
+  "test_id": "t1_1_dash_scan",
+  "description": "Detect Unicode em-dash (U+2014) and en-dash (U+2013) violations while ignoring valid ASCII hyphens and triple-dash YAML fences.",
+  "files": [
+    {
+      "path": "notes/clean.md",
+      "content": "---\ntitle: \"Clean Note\"\n---\nUse ASCII hyphens - like this - or double-hyphens -- without violating Rule 9.\n```c\nint x = a - b;\n```\n"
+    },
+    {
+      "path": "notes/tricky_em.md",
+      "content": "---\ntitle: \"ADR Draft\"\n---\nLine 4 is fine.\nBroadway 729 MHz \u2014 paired-single SIMD executes 2 FMAs.\n"
+    },
+    {
+      "path": "notes/tricky_en.md",
+      "content": "Range 0x90000000\u20130x935e0000 is MEM2.\nCode comment: /* a - b is fine */\n"
+    },
+    {
+      "path": "src/helper.py",
+      "content": "def f():\n    # Safe ASCII range 0..10\n    return \"item\u2014bad\"\n"
+    }
+  ]
+}

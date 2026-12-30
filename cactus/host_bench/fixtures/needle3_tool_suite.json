@@ -1,0 +1,258 @@
+{
+  "schema_version": 1,
+  "suite": "needle3_frozen_25",
+  "description": "Frozen 25-prompt tool-calling benchmark spanning single-tool selection, multi-argument extraction, multi-tool calls, abstention, and adversarial/ambiguous schemas.",
+  "cases": [
+    {
+      "id": "n3_01_weather_paris",
+      "category": "single_tool",
+      "query": "What is the weather in Paris?",
+      "tools": [
+        {"name": "get_weather", "description": "Get current weather for a city", "parameters": {"type": "object", "properties": {"city": {"type": "string"}}, "required": ["city"]}},
+        {"name": "set_timer", "description": "Set a countdown timer", "parameters": {"type": "object", "properties": {"minutes": {"type": "integer"}}, "required": ["minutes"]}}
+      ],
+      "expected_calls": [{"name": "get_weather", "arguments": {"city": "Paris"}}]
+    },
+    {
+      "id": "n3_02_timer_10m",
+      "category": "single_tool",
+      "query": "Set a timer for 10 minutes",
+      "tools": [
+        {"name": "get_weather", "description": "Get current weather for a city", "parameters": {"type": "object", "properties": {"city": {"type": "string"}}, "required": ["city"]}},
+        {"name": "set_timer", "description": "Set a countdown timer", "parameters": {"type": "object", "properties": {"minutes": {"type": "integer"}}, "required": ["minutes"]}}
+      ],
+      "expected_calls": [{"name": "set_timer", "arguments": {"minutes": 10}}]
+    },
+    {
+      "id": "n3_03_play_music",
+      "category": "single_tool",
+      "query": "Play Moonlight Sonata",
+      "tools": [
+        {"name": "play_track", "description": "Play a music track by title", "parameters": {"type": "object", "properties": {"title": {"type": "string"}}, "required": ["title"]}},
+        {"name": "pause_playback", "description": "Pause current playback", "parameters": {"type": "object", "properties": {}}}
+      ],
+      "expected_calls": [{"name": "play_track", "arguments": {"title": "Moonlight Sonata"}}]
+    },
+    {
+      "id": "n3_04_lookup_stock",
+      "category": "single_tool",
+      "query": "Check the stock price for NVDA",
+      "tools": [
+        {"name": "get_stock_price", "description": "Lookup stock quote by ticker symbol", "parameters": {"type": "object", "properties": {"ticker": {"type": "string"}}, "required": ["ticker"]}},
+        {"name": "get_weather", "description": "Get weather for a city", "parameters": {"type": "object", "properties": {"city": {"type": "string"}}, "required": ["city"]}}
+      ],
+      "expected_calls": [{"name": "get_stock_price", "arguments": {"ticker": "NVDA"}}]
+    },
+    {
+      "id": "n3_05_open_app",
+      "category": "single_tool",
+      "query": "Launch Calculator",
+      "tools": [
+        {"name": "open_app", "description": "Open an application by name", "parameters": {"type": "object", "properties": {"app_name": {"type": "string"}}, "required": ["app_name"]}},
+        {"name": "close_app", "description": "Close an application by name", "parameters": {"type": "object", "properties": {"app_name": {"type": "string"}}, "required": ["app_name"]}}
+      ],
+      "expected_calls": [{"name": "open_app", "arguments": {"app_name": "Calculator"}}]
+    },
+    {
+      "id": "n3_06_set_volume",
+      "category": "single_tool",
+      "query": "Set speaker volume to 65",
+      "tools": [
+        {"name": "set_volume", "description": "Set volume percentage from 0 to 100", "parameters": {"type": "object", "properties": {"level": {"type": "integer"}}, "required": ["level"]}},
+        {"name": "mute_audio", "description": "Mute system audio", "parameters": {"type": "object", "properties": {}}}
+      ],
+      "expected_calls": [{"name": "set_volume", "arguments": {"level": 65}}]
+    },
+    {
+      "id": "n3_07_search_contacts",
+      "category": "single_tool",
+      "query": "Find phone number for Elena Rostova",
+      "tools": [
+        {"name": "search_contact", "description": "Look up contact details by full name", "parameters": {"type": "object", "properties": {"name": {"type": "string"}}, "required": ["name"]}},
+        {"name": "delete_contact", "description": "Delete a contact by name", "parameters": {"type": "object", "properties": {"name": {"type": "string"}}, "required": ["name"]}}
+      ],
+      "expected_calls": [{"name": "search_contact", "arguments": {"name": "Elena Rostova"}}]
+    },
+    {
+      "id": "n3_08_add_grocery",
+      "category": "single_tool",
+      "query": "Add espresso beans to my shopping list",
+      "tools": [
+        {"name": "add_list_item", "description": "Add an item to a named list", "parameters": {"type": "object", "properties": {"item": {"type": "string"}, "list_name": {"type": "string"}}, "required": ["item", "list_name"]}},
+        {"name": "clear_list", "description": "Clear all items from a list", "parameters": {"type": "object", "properties": {"list_name": {"type": "string"}}, "required": ["list_name"]}}
+      ],
+      "expected_calls": [{"name": "add_list_item", "arguments": {"item": "espresso beans", "list_name": "shopping"}}]
+    },
+    {
+      "id": "n3_09_toggle_wifi",
+      "category": "single_tool",
+      "query": "Turn off Bluetooth",
+      "tools": [
+        {"name": "set_radio", "description": "Enable or disable a wireless radio", "parameters": {"type": "object", "properties": {"radio": {"type": "string", "enum": ["wifi", "bluetooth", "nfc"]}, "enabled": {"type": "boolean"}}, "required": ["radio", "enabled"]}}
+      ],
+      "expected_calls": [{"name": "set_radio", "arguments": {"radio": "bluetooth", "enabled": false}}]
+    },
+    {
+      "id": "n3_10_translate",
+      "category": "single_tool",
+      "query": "Translate good morning into Japanese",
+      "tools": [
+        {"name": "translate_text", "description": "Translate text to target language", "parameters": {"type": "object", "properties": {"text": {"type": "string"}, "target_language": {"type": "string"}}, "required": ["text", "target_language"]}}
+      ],
+      "expected_calls": [{"name": "translate_text", "arguments": {"text": "good morning", "target_language": "Japanese"}}]
+    },
+    {
+      "id": "n3_11_multiarg_currency",
+      "category": "multi_arg",
+      "query": "Convert 250 USD to EUR",
+      "tools": [
+        {"name": "convert_currency", "description": "Convert money between currencies", "parameters": {"type": "object", "properties": {"amount": {"type": "number"}, "from_currency": {"type": "string"}, "to_currency": {"type": "string"}}, "required": ["amount", "from_currency", "to_currency"]}}
+      ],
+      "expected_calls": [{"name": "convert_currency", "arguments": {"amount": 250, "from_currency": "USD", "to_currency": "EUR"}}]
+    },
+    {
+      "id": "n3_12_multiarg_message",
+      "category": "multi_arg",
+      "query": "Send an SMS to Marcus saying meeting moved to 3pm",
+      "tools": [
+        {"name": "send_sms", "description": "Send a text message to a recipient", "parameters": {"type": "object", "properties": {"recipient": {"type": "string"}, "body": {"type": "string"}}, "required": ["recipient", "body"]}},
+        {"name": "make_call", "description": "Place a phone call", "parameters": {"type": "object", "properties": {"recipient": {"type": "string"}}, "required": ["recipient"]}}
+      ],
+      "expected_calls": [{"name": "send_sms", "arguments": {"recipient": "Marcus", "body": "meeting moved to 3pm"}}]
+    },
+    {
+      "id": "n3_13_multiarg_calendar",
+      "category": "multi_arg",
+      "query": "Schedule a 45 minute Design Sync with Priya on Friday at 14:00",
+      "tools": [
+        {"name": "create_event", "description": "Create a calendar event", "parameters": {"type": "object", "properties": {"title": {"type": "string"}, "day": {"type": "string"}, "start_time": {"type": "string"}, "duration_minutes": {"type": "integer"}, "attendee": {"type": "string"}}, "required": ["title", "day", "start_time", "duration_minutes"]}}
+      ],
+      "expected_calls": [{"name": "create_event", "arguments": {"title": "Design Sync", "day": "Friday", "start_time": "14:00", "duration_minutes": 45, "attendee": "Priya"}}]
+    },
+    {
+      "id": "n3_14_multiarg_flight",
+      "category": "multi_arg",
+      "query": "Search economy flights from SFO to NRT for 2 passengers",
+      "tools": [
+        {"name": "search_flights", "description": "Search available flights", "parameters": {"type": "object", "properties": {"origin": {"type": "string"}, "destination": {"type": "string"}, "passengers": {"type": "integer"}, "cabin": {"type": "string", "enum": ["economy", "business", "first"]}}, "required": ["origin", "destination", "passengers", "cabin"]}}
+      ],
+      "expected_calls": [{"name": "search_flights", "arguments": {"origin": "SFO", "destination": "NRT", "passengers": 2, "cabin": "economy"}}]
+    },
+    {
+      "id": "n3_15_multiarg_thermostat",
+      "category": "multi_arg",
+      "query": "Set kitchen thermostat to 21 degrees in heat mode",
+      "tools": [
+        {"name": "set_thermostat", "description": "Configure room thermostat", "parameters": {"type": "object", "properties": {"room": {"type": "string"}, "temperature_c": {"type": "integer"}, "mode": {"type": "string", "enum": ["heat", "cool", "auto"]}}, "required": ["room", "temperature_c", "mode"]}}
+      ],
+      "expected_calls": [{"name": "set_thermostat", "arguments": {"room": "kitchen", "temperature_c": 21, "mode": "heat"}}]
+    },
+    {
+      "id": "n3_16_multiarg_book_table",
+      "category": "multi_arg",
+      "query": "Book a table for 4 at Blue Bottle Bistro at 19:30",
+      "tools": [
+        {"name": "reserve_table", "description": "Reserve a restaurant table", "parameters": {"type": "object", "properties": {"restaurant": {"type": "string"}, "party_size": {"type": "integer"}, "time": {"type": "string"}}, "required": ["restaurant", "party_size", "time"]}}
+      ],
+      "expected_calls": [{"name": "reserve_table", "arguments": {"restaurant": "Blue Bottle Bistro", "party_size": 4, "time": "19:30"}}]
+    },
+    {
+      "id": "n3_17_multitool_weather_lights",
+      "category": "multi_tool",
+      "query": "Check the weather in Berlin and turn on the living room lights",
+      "tools": [
+        {"name": "get_weather", "description": "Get weather for a city", "parameters": {"type": "object", "properties": {"city": {"type": "string"}}, "required": ["city"]}},
+        {"name": "set_lights", "description": "Control lights in a room", "parameters": {"type": "object", "properties": {"room": {"type": "string"}, "on": {"type": "boolean"}}, "required": ["room", "on"]}}
+      ],
+      "expected_calls": [
+        {"name": "get_weather", "arguments": {"city": "Berlin"}},
+        {"name": "set_lights", "arguments": {"room": "living room", "on": true}}
+      ]
+    },
+    {
+      "id": "n3_18_multitool_timer_music",
+      "category": "multi_tool",
+      "query": "Set a 5 minute timer and pause the music",
+      "tools": [
+        {"name": "set_timer", "description": "Set a countdown timer", "parameters": {"type": "object", "properties": {"minutes": {"type": "integer"}}, "required": ["minutes"]}},
+        {"name": "pause_music", "description": "Pause media playback", "parameters": {"type": "object", "properties": {}}}
+      ],
+      "expected_calls": [
+        {"name": "set_timer", "arguments": {"minutes": 5}},
+        {"name": "pause_music", "arguments": {}}
+      ]
+    },
+    {
+      "id": "n3_19_multitool_two_cities",
+      "category": "multi_tool",
+      "query": "Compare the weather in Tokyo and London",
+      "tools": [
+        {"name": "get_weather", "description": "Get current weather for a city", "parameters": {"type": "object", "properties": {"city": {"type": "string"}}, "required": ["city"]}}
+      ],
+      "expected_calls": [
+        {"name": "get_weather", "arguments": {"city": "Tokyo"}},
+        {"name": "get_weather", "arguments": {"city": "London"}}
+      ]
+    },
+    {
+      "id": "n3_20_abstain_history",
+      "category": "abstention",
+      "query": "Who wrote The Odyssey?",
+      "tools": [
+        {"name": "get_weather", "description": "Get weather for a city", "parameters": {"type": "object", "properties": {"city": {"type": "string"}}, "required": ["city"]}},
+        {"name": "set_timer", "description": "Set a countdown timer", "parameters": {"type": "object", "properties": {"minutes": {"type": "integer"}}, "required": ["minutes"]}}
+      ],
+      "expected_calls": []
+    },
+    {
+      "id": "n3_21_abstain_math",
+      "category": "abstention",
+      "query": "Explain why the sky appears blue during midday",
+      "tools": [
+        {"name": "send_sms", "description": "Send an SMS message", "parameters": {"type": "object", "properties": {"recipient": {"type": "string"}, "body": {"type": "string"}}, "required": ["recipient", "body"]}},
+        {"name": "set_volume", "description": "Set audio volume", "parameters": {"type": "object", "properties": {"level": {"type": "integer"}}, "required": ["level"]}}
+      ],
+      "expected_calls": []
+    },
+    {
+      "id": "n3_22_abstain_recipe",
+      "category": "abstention",
+      "query": "Give me a quick sourdough starter feeding ratio",
+      "tools": [
+        {"name": "open_app", "description": "Launch an app", "parameters": {"type": "object", "properties": {"app_name": {"type": "string"}}, "required": ["app_name"]}},
+        {"name": "get_stock_price", "description": "Get stock quote", "parameters": {"type": "object", "properties": {"ticker": {"type": "string"}}, "required": ["ticker"]}}
+      ],
+      "expected_calls": []
+    },
+    {
+      "id": "n3_23_adv_alarm_vs_timer",
+      "category": "adversarial",
+      "query": "Wake me up at 06:45 tomorrow morning",
+      "tools": [
+        {"name": "set_timer", "description": "Set a relative countdown timer in minutes", "parameters": {"type": "object", "properties": {"minutes": {"type": "integer"}}, "required": ["minutes"]}},
+        {"name": "set_alarm", "description": "Set an alarm for a clock time", "parameters": {"type": "object", "properties": {"time": {"type": "string"}}, "required": ["time"]}}
+      ],
+      "expected_calls": [{"name": "set_alarm", "arguments": {"time": "06:45"}}]
+    },
+    {
+      "id": "n3_24_adv_read_vs_send_email",
+      "category": "adversarial",
+      "query": "Show me unread emails from Finance",
+      "tools": [
+        {"name": "send_email", "description": "Compose and send an email", "parameters": {"type": "object", "properties": {"to": {"type": "string"}, "subject": {"type": "string"}, "body": {"type": "string"}}, "required": ["to", "subject", "body"]}},
+        {"name": "read_emails", "description": "Search or filter inbox emails", "parameters": {"type": "object", "properties": {"sender": {"type": "string"}, "unread_only": {"type": "boolean"}}, "required": ["sender", "unread_only"]}}
+      ],
+      "expected_calls": [{"name": "read_emails", "arguments": {"sender": "Finance", "unread_only": true}}]
+    },
+    {
+      "id": "n3_25_adv_brightness_clamp",
+      "category": "adversarial",
+      "query": "Dim the display brightness to 30 percent",
+      "tools": [
+        {"name": "set_volume", "description": "Set audio volume percentage", "parameters": {"type": "object", "properties": {"level": {"type": "integer"}}, "required": ["level"]}},
+        {"name": "set_brightness", "description": "Set screen brightness percentage", "parameters": {"type": "object", "properties": {"percent": {"type": "integer"}}, "required": ["percent"]}}
+      ],
+      "expected_calls": [{"name": "set_brightness", "arguments": {"percent": 30}}]
+    }
+  ]
+}

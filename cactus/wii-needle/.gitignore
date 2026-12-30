@@ -1,0 +1,13 @@
+build/
+*.wnl
+*.wtk
+*.dol
+*.elf
+*.o
+*.d
+*.map
+needle_host
+needle_host_asan
+cact_inspect_host
+__pycache__/
+*.pyc

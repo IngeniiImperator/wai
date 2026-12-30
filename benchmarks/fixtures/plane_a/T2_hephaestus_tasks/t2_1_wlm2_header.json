@@ -1,0 +1,10 @@
+{
+  "test_id": "t2_1_wlm2_header",
+  "description": "Parse big-endian WLM2 36-byte header (>4s8I: magic, version, dim, hidden_dim, n_layers, n_heads, n_kv_heads, vocab_size, group_size) and byte-swap 4 big-endian fp32 weights to little-endian, computing FNV-1a-64 over the little-endian bytes.",
+  "header_hex": "574c4d320000000200000138000003400000000a000000060000000200007d0200000034",
+  "weights_be_hex": "3fc00000be8000003f400000c0000000",
+  "fnv1a64_spec": {
+    "offset_basis": "0xcbf29ce484222325",
+    "prime": "0x100000001b3"
+  }
+}

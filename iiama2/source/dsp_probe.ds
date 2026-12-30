@@ -1,0 +1,1881 @@
+/* dsp_probe.ds: microcode for the audio DSP probes in dsp_probe.c.
+ *
+ * Assembled by devkitPro's gcdsptool (see the Makefile) and booted with libogc's DSP_AddTask. The CPU
+ * talks to it through the mailboxes:
+ *   0x5050xxxx         ping: answers 0x5051xxxx at once
+ *   0x0C0D0000, addr   command: DMAs the 32-byte parameter block at physical address addr into
+ *                      PARAMS, runs operation P_OP, answers 0x5D00 << 16 | op
+ *   0x48540000         halt: answers 0x5D0000FF, then stops
+ * It answers 0x5ADB0001 once it's up, and 0x5EEExxxx for anything it doesn't know. Every exception
+ * vector (0 included: a jump to address 0 lands there too) mails 0x5EE0 + vector : op,
+ * 0x5EE8 : the op's N1, 0x5EE9 : $st0 (where it came from), 0x5EEA : $st1, and halts.
+ *
+ * Register names are gcdsptool's: $acc0 is $ac0, $acx0 is $ax0, $status is $sr. gcdsptool encodes the
+ * dual-load extended opcodes ('LD and friends) and the right-shift immediates differently from the
+ * hardware as Dolphin's DSP manual documents it, so every extended opcode and every ASR here is a cw
+ * word with the instruction it encodes in a comment (tools: Dolphin's DSPTables.cpp has the formats).
+ *
+ * Data memory: four 1K-word banks. Dual loads ('LD) must read two different banks (on the same bank
+ * both registers get the first address's word), so x lives in bank 1 and the weights in banks 2-3.
+ *
+ * The stacks are shallower than Dolphin's (which holds 32 of everything), and BLOOP and LOOP push the
+ * call stack too: on a Wii, 3 nested loops under one call work, while a call inside a loop inside a
+ * loop inside a call failed. So no kernel goes deeper than one call and three loops; the stack tests in
+ * op 7 measure the real limits.
+ *
+ * SI only stores to hardware registers: on a real DSP it writes 0xFF00 | M, whatever M is (Dolphin's
+ * interpreter sign-extends M, so there it can also write data memory 0x0000-0x007F; the first version of
+ * this microcode relied on that and jumped to 0 on a Wii). Data memory is written with SR/SRRI.
+ */
+
+/* hardware registers */
+I_COEF0:	equ	0xffa0
+I_COEF1:	equ	0xffa1
+I_DSCR:		equ	0xffc9
+I_DSBL:		equ	0xffcb
+I_DSPA:		equ	0xffcd
+I_DSMAH:	equ	0xffce
+I_DSMAL:	equ	0xffcf
+I_FMT:		equ	0xffd1
+I_ACSAH:	equ	0xffd4
+I_ACSAL:	equ	0xffd5
+I_ACEAH:	equ	0xffd6
+I_ACEAL:	equ	0xffd7
+I_ACCAH:	equ	0xffd8
+I_ACCAL:	equ	0xffd9
+I_PRED:		equ	0xffda
+I_YN1:		equ	0xffdb
+I_YN2:		equ	0xffdc
+I_ACDSAMP:	equ	0xffdd
+I_GAIN:		equ	0xffde
+I_DMBH:		equ	0xfffc
+I_DMBL:		equ	0xfffd
+I_CMBH:		equ	0xfffe
+I_CMBL:		equ	0xffff
+
+/* data memory */
+PARAMS:		equ	0x0000	/* the command's parameter block, 16 words */
+P_OP:		equ	0x0000
+P_AH:		equ	0x0001	/* main memory addresses A, B, C (physical, hi:lo) */
+P_AL:		equ	0x0002
+P_BH:		equ	0x0003
+P_BL:		equ	0x0004
+P_CH:		equ	0x0005
+P_CL:		equ	0x0006
+P_N1:		equ	0x0007	/* nine operation-specific numbers */
+P_N2:		equ	0x0008
+P_N3:		equ	0x0009
+P_N4:		equ	0x000a
+P_N5:		equ	0x000b
+P_N6:		equ	0x000c
+P_N7:		equ	0x000d
+P_N8:		equ	0x000e
+P_N9:		equ	0x000f
+V_WH:		equ	0x0020	/* next weight chunk's main memory address */
+V_WL:		equ	0x0021
+V_OH:		equ	0x0022	/* next output flush's main memory address */
+V_OL:		equ	0x0023
+V_CH:		equ	0x0024	/* chunks (or repeats) left */
+V_CUR:		equ	0x0025	/* weight buffer being computed */
+V_OPTR:		equ	0x0026	/* next free word of OUTBUF */
+V_FN:		equ	0x0027	/* the dot driver's compute routine */
+V_EXC:		equ	0x0028	/* set while an exception is being reported */
+V_OPN:		equ	0x0029	/* the current command's op and N1, for exception reports */
+V_TST:		equ	0x002a
+V_SCR:		equ	0x0030	/* scratch word for the SI test */
+T_CNT:		equ	0x0040	/* the stack tests' 20 counters */
+T_D0:		equ	0x0080	/* the tests' data: 64 words here, at XBUF and at BUF0 */
+OUTBUF:		equ	0x0100	/* results, flushed to main memory by DMA (bank 0) */
+XBUF:		equ	0x0400	/* activations or per-pass scales (bank 1) */
+BUF0:		equ	0x0800	/* weight buffers (banks 2 and 3) */
+BUF1:		equ	0x0c00
+
+/* exception vectors, two words each; all report and halt (see exc_report) */
+	jmp	exc0		/* reset, or a jump to 0 */
+	jmp	exc1		/* stack overflow or underflow */
+	jmp	exc2
+	jmp	exc3		/* accelerator raw read overflow */
+	jmp	exc4		/* accelerator raw write overflow */
+	jmp	exc5		/* accelerator sample read overflow */
+	jmp	exc6
+	jmp	exc7		/* CPU interrupt */
+
+/* 0x0010: libogc's task loader jumps here (init_vec) */
+entry:
+	lri	$status, #0x2000	/* products not doubled, 16-bit loads, signed, interrupts off */
+	lri	$config, #0x00ff
+	lri	$wr0, #0xffff
+	lri	$wr1, #0xffff
+	lri	$wr2, #0xffff
+	lri	$wr3, #0xffff
+	clr	$acc0
+	clr	$acc1
+	lri	$acx0.l, #0
+	sr	@V_EXC, $acx0.l
+	sr	@V_OPN, $acx0.l
+	sr	@V_TST, $acx0.l
+	lri	$acx1.h, #0x5adb
+	lri	$acx1.l, #0x0001
+	call	send_mail
+
+main_loop:
+	call	recv_mail
+	cmpi	$acc0.m, #0x5050
+	jeq	do_ping
+	cmpi	$acc0.m, #0x0c0d
+	jeq	do_cmd
+	cmpi	$acc0.m, #0x4854
+	jeq	do_halt
+	lri	$acx1.h, #0x5eee
+	mrr	$acx1.l, $acc0.m
+	call	send_mail
+	jmp	main_loop
+
+do_ping:
+	lri	$acx1.h, #0x5051
+	mrr	$acx1.l, $acc1.m
+	call	send_mail
+	jmp	main_loop
+
+do_halt:
+	lri	$acx1.h, #0x5d00
+	lri	$acx1.l, #0x00ff
+	call	send_mail
+	halt
+
+exc0:
+	lri	$acx1.h, #0x5ee0
+	jmp	exc_report
+exc1:
+	lri	$acx1.h, #0x5ee1
+	jmp	exc_report
+exc2:
+	lri	$acx1.h, #0x5ee2
+	jmp	exc_report
+exc3:
+	lri	$acx1.h, #0x5ee3
+	jmp	exc_report
+exc4:
+	lri	$acx1.h, #0x5ee4
+	jmp	exc_report
+exc5:
+	lri	$acx1.h, #0x5ee5
+	jmp	exc_report
+exc6:
+	lri	$acx1.h, #0x5ee6
+	jmp	exc_report
+exc7:
+	lri	$acx1.h, #0x5ee7
+
+/* No calls here (the stacks may be what broke), and a second exception while reporting just halts. */
+exc_report:
+	clr	$acc0
+	lr	$acc0.m, @V_EXC
+	cmpi	$acc0.m, #0
+	jne	exc_halt
+	lri	$acx0.l, #1
+	sr	@V_EXC, $acx0.l
+	lr	$acx1.l, @V_OPN
+ex_wait1:
+	lr	$acc0.m, @I_DMBH
+	andcf	$acc0.m, #0x8000
+	jlz	ex_wait1
+	sr	@I_DMBH, $acx1.h
+	sr	@I_DMBL, $acx1.l
+	lri	$acx1.h, #0x5ee8
+	lr	$acx1.l, @V_TST
+ex_wait2:
+	lr	$acc0.m, @I_DMBH
+	andcf	$acc0.m, #0x8000
+	jlz	ex_wait2
+	sr	@I_DMBH, $acx1.h
+	sr	@I_DMBL, $acx1.l
+	lri	$acx1.h, #0x5ee9
+	mrr	$acx1.l, $st0
+ex_wait3:
+	lr	$acc0.m, @I_DMBH
+	andcf	$acc0.m, #0x8000
+	jlz	ex_wait3
+	sr	@I_DMBH, $acx1.h
+	sr	@I_DMBL, $acx1.l
+	lri	$acx1.h, #0x5eea
+	mrr	$acx1.l, $st1
+ex_wait4:
+	lr	$acc0.m, @I_DMBH
+	andcf	$acc0.m, #0x8000
+	jlz	ex_wait4
+	sr	@I_DMBH, $acx1.h
+	sr	@I_DMBL, $acx1.l
+exc_halt:
+	halt
+
+/* A command: the second mail is the parameter block's address. */
+do_cmd:
+	call	recv_mail
+	mrr	$acx0.h, $acc0.m
+	mrr	$acx0.l, $acc1.m
+	lri	$acx1.h, #PARAMS
+	lri	$acx1.l, #32
+	si	@I_DSCR, #0x0000
+	call	dma_go
+	call	dma_wait
+	lr	$acx0.l, @P_OP
+	sr	@V_OPN, $acx0.l
+	lr	$acx0.l, @P_N1
+	sr	@V_TST, $acx0.l
+	clr	$acc0
+	lr	$acc0.m, @P_OP
+	cmpi	$acc0.m, #0
+	jeq	op_done
+	cmpi	$acc0.m, #1
+	jeq	op_spin
+	cmpi	$acc0.m, #2
+	jeq	op_dma
+	cmpi	$acc0.m, #3
+	jeq	op_dot16
+	cmpi	$acc0.m, #4
+	jeq	op_dot8
+	cmpi	$acc0.m, #5
+	jeq	op_acc8
+	cmpi	$acc0.m, #6
+	jeq	op_rb
+	cmpi	$acc0.m, #7
+	jeq	op_test
+	lri	$acx1.h, #0x5eee
+	mrr	$acx1.l, $acc0.m
+	call	send_mail
+	jmp	main_loop
+
+op_done:
+	s16
+	lri	$acx1.h, #0x5d00
+	lr	$acx1.l, @P_OP
+	call	send_mail
+	jmp	main_loop
+
+/* ---- mailboxes and DMA ---- */
+
+/* Waits for a mail from the CPU: $acc0.m = high half without the mail flag, $acc1.m = low half. */
+recv_mail:
+	clr	$acc0
+	clr	$acc1
+rm_wait:
+	lrs	$acc0.m, @I_CMBH
+	andcf	$acc0.m, #0x8000
+	jlnz	rm_wait
+	lrs	$acc1.m, @I_CMBL	/* reading the low half empties the mailbox */
+	andi	$acc0.m, #0x7fff
+	ret
+
+/* Sends $acx1.h:$acx1.l once the CPU has read the previous mail. Clobbers $acc0. */
+send_mail:
+	lrs	$acc0.m, @I_DMBH
+	andcf	$acc0.m, #0x8000
+	jlz	send_mail
+	sr	@I_DMBH, $acx1.h
+	sr	@I_DMBL, $acx1.l
+	ret
+
+/* Starts a DMA (direction already in DSCR): main memory $acx0.h:$acx0.l, DSP address $acx1.h,
+   $acx1.l bytes. Returns at once. */
+dma_go:
+	sr	@I_DSMAH, $acx0.h
+	sr	@I_DSMAL, $acx0.l
+	sr	@I_DSPA, $acx1.h
+	sr	@I_DSBL, $acx1.l
+	ret
+
+/* Waits for the DMA in flight. Clobbers $acc0. */
+dma_wait:
+	lrs	$acc0.m, @I_DSCR
+	andf	$acc0.m, #0x0004
+	jlnz	dma_wait
+	ret
+
+/* ---- op 1: count cycles. N1 outer iterations of: N3 = 0, a LOOP of N2 nops; N3 = 1, 32 nops. ---- */
+op_spin:
+	lr	$ix2, @P_N2
+	lr	$acx0.l, @P_N1
+	clr	$acc0
+	lr	$acc0.m, @P_N3
+	cmpi	$acc0.m, #1
+	jeq	spin_block
+	bloop	$acx0.l, spin_loop_end
+	loop	$ix2
+	nop
+spin_loop_end:
+	nop
+	jmp	op_done
+spin_block:
+	bloop	$acx0.l, spin_block_end
+	nop
+	nop
+	nop
+	nop
+	nop
+	nop
+	nop
+	nop
+	nop
+	nop
+	nop
+	nop
+	nop
+	nop
+	nop
+	nop
+	nop
+	nop
+	nop
+	nop
+	nop
+	nop
+	nop
+	nop
+	nop
+	nop
+	nop
+	nop
+	nop
+	nop
+	nop
+spin_block_end:
+	nop
+	jmp	op_done
+
+/* ---- op 2: DMA bandwidth. N5 passes of N3 blocks of N2 bytes each, main memory from A on, DSP
+   memory at N1, direction N4 (0: to the DSP, 1: to main memory). One block in flight at a time. ---- */
+op_dma:
+	lr	$ar1, @P_N5
+	bloop	$ar1, dmab_pass_end
+	clr	$acc1
+	lr	$acc1.m, @P_AH
+	lr	$acc1.l, @P_AL
+	lr	$ix2, @P_N3
+	bloop	$ix2, dmab_blk_end
+	mrr	$acx0.h, $acc1.m
+	mrr	$acx0.l, $acc1.l
+	lr	$acx1.h, @P_N1
+	lr	$acx1.l, @P_N2
+	lr	$acc0.m, @P_N4
+	srs	@I_DSCR, $acc0.m
+	call	dma_go
+	call	dma_wait
+	addaxl	$acc1, $acx1.l
+dmab_blk_end:
+	nop
+dmab_pass_end:
+	nop
+	jmp	op_done
+
+/* ---- ops 3 and 4: dot products of weight rows with x, weights streamed through two buffers.
+   A = weights, rounded down to 32 bytes for DMA, and N2 = words from there to the first weight (so each
+   chunk's DMA brings 32 bytes more than its N9); B = x, C = results; N1 = chunks, N5 bit 0 = resident
+   (the first chunk only, computed N1 times), N6 = OUTBUF address at which to flush, N7 = x bytes,
+   N8 = inner loop count. Each result is 4 words: $acc0.h, .m, .l of the 40-bit sum, and a gap. ---- */
+op_dot16:
+	lri	$acx0.l, #compute16
+	jmp	dot_drive
+op_dot8:
+	lri	$acx0.l, #compute8
+dot_drive:
+	sr	@V_FN, $acx0.l
+	call	load_x
+	lr	$acx0.h, @P_AH
+	sr	@V_WH, $acx0.h
+	lr	$acx0.l, @P_AL
+	sr	@V_WL, $acx0.l
+	call	init_out
+	lr	$acx0.h, @P_N1
+	sr	@V_CH, $acx0.h
+	lri	$acx1.h, #BUF0
+	sr	@V_CUR, $acx1.h
+	call	w_dma_start
+dd_loop:
+	call	dma_wait
+	clr	$acc0
+	lr	$acc0.m, @V_CH
+	decm	$acc0.m
+	sr	@V_CH, $acc0.m
+	jeq	dd_compute		/* last chunk: nothing to prefetch */
+	clr	$acc1
+	lr	$acc1.m, @P_N5
+	andf	$acc1.m, #0x0001
+	jlnz	dd_compute		/* resident */
+	lr	$acc1.m, @V_CUR
+	xori	$acc1.m, #0x0400	/* the other buffer */
+	mrr	$acx1.h, $acc1.m
+	call	w_dma_start
+dd_compute:
+	lr	$ar1, @V_FN
+	callr	$ar1
+	clr	$acc0
+	clr	$acc1
+	lr	$acc0.m, @V_OPTR
+	lr	$acc1.m, @P_N6
+	cmp
+	jlt	dd_no_flush
+	call	flush_out
+dd_no_flush:
+	clr	$acc1
+	lr	$acc1.m, @P_N5
+	andf	$acc1.m, #0x0001
+	jlnz	dd_next
+	lr	$acc1.m, @V_CUR
+	xori	$acc1.m, #0x0400
+	sr	@V_CUR, $acc1.m
+dd_next:
+	clr	$acc0
+	lr	$acc0.m, @V_CH
+	tst	$acc0
+	jne	dd_loop
+	call	flush_tail
+	jmp	op_done
+
+/* x (B, N7 bytes) into XBUF. */
+load_x:
+	lr	$acx0.h, @P_BH
+	lr	$acx0.l, @P_BL
+	lri	$acx1.h, #XBUF
+	lr	$acx1.l, @P_N7
+	si	@I_DSCR, #0x0000
+	call	dma_go
+	call	dma_wait
+	ret
+
+/* Results go to C on, OUTBUF is empty. */
+init_out:
+	lr	$acx0.h, @P_CH
+	sr	@V_OH, $acx0.h
+	lr	$acx0.l, @P_CL
+	sr	@V_OL, $acx0.l
+	lri	$acx0.l, #OUTBUF
+	sr	@V_OPTR, $acx0.l
+	ret
+
+/* Starts the next weight chunk's DMA (N9 + 32 bytes) into DSP address $acx1.h and advances V_W by N9. */
+w_dma_start:
+	lr	$acx0.h, @V_WH
+	lr	$acx0.l, @V_WL
+	clr	$acc0
+	lr	$acc0.m, @P_N9
+	addis	$acc0.m, #32
+	mrr	$acx1.l, $acc0.m
+	si	@I_DSCR, #0x0000
+	call	dma_go
+	lr	$acx1.l, @P_N9
+	clr	$acc0
+	lr	$acc0.m, @V_WH
+	lr	$acc0.l, @V_WL
+	addaxl	$acc0, $acx1.l
+	sr	@V_WH, $acc0.m
+	sr	@V_WL, $acc0.l
+	ret
+
+/* Writes OUTBUF[0, V_OPTR) to V_O (after any DMA in flight) and empties OUTBUF. */
+flush_out:
+	call	dma_wait
+	lr	$acx0.h, @V_OH
+	lr	$acx0.l, @V_OL
+	lri	$acx1.h, #OUTBUF
+	clr	$acc0
+	lr	$acc0.m, @V_OPTR
+	addi	$acc0.m, #0xff00	/* - OUTBUF */
+	asl	$acc0, #1		/* words -> bytes */
+	cmpi	$acc0.m, #1536		/* never more than OUTBUF holds, whatever went wrong */
+	jle	fo_len_ok
+	lri	$acc0.m, #1536
+fo_len_ok:
+	mrr	$acx1.l, $acc0.m
+	si	@I_DSCR, #0x0001
+	call	dma_go
+	call	dma_wait
+	clr	$acc0
+	lr	$acc0.m, @V_OH
+	lr	$acc0.l, @V_OL
+	addaxl	$acc0, $acx1.l
+	sr	@V_OH, $acc0.m
+	sr	@V_OL, $acc0.l
+	lri	$acx0.l, #OUTBUF
+	sr	@V_OPTR, $acx0.l
+	ret
+
+flush_tail:
+	clr	$acc0
+	lr	$acc0.m, @V_OPTR
+	cmpi	$acc0.m, #OUTBUF
+	jeq	ft_done
+	call	flush_out
+ft_done:
+	ret
+
+/* int16 weights, one per word: N3 rows of N4 groups of N8 + 1 columns from V_CUR, x at XBUF.
+   One MADDX per column, both operands loaded by the same instruction. */
+compute16:
+	lr	$ar0, @V_CUR
+	lr	$ix0, @P_N2
+	addarn	$ar0, $ix0
+	lr	$ar2, @V_OPTR
+	lri	$ix1, #XBUF
+	lr	$ix2, @P_N8
+	lr	$acx0.l, @P_N3
+	lr	$acx1.l, @P_N4
+	bloop	$acx0.l, c16_row_end
+	mrr	$ar3, $ix1
+	bloop	$acx1.l, c16_grp_end
+	cw	0x84f0			/* clrp'ld : $ax0.h, $ax1.h, @$ar0 */
+	loop	$ix2
+	cw	0xe3f0			/* maddx'ld $ax0.h, $ax1.h : $ax0.h, $ax1.h, @$ar0 */
+	cw	0xe300			/* maddx $ax0.h, $ax1.h */
+	movp	$acc0
+	srri	@$ar2, $acc0.h
+	srri	@$ar2, $acc0.m
+	srri	@$ar2, $acc0.l
+c16_grp_end:
+	iar	$ar2
+c16_row_end:
+	nop
+	sr	@V_OPTR, $ar2
+	ret
+
+/* int8 weights as stored, two per word (high byte = even column): N3 rows of N4 groups of
+   2 * (N8 + 1) columns. x at XBUF holds each group's even columns, then its odd ones. Two passes
+   per group, both accumulating 256 * w * x in $prod: the even columns as w & 0xff00 (ANDR with
+   0xff00), the odd ones as w << 8 (LSRNRX by 8; that's why loads to $acc1.m must clear $acc1.l, s40). */
+compute8:
+	lr	$ar0, @V_CUR
+	lr	$ix0, @P_N2
+	addarn	$ar0, $ix0
+	lr	$ar2, @V_OPTR
+	lri	$ix1, #XBUF
+	lr	$ix2, @P_N8
+	lri	$ix3, #0xff00
+	lri	$ix0, #8
+	lr	$acx0.l, @P_N3
+	lr	$acx1.l, @P_N4
+	s40
+	bloop	$acx0.l, c8_row_end
+	mrr	$ar3, $ix1
+	bloop	$acx1.l, c8_grp_end
+	mrr	$ar1, $ar0
+	mrr	$acx0.h, $ix3
+	cw	0x8470			/* clrp'l : $ac0.m, @$ar0 */
+	bloop	$ix2, c8_a_end
+	cw	0x345b			/* andr'l $ac0.m, $ax0.h : $ax1.h, @$ar3 */
+c8_a_end:
+	cw	0xe970			/* maddc'l $ac0.m, $ax1.h : $ac0.m, @$ar0 */
+	cw	0x345b			/* andr'l $ac0.m, $ax0.h : $ax1.h, @$ar3 */
+	cw	0xe900			/* maddc $ac0.m, $ax1.h */
+	mrr	$acx1.h, $ix0
+	cw	0x8079			/* nx'l : $ac1.m, @$ar1 */
+	bloop	$ix2, c8_b_end
+	cw	0x37d3			/* lsrnrx'l $acc1, $ax1.h : $ax0.h, @$ar3 */
+c8_b_end:
+	cw	0xea79			/* maddc'l $ac1.m, $ax0.h : $ac1.m, @$ar1 */
+	cw	0x37d3			/* lsrnrx'l $acc1, $ax1.h : $ax0.h, @$ar3 */
+	cw	0xea00			/* maddc $ac1.m, $ax0.h */
+	movp	$acc0
+	s16
+	srri	@$ar2, $acc0.h
+	srri	@$ar2, $acc0.m
+	srri	@$ar2, $acc0.l
+	iar	$ar2
+c8_grp_end:
+	s40
+c8_row_end:
+	nop
+	s16
+	sr	@V_OPTR, $ar2
+	ret
+
+/* ---- op 5: int8 weights read by the accelerator straight from main memory (8-bit PCM, gain 256:
+   each read of ACDSAMP is 256 * the next weight). A = first weight's byte address, N3:N5 = end
+   address, B = x, C = results, N1 rows of N4 groups of N8 + 1 columns, N6 = flush address,
+   N7 = x bytes. Same results layout as ops 3 and 4. ---- */
+op_acc8:
+	call	load_x
+	call	init_out
+	call	acc_setup
+	lri	$ar0, #I_ACDSAMP
+	lri	$ix0, #0
+	lri	$ix1, #XBUF
+	lr	$ix2, @P_N8
+	lri	$ar2, #OUTBUF
+	lr	$acx0.l, @P_N1
+	lr	$ix3, @P_N4		/* not in an $acx: flush_out clobbers those */
+	bloop	$acx0.l, a8_row_end
+	mrr	$ar3, $ix1
+	bloop	$ix3, a8_grp_end
+	cw	0x84f4			/* clrp'ldn : $ax0.h, $ax1.h, @$ar0 */
+	loop	$ix2
+	cw	0xe3f4			/* maddx'ldn $ax0.h, $ax1.h : $ax0.h, $ax1.h, @$ar0 */
+	cw	0xe300			/* maddx $ax0.h, $ax1.h */
+	movp	$acc0
+	srri	@$ar2, $acc0.h
+	srri	@$ar2, $acc0.m
+	srri	@$ar2, $acc0.l
+a8_grp_end:
+	iar	$ar2
+	clr	$acc0
+	clr	$acc1
+	mrr	$acc0.m, $ar2
+	lr	$acc1.m, @P_N6
+	cmp
+	jlt	a8_no_flush
+	sr	@V_OPTR, $ar2
+	call	flush_out
+	lri	$ar2, #OUTBUF
+a8_no_flush:
+	nop
+a8_row_end:
+	nop
+	sr	@V_OPTR, $ar2
+	call	flush_tail
+	jmp	op_done
+
+/* The accelerator reads 8-bit PCM from A (byte address) to N3:N5 with gain 256 and no prediction. */
+acc_setup:
+	si	@I_FMT, #0x0019		/* 8-bit PCM from memory, gain scale 1 */
+	si	@I_GAIN, #0x0100
+	si	@I_PRED, #0x0000
+	si	@I_COEF0, #0x0000
+	si	@I_COEF1, #0x0000
+	si	@I_YN1, #0x0000
+	lr	$acx0.h, @P_AH
+	sr	@I_ACSAH, $acx0.h
+	sr	@I_ACCAH, $acx0.h
+	lr	$acx0.l, @P_AL
+	sr	@I_ACSAL, $acx0.l
+	sr	@I_ACCAL, $acx0.l
+	lr	$acx0.h, @P_N3
+	sr	@I_ACEAH, $acx0.h
+	lr	$acx0.l, @P_N5
+	sr	@I_ACEAL, $acx0.l
+	si	@I_YN2, #0x0000		/* starts it */
+	ret
+
+/* ---- op 6: the GPU readback's sums. A = N1 passes of N2 framebuffer-copy tiles (4x4 RGBA8 pixels,
+   32 AR bytes then 32 GB bytes), N6 words apart; B = one 16-bit scale per pass; C = results.
+   For each pixel's R, G and B: the sum over passes of (byte - 128) * scale, as 2 words (32 bits).
+   N3 repeats; N4 bit 0: DMA the tiles in again for every repeat. N5 = N1 - 1, N7 = scale bytes,
+   N8 = result bytes, N9 = tile bytes. ---- */
+op_rb:
+	lr	$acx0.h, @P_BH
+	lr	$acx0.l, @P_BL
+	lri	$acx1.h, #XBUF
+	lr	$acx1.l, @P_N7
+	si	@I_DSCR, #0x0000
+	call	dma_go
+	call	dma_wait
+	call	rb_load
+	lr	$acx0.h, @P_N3
+	sr	@V_CH, $acx0.h
+rb_rep:
+	clr	$acc1
+	lr	$acc1.m, @P_N4
+	andf	$acc1.m, #0x0001
+	jlz	rb_resident
+	call	rb_load
+rb_resident:
+	call	rb_compute
+	clr	$acc0
+	lr	$acc0.m, @V_CH
+	decm	$acc0.m
+	sr	@V_CH, $acc0.m
+	jne	rb_rep
+	lr	$acx0.h, @P_CH
+	lr	$acx0.l, @P_CL
+	lri	$acx1.h, #OUTBUF
+	lr	$acx1.l, @P_N8
+	si	@I_DSCR, #0x0001
+	call	dma_go
+	call	dma_wait
+	jmp	op_done
+
+rb_load:
+	lr	$acx0.h, @P_AH
+	lr	$acx0.l, @P_AL
+	lri	$acx1.h, #BUF0
+	lr	$acx1.l, @P_N9
+	si	@I_DSCR, #0x0000
+	call	dma_go
+	call	dma_wait
+	ret
+
+rb_compute:
+	lri	$ar2, #OUTBUF
+	lri	$ar1, #BUF0
+	lr	$ix0, @P_N6
+	lri	$ix1, #16
+	lr	$ix2, @P_N5
+	lri	$ix3, #0xff00
+	lri	$acx1.l, #8
+	lr	$acx0.l, @P_N2
+	s40
+	lri	$acc0.m, #0x8000	/* XORC flips the top bit: 256 * byte -> 256 * (byte - 128) */
+	bloop	$acx0.l, rb_tile_end
+	bloopi	#16, rb_px_end
+	/* R: the low byte of the AR words */
+	mrr	$ar0, $ar1
+	lri	$ar3, #XBUF
+	mrr	$acx0.h, $acx1.l
+	cw	0x847c			/* clrp'ln : $ac1.m, @$ar0 */
+	bloop	$ix2, rbr_end
+	cw	0x35db			/* lsrnrx'l $acc1, $ax0.h : $ax1.h, @$ar3 */
+	xorc	$acc1.m, $acc0.m
+rbr_end:
+	cw	0xeb7c			/* maddc'ln $ac1.m, $ax1.h : $ac1.m, @$ar0 */
+	cw	0x35db			/* lsrnrx'l $acc1, $ax0.h : $ax1.h, @$ar3 */
+	xorc	$acc1.m, $acc0.m
+	cw	0xeb00			/* maddc $ac1.m, $ax1.h */
+	movp	$acc1
+	cw	0x15f8			/* asr $acc1, #-8: the sum is a multiple of 256 */
+	s16
+	srri	@$ar2, $acc1.m
+	srri	@$ar2, $acc1.l
+	s40
+	/* G: the high byte of the GB words */
+	mrr	$ar0, $ar1
+	addarn	$ar0, $ix1
+	lri	$ar3, #XBUF
+	mrr	$acx0.h, $ix3
+	cw	0x847c			/* clrp'ln : $ac1.m, @$ar0 */
+	bloop	$ix2, rbg_end
+	cw	0x355b			/* andr'l $ac1.m, $ax0.h : $ax1.h, @$ar3 */
+	xorc	$acc1.m, $acc0.m
+rbg_end:
+	cw	0xeb7c			/* maddc'ln $ac1.m, $ax1.h : $ac1.m, @$ar0 */
+	cw	0x355b			/* andr'l $ac1.m, $ax0.h : $ax1.h, @$ar3 */
+	xorc	$acc1.m, $acc0.m
+	cw	0xeb00			/* maddc $ac1.m, $ax1.h */
+	movp	$acc1
+	cw	0x15f8			/* asr $acc1, #-8 */
+	s16
+	srri	@$ar2, $acc1.m
+	srri	@$ar2, $acc1.l
+	s40
+	/* B: the low byte of the GB words */
+	mrr	$ar0, $ar1
+	addarn	$ar0, $ix1
+	lri	$ar3, #XBUF
+	mrr	$acx0.h, $acx1.l
+	cw	0x847c			/* clrp'ln : $ac1.m, @$ar0 */
+	bloop	$ix2, rbb_end
+	cw	0x35db			/* lsrnrx'l $acc1, $ax0.h : $ax1.h, @$ar3 */
+	xorc	$acc1.m, $acc0.m
+rbb_end:
+	cw	0xeb7c			/* maddc'ln $ac1.m, $ax1.h : $ac1.m, @$ar0 */
+	cw	0x35db			/* lsrnrx'l $acc1, $ax0.h : $ax1.h, @$ar3 */
+	xorc	$acc1.m, $acc0.m
+	cw	0xeb00			/* maddc $ac1.m, $ax1.h */
+	movp	$acc1
+	cw	0x15f8			/* asr $acc1, #-8 */
+	s16
+	srri	@$ar2, $acc1.m
+	srri	@$ar2, $acc1.l
+	s40
+rb_px_end:
+	iar	$ar1
+	addarn	$ar1, $ix1		/* past the tile's GB half */
+rb_tile_end:
+	nop
+	s16
+	ret
+
+/* ---- op 7: instruction tests, one per command, to find what a real DSP does differently from Dolphin.
+   N1 = test; B = 384 bytes, DMA'd to T_D0, XBUF and BUF0 (64 words each); C = results: N9 bytes from
+   OUTBUF. A and N2-N8 as the test needs. dsp_probe.c knows what each one should answer. ---- */
+op_test:
+	lr	$acx0.h, @P_BH
+	lr	$acx0.l, @P_BL
+	lri	$acx1.h, #T_D0
+	call	t_load
+	lri	$acx1.h, #XBUF
+	call	t_load
+	lri	$acx1.h, #BUF0
+	call	t_load
+	lri	$status, #0x2000
+	clr	$acc0
+	clr	$acc1
+	lri	$acx0.h, #0
+	lri	$acx0.l, #0
+	lri	$acx1.h, #0
+	lri	$acx1.l, #0
+	lri	$ix0, #0
+	lri	$ix1, #0
+	lri	$ix2, #0
+	lri	$ix3, #0
+	lri	$ar2, #OUTBUF
+	lr	$acc0.m, @P_N1
+	cmpi	$acc0.m, #1
+	jeq	t_dram
+	cmpi	$acc0.m, #2
+	jeq	t_si
+	cmpi	$acc0.m, #3
+	jeq	t_callr
+	cmpi	$acc0.m, #4
+	jeq	t_nest
+	cmpi	$acc0.m, #5
+	jeq	t_shift
+	cmpi	$acc0.m, #6
+	jeq	t_logic
+	cmpi	$acc0.m, #7
+	jeq	t_ld40
+	cmpi	$acc0.m, #8
+	jeq	t_mul
+	cmpi	$acc0.m, #9
+	jeq	t_dual
+	cmpi	$acc0.m, #10
+	jeq	t_k16f
+	cmpi	$acc0.m, #11
+	jeq	t_k8a
+	cmpi	$acc0.m, #12
+	jeq	t_k8b
+	cmpi	$acc0.m, #13
+	jeq	t_rbf
+	cmpi	$acc0.m, #14
+	jeq	t_c16
+	cmpi	$acc0.m, #15
+	jeq	t_c8
+	cmpi	$acc0.m, #16
+	jeq	t_rbc
+	cmpi	$acc0.m, #17
+	jeq	t_acc
+	cmpi	$acc0.m, #18
+	jeq	t_sk0
+	cmpi	$acc0.m, #19
+	jeq	t_sk1
+	cmpi	$acc0.m, #20
+	jeq	t_sk2
+	cmpi	$acc0.m, #21
+	jeq	t_sk3
+	cmpi	$acc0.m, #22
+	jeq	t_rbnew
+	cmpi	$acc0.m, #23
+	jeq	t_b1
+	cmpi	$acc0.m, #24
+	jeq	t_b2
+	cmpi	$acc0.m, #25
+	jeq	t_b3
+	cmpi	$acc0.m, #26
+	jeq	t_calls
+	cmpi	$acc0.m, #27
+	jeq	t_calls
+	cmpi	$acc0.m, #28
+	jeq	t_calls
+	cmpi	$acc0.m, #29
+	jeq	t_calls
+	cmpi	$acc0.m, #30
+	jeq	t_b3l
+	cmpi	$acc0.m, #31
+	jeq	t_b4
+	cmpi	$acc0.m, #32
+	jeq	t_calls
+	cmpi	$acc0.m, #33
+	jeq	t_calls
+	cmpi	$acc0.m, #34
+	jeq	t_calls
+	cmpi	$acc0.m, #35
+	jeq	t_calls
+	cmpi	$acc0.m, #36
+	jeq	t_calls
+	cmpi	$acc0.m, #37
+	jeq	t_rbold
+	cmpi	$acc0.m, #38
+	jeq	t_b5
+	cmpi	$acc0.m, #39
+	jeq	t_b4l
+	cmpi	$acc0.m, #40
+	jeq	t_ie
+	cmpi	$acc0.m, #41
+	jeq	t_cl1
+	cmpi	$acc0.m, #42
+	jeq	t_cl2
+t_end:
+	lri	$status, #0x2000
+	lr	$acx0.h, @P_CH
+	lr	$acx0.l, @P_CL
+	lri	$acx1.h, #OUTBUF
+	lr	$acx1.l, @P_N9
+	si	@I_DSCR, #0x0001
+	call	dma_go
+	call	dma_wait
+	jmp	op_done
+
+/* 128 bytes from main memory $acx0.h:$acx0.l to DSP address $acx1.h; advances $acx0 past them. */
+t_load:
+	lri	$acx1.l, #128
+	si	@I_DSCR, #0x0000
+	call	dma_go
+	call	dma_wait
+	clr	$acc1
+	mrr	$acc1.m, $acx0.h
+	mrr	$acc1.l, $acx0.l
+	addaxl	$acc1, $acx1.l
+	mrr	$acx0.h, $acc1.m
+	mrr	$acx0.l, $acc1.l
+	ret
+
+t_st0:
+	srri	@$ar2, $acc0.h
+	srri	@$ar2, $acc0.m
+	srri	@$ar2, $acc0.l
+	ret
+t_st1:
+	srri	@$ar2, $acc1.h
+	srri	@$ar2, $acc1.m
+	srri	@$ar2, $acc1.l
+	ret
+t_stx:
+	srri	@$ar2, $acx0.h
+	srri	@$ar2, $acx1.h
+	srri	@$ar2, $ar0
+	srri	@$ar2, $ar3
+	ret
+
+/* 1: the DMA'd words read back through LRRI, and SRRI */
+t_dram:
+	lri	$acx0.l, #0x1234
+	srri	@$ar2, $acx0.l
+	lri	$ar0, #T_D0
+	lrri	$acx0.l, @$ar0
+	srri	@$ar2, $acx0.l
+	lri	$ar0, #XBUF
+	lrri	$acx0.l, @$ar0
+	srri	@$ar2, $acx0.l
+	lri	$ar0, #BUF0
+	lrri	$acx0.l, @$ar0
+	srri	@$ar2, $acx0.l
+	jmp	t_end
+
+/* 2: SI to data memory: Dolphin writes 0x0030, the manual says a DSP writes 0xFF30 */
+t_si:
+	lri	$acx0.l, #0x0bad
+	sr	@V_SCR, $acx0.l
+	si	@V_SCR, #0x5157
+	lr	$acx0.l, @V_SCR
+	srri	@$ar2, $acx0.l
+	jmp	t_end
+
+/* 3: CALLR */
+t_callr:
+	lri	$ar1, #t_callr_sub
+	callr	$ar1
+	srri	@$ar2, $acx0.l
+	lri	$acx0.l, #0x00c2
+	srri	@$ar2, $acx0.l
+	jmp	t_end
+t_callr_sub:
+	lri	$acx0.l, #0x00c1
+	ret
+
+/* 4: six calls and loops deep (BLOOP, BLOOP, BLOOP; then LOOP), counting 3 * 4 * (5 + 2) */
+t_nest:
+	clr	$acc0			/* the dispatch left the test number in it */
+	lri	$acx0.l, #3
+	lri	$acx1.l, #4
+	lri	$ix2, #5
+	lri	$ix3, #2
+	call	tn_1
+	srri	@$ar2, $acc0.m
+	jmp	t_end
+tn_1:
+	call	tn_2
+	ret
+tn_2:
+	bloop	$acx0.l, tn_e1
+	bloop	$acx1.l, tn_e2
+	call	tn_3
+tn_e2:
+	nop
+tn_e1:
+	nop
+	ret
+tn_3:
+	bloop	$ix2, tn_e3
+	nop
+tn_e3:
+	incm	$acc0.m
+	loop	$ix3
+	incm	$acc0.m
+	ret
+
+/* 5: shifts: ASR by 8 (both accumulators), ASL 8 and 1, LSRNRX by 8 */
+t_shift:
+	lri	$acc0.m, #0x1234
+	lri	$acc0.l, #0x5678
+	cw	0x14f8			/* asr $acc0, #-8 */
+	call	t_st0
+	clr	$acc0
+	lri	$acc0.m, #0x1234
+	lri	$acc0.l, #0x5678
+	asl	$acc0, #8
+	call	t_st0
+	asl	$acc0, #1
+	call	t_st0
+	clr	$acc1
+	lri	$acc1.h, #0x00ff
+	lri	$acc1.m, #0x8000
+	cw	0x15f8			/* asr $acc1, #-8 */
+	call	t_st1
+	clr	$acc1
+	lri	$acc1.m, #0xa5c3
+	lri	$acx1.h, #8
+	cw	0x3780			/* lsrnrx $acc1, $ax1.h */
+	call	t_st1
+	jmp	t_end
+
+/* 6: ANDR with 0xff00, XORC */
+t_logic:
+	lri	$acc0.m, #0xa5c3
+	lri	$acx0.h, #0xff00
+	cw	0x3400			/* andr $ac0.m, $ax0.h */
+	srri	@$ar2, $acc0.m
+	lri	$acc0.m, #0x8000
+	lri	$acc1.m, #0x1234
+	xorc	$acc1.m, $acc0.m
+	srri	@$ar2, $acc1.m
+	jmp	t_end
+
+/* 7: in 40-bit mode, loads to $acX.m sign-extend into .h and clear .l: 'L, 'LN, LRRI, LRI */
+t_ld40:
+	lri	$acc0.h, #0x000f
+	lri	$acc0.l, #0x5555
+	lri	$acc1.h, #0x0012
+	lri	$acc1.m, #0x3333
+	lri	$acc1.l, #0x5555
+	lri	$ar0, #0x0081
+	lri	$ar1, #0x0082
+	s40
+	cw	0x8470			/* clrp'l : $ac0.m, @$ar0 */
+	cw	0x8079			/* nx'l : $ac1.m, @$ar1 */
+	s16
+	call	t_st0
+	call	t_st1
+	srri	@$ar2, $ar0
+	srri	@$ar2, $ar1
+	clr	$acc1
+	lri	$acc1.h, #0x0003
+	lri	$acc1.l, #0x5555
+	lri	$ar0, #0x0083
+	lri	$ix0, #5
+	s40
+	cw	0x847c			/* clrp'ln : $ac1.m, @$ar0 */
+	s16
+	call	t_st1
+	srri	@$ar2, $ar0
+	clr	$acc0
+	lri	$acc0.h, #0x0007
+	lri	$acc0.l, #0x5555
+	clr	$acc1
+	lri	$acc1.l, #0x5555
+	lri	$ar0, #0x0088
+	s40
+	lrri	$acc0.m, @$ar0
+	lri	$acc1.m, #0x8000
+	s16
+	call	t_st0
+	call	t_st1
+	jmp	t_end
+
+/* 8: MADDX with MOVP right after (and after a NOP), MADDC in its three forms, a 40-bit product */
+t_mul:
+	lri	$acx0.h, #300
+	lri	$acx1.h, #0xfff9
+	cw	0x8400			/* clrp */
+	cw	0xe300			/* maddx $ax0.h, $ax1.h */
+	movp	$acc0
+	call	t_st0
+	cw	0xe300
+	nop
+	movp	$acc0
+	call	t_st0
+	clr	$acc0
+	lri	$acc0.m, #1000
+	lri	$acx1.h, #0xfffd
+	cw	0x8400
+	cw	0xe900			/* maddc $ac0.m, $ax1.h */
+	movp	$acc1
+	call	t_st1
+	clr	$acc1
+	lri	$acc1.m, #50
+	cw	0x8400
+	cw	0xea00			/* maddc $ac1.m, $ax0.h */
+	cw	0xeb00			/* maddc $ac1.m, $ax1.h */
+	movp	$acc0
+	call	t_st0
+	lri	$acx0.h, #0x8000
+	lri	$acx1.h, #0x8000
+	cw	0x8400
+	cw	0xe300
+	cw	0xe300
+	cw	0xe300
+	cw	0xe300
+	movp	$acc0
+	call	t_st0
+	jmp	t_end
+
+/* 9: dual loads: 'LD from banks 2 and 1, 0 and 2, then both in bank 1; 'LDN with $ix0 = 0 */
+t_dual:
+	lri	$ar0, #BUF0
+	lri	$ar3, #XBUF
+	cw	0x80f0			/* nx'ld : $ax0.h, $ax1.h, @$ar0 */
+	call	t_stx
+	lri	$ar0, #T_D0
+	lri	$ar3, #BUF0
+	cw	0x80f0
+	call	t_stx
+	lri	$ar0, #XBUF
+	lri	$ar3, #0x0401
+	cw	0x80f0
+	srri	@$ar2, $acx0.h
+	srri	@$ar2, $acx1.h
+	lri	$ar0, #0x0802
+	lri	$ix0, #0
+	lri	$ar3, #0x0402
+	cw	0x80f4			/* nx'ldn : $ax0.h, $ax1.h, @$ar0 */
+	call	t_stx
+	jmp	t_end
+
+/* 10: the int16 kernel's words, once each */
+t_k16f:
+	lri	$ar0, #0x0802
+	lri	$ar3, #0x0402
+	cw	0x84f0			/* clrp'ld : $ax0.h, $ax1.h, @$ar0 */
+	cw	0xe3f0			/* maddx'ld $ax0.h, $ax1.h : $ax0.h, $ax1.h, @$ar0 */
+	cw	0xe300			/* maddx $ax0.h, $ax1.h */
+	movp	$acc0
+	call	t_st0
+	srri	@$ar2, $ar0
+	srri	@$ar2, $ar3
+	jmp	t_end
+
+/* 11: the int8 kernel's first pass, two words */
+t_k8a:
+	lri	$ar0, #BUF0
+	lri	$ar3, #XBUF
+	lri	$acx0.h, #0xff00
+	s40
+	cw	0x8470			/* clrp'l : $ac0.m, @$ar0 */
+	cw	0x345b			/* andr'l $ac0.m, $ax0.h : $ax1.h, @$ar3 */
+	cw	0xe970			/* maddc'l $ac0.m, $ax1.h : $ac0.m, @$ar0 */
+	movp	$acc1
+	s16
+	call	t_st1
+	srri	@$ar2, $acc0.m
+	s40
+	cw	0x345b
+	cw	0xe900			/* maddc $ac0.m, $ax1.h */
+	movp	$acc1
+	s16
+	call	t_st1
+	srri	@$ar2, $ar0
+	srri	@$ar2, $ar3
+	jmp	t_end
+
+/* 12: the int8 kernel's second pass, two words */
+t_k8b:
+	lri	$ar1, #BUF0
+	lri	$ar3, #XBUF
+	lri	$acx1.h, #8
+	cw	0x8400			/* clrp */
+	s40
+	cw	0x8079			/* nx'l : $ac1.m, @$ar1 */
+	cw	0x37d3			/* lsrnrx'l $acc1, $ax1.h : $ax0.h, @$ar3 */
+	s16
+	call	t_st1
+	s40
+	cw	0xea79			/* maddc'l $ac1.m, $ax0.h : $ac1.m, @$ar1 */
+	cw	0x37d3
+	cw	0xea00			/* maddc $ac1.m, $ax0.h */
+	movp	$acc0
+	s16
+	call	t_st0
+	srri	@$ar2, $ar1
+	srri	@$ar2, $ar3
+	jmp	t_end
+
+/* 13: the readback kernel's words */
+t_rbf:
+	lri	$ar0, #BUF0
+	lri	$ix0, #2
+	lri	$ar3, #XBUF
+	lri	$acx0.h, #8
+	s40
+	lri	$acc0.m, #0x8000
+	cw	0x847c			/* clrp'ln : $ac1.m, @$ar0 */
+	cw	0x35db			/* lsrnrx'l $acc1, $ax0.h : $ax1.h, @$ar3 */
+	xorc	$acc1.m, $acc0.m
+	cw	0xeb7c			/* maddc'ln $ac1.m, $ax1.h : $ac1.m, @$ar0 */
+	s16
+	srri	@$ar2, $acc1.m
+	srri	@$ar2, $ar0
+	movp	$acc1
+	call	t_st1
+	lri	$acx0.h, #0xff00
+	s40
+	lri	$acc1.m, #0x9876
+	cw	0x355b			/* andr'l $ac1.m, $ax0.h : $ax1.h, @$ar3 */
+	cw	0x8400			/* clrp */
+	cw	0xeb00			/* maddc $ac1.m, $ax1.h */
+	movp	$acc0
+	s16
+	srri	@$ar2, $acc1.m
+	call	t_st0
+	jmp	t_end
+
+/* 14-16: the real kernels on a few rows: compute16 and compute8 through CALLR as the driver calls them,
+   rb_compute */
+t_c16:
+	lri	$ar1, #compute16
+	jmp	t_ckern
+t_c8:
+	lri	$ar1, #compute8
+t_ckern:
+	lri	$acx0.l, #BUF0
+	sr	@V_CUR, $acx0.l
+	lri	$acx0.l, #OUTBUF
+	sr	@V_OPTR, $acx0.l
+	callr	$ar1
+	jmp	t_end
+t_rbc:
+	call	rb_compute
+	jmp	t_end
+
+/* 17: the accelerator: LRS from ACDSAMP, then 'LDN, CLRP'LDN and MADDX'LDN reading it */
+t_acc:
+	call	acc_setup
+	lrs	$acc0.m, @I_ACDSAMP
+	srri	@$ar2, $acc0.m
+	lrs	$acc0.m, @I_ACDSAMP
+	srri	@$ar2, $acc0.m
+	lri	$ar0, #I_ACDSAMP
+	lri	$ix0, #0
+	lri	$ar3, #XBUF
+	cw	0x80f4			/* nx'ldn : $ax0.h, $ax1.h, @$ar0 */
+	call	t_stx
+	cw	0x84f4			/* clrp'ldn : $ax0.h, $ax1.h, @$ar0 */
+	cw	0xe3f4			/* maddx'ldn $ax0.h, $ax1.h : $ax0.h, $ax1.h, @$ar0 */
+	cw	0xe300			/* maddx $ax0.h, $ax1.h */
+	movp	$acc0
+	call	t_st0
+	srri	@$ar2, $ar0
+	srri	@$ar2, $ar3
+	jmp	t_end
+
+/* ---- stack tests (op 7, 18-40). Counters C0-C19 at T_CNT; every loop body counts its passes. ---- */
+C0:	equ	0x0040
+C1:	equ	0x0041
+C2:	equ	0x0042
+C3:	equ	0x0043
+C4:	equ	0x0044
+C5:	equ	0x0045
+C6:	equ	0x0046
+C7:	equ	0x0047
+C8:	equ	0x0048
+C10:	equ	0x004a
+C11:	equ	0x004b
+C12:	equ	0x004c
+C13:	equ	0x004d
+C14:	equ	0x004e
+C15:	equ	0x004f
+C16:	equ	0x0050
+C17:	equ	0x0051
+C18:	equ	0x0052
+
+t_cclr:
+	lri	$ar0, #T_CNT
+	lri	$acx0.l, #0
+	loopi	#20
+	srri	@$ar0, $acx0.l
+	ret
+
+t_cst:
+	lri	$ar0, #T_CNT
+	bloopi	#20, tcst_e
+	lrri	$acx0.l, @$ar0
+tcst_e:
+	srri	@$ar2, $acx0.l
+	ret
+
+/* 18-21: push values straight onto one stack, then pop them all: how deep each stack really is */
+t_sk0:
+	lri	$ar0, #0x1000
+	mrr	$st0, $ar0
+	iar	$ar0
+	mrr	$st0, $ar0
+	iar	$ar0
+	mrr	$st0, $ar0
+	iar	$ar0
+	mrr	$st0, $ar0
+	iar	$ar0
+	mrr	$st0, $ar0
+	iar	$ar0
+	mrr	$st0, $ar0
+	iar	$ar0
+	mrr	$st0, $ar0
+	iar	$ar0
+	mrr	$st0, $ar0
+	iar	$ar0
+	mrr	$st0, $ar0
+	iar	$ar0
+	mrr	$st0, $ar0
+	srri	@$ar2, $st0
+	srri	@$ar2, $st0
+	srri	@$ar2, $st0
+	srri	@$ar2, $st0
+	srri	@$ar2, $st0
+	srri	@$ar2, $st0
+	srri	@$ar2, $st0
+	srri	@$ar2, $st0
+	srri	@$ar2, $st0
+	srri	@$ar2, $st0
+	jmp	t_end
+
+t_sk1:
+	lri	$ar0, #0x1100
+	mrr	$st1, $ar0
+	iar	$ar0
+	mrr	$st1, $ar0
+	iar	$ar0
+	mrr	$st1, $ar0
+	iar	$ar0
+	mrr	$st1, $ar0
+	iar	$ar0
+	mrr	$st1, $ar0
+	iar	$ar0
+	mrr	$st1, $ar0
+	srri	@$ar2, $st1
+	srri	@$ar2, $st1
+	srri	@$ar2, $st1
+	srri	@$ar2, $st1
+	srri	@$ar2, $st1
+	srri	@$ar2, $st1
+	jmp	t_end
+
+/* loop addresses no code has, so nothing loops */
+t_sk2:
+	lri	$ar0, #0xf000
+	mrr	$st2, $ar0
+	iar	$ar0
+	mrr	$st2, $ar0
+	iar	$ar0
+	mrr	$st2, $ar0
+	iar	$ar0
+	mrr	$st2, $ar0
+	iar	$ar0
+	mrr	$st2, $ar0
+	iar	$ar0
+	mrr	$st2, $ar0
+	srri	@$ar2, $st2
+	srri	@$ar2, $st2
+	srri	@$ar2, $st2
+	srri	@$ar2, $st2
+	srri	@$ar2, $st2
+	srri	@$ar2, $st2
+	jmp	t_end
+
+/* loop counters, under a loop address no code has */
+t_sk3:
+	lri	$ar0, #0xf0ff
+	mrr	$st2, $ar0
+	lri	$ar0, #0x0101
+	mrr	$st3, $ar0
+	iar	$ar0
+	mrr	$st3, $ar0
+	iar	$ar0
+	mrr	$st3, $ar0
+	iar	$ar0
+	mrr	$st3, $ar0
+	iar	$ar0
+	mrr	$st3, $ar0
+	iar	$ar0
+	mrr	$st3, $ar0
+	srri	@$ar2, $st3
+	srri	@$ar2, $st3
+	srri	@$ar2, $st3
+	srri	@$ar2, $st3
+	srri	@$ar2, $st3
+	srri	@$ar2, $st3
+	mrr	$ar0, $st2
+	jmp	t_end
+
+/* 22: rb_compute's shape: one call, BLOOP, BLOOPI, then three BLOOPs one after another */
+t_rbnew:
+	call	t_cclr
+	lri	$acx0.l, #2
+	lri	$ix2, #3
+	call	trn_a
+	call	t_cst
+	jmp	t_end
+trn_a:
+	bloop	$acx0.l, trn_e1
+	lr	$acc1.m, @C0
+	incm	$acc1.m
+	sr	@C0, $acc1.m
+	bloopi	#4, trn_e2
+	lr	$acc1.m, @C1
+	incm	$acc1.m
+	sr	@C1, $acc1.m
+	bloop	$ix2, trn_r
+	lr	$acc1.m, @C2
+	incm	$acc1.m
+	sr	@C2, $acc1.m
+trn_r:
+	nop
+	bloop	$ix2, trn_g
+	lr	$acc1.m, @C3
+	incm	$acc1.m
+	sr	@C3, $acc1.m
+trn_g:
+	nop
+	bloop	$ix2, trn_b
+	lr	$acc1.m, @C4
+	incm	$acc1.m
+	sr	@C4, $acc1.m
+trn_b:
+	nop
+trn_e2:
+	nop
+trn_e1:
+	nop
+	ret
+
+/* 23-25, 31, 38: 1 to 5 nested BLOOPs (3, 4, 5, 2 and 2 passes), no calls; 30, 39: with a LOOP inside */
+t_b1:
+	call	t_cclr
+	lri	$acx0.l, #3
+	bloop	$acx0.l, tb1_e1
+	lr	$acc1.m, @C0
+	incm	$acc1.m
+	sr	@C0, $acc1.m
+tb1_e1:
+	nop
+	call	t_cst
+	jmp	t_end
+
+t_b2:
+	call	t_cclr
+	lri	$acx0.l, #3
+	lri	$acx1.l, #4
+	bloop	$acx0.l, tb2_e1
+	lr	$acc1.m, @C0
+	incm	$acc1.m
+	sr	@C0, $acc1.m
+	bloop	$acx1.l, tb2_e2
+	lr	$acc1.m, @C1
+	incm	$acc1.m
+	sr	@C1, $acc1.m
+tb2_e2:
+	nop
+tb2_e1:
+	nop
+	call	t_cst
+	jmp	t_end
+
+t_b3:
+	call	t_cclr
+	lri	$acx0.l, #3
+	lri	$acx1.l, #4
+	lri	$ix2, #5
+	bloop	$acx0.l, tb3_e1
+	lr	$acc1.m, @C0
+	incm	$acc1.m
+	sr	@C0, $acc1.m
+	bloop	$acx1.l, tb3_e2
+	lr	$acc1.m, @C1
+	incm	$acc1.m
+	sr	@C1, $acc1.m
+	bloop	$ix2, tb3_e3
+	lr	$acc1.m, @C2
+	incm	$acc1.m
+	sr	@C2, $acc1.m
+tb3_e3:
+	nop
+tb3_e2:
+	nop
+tb3_e1:
+	nop
+	call	t_cst
+	jmp	t_end
+
+t_b3l:
+	call	t_cclr
+	clr	$acc0
+	lri	$acx0.l, #3
+	lri	$acx1.l, #4
+	lri	$ix2, #5
+	lri	$ix3, #2
+	bloop	$acx0.l, tb3l_e1
+	lr	$acc1.m, @C0
+	incm	$acc1.m
+	sr	@C0, $acc1.m
+	bloop	$acx1.l, tb3l_e2
+	lr	$acc1.m, @C1
+	incm	$acc1.m
+	sr	@C1, $acc1.m
+	bloop	$ix2, tb3l_e3
+	lr	$acc1.m, @C2
+	incm	$acc1.m
+	sr	@C2, $acc1.m
+	loop	$ix3
+	incm	$acc0.m
+tb3l_e3:
+	nop
+tb3l_e2:
+	nop
+tb3l_e1:
+	nop
+	sr	@C3, $acc0.m
+	call	t_cst
+	jmp	t_end
+
+t_b4:
+	call	t_cclr
+	lri	$acx0.l, #3
+	lri	$acx1.l, #4
+	lri	$ix2, #5
+	lri	$ix3, #2
+	bloop	$acx0.l, tb4_e1
+	lr	$acc1.m, @C0
+	incm	$acc1.m
+	sr	@C0, $acc1.m
+	bloop	$acx1.l, tb4_e2
+	lr	$acc1.m, @C1
+	incm	$acc1.m
+	sr	@C1, $acc1.m
+	bloop	$ix2, tb4_e3
+	lr	$acc1.m, @C2
+	incm	$acc1.m
+	sr	@C2, $acc1.m
+	bloop	$ix3, tb4_e4
+	lr	$acc1.m, @C3
+	incm	$acc1.m
+	sr	@C3, $acc1.m
+tb4_e4:
+	nop
+tb4_e3:
+	nop
+tb4_e2:
+	nop
+tb4_e1:
+	nop
+	call	t_cst
+	jmp	t_end
+
+t_b4l:
+	call	t_cclr
+	clr	$acc0
+	lri	$acx0.l, #3
+	lri	$acx1.l, #4
+	lri	$ix2, #5
+	lri	$ix3, #2
+	lri	$ix1, #2
+	bloop	$acx0.l, tb4l_e1
+	lr	$acc1.m, @C0
+	incm	$acc1.m
+	sr	@C0, $acc1.m
+	bloop	$acx1.l, tb4l_e2
+	lr	$acc1.m, @C1
+	incm	$acc1.m
+	sr	@C1, $acc1.m
+	bloop	$ix2, tb4l_e3
+	lr	$acc1.m, @C2
+	incm	$acc1.m
+	sr	@C2, $acc1.m
+	bloop	$ix3, tb4l_e4
+	lr	$acc1.m, @C3
+	incm	$acc1.m
+	sr	@C3, $acc1.m
+	loop	$ix1
+	incm	$acc0.m
+tb4l_e4:
+	nop
+tb4l_e3:
+	nop
+tb4l_e2:
+	nop
+tb4l_e1:
+	nop
+	sr	@C4, $acc0.m
+	call	t_cst
+	jmp	t_end
+
+t_b5:
+	call	t_cclr
+	lri	$acx0.l, #3
+	lri	$acx1.l, #4
+	lri	$ix2, #5
+	lri	$ix3, #2
+	lri	$ix1, #2
+	bloop	$acx0.l, tb5_e1
+	lr	$acc1.m, @C0
+	incm	$acc1.m
+	sr	@C0, $acc1.m
+	bloop	$acx1.l, tb5_e2
+	lr	$acc1.m, @C1
+	incm	$acc1.m
+	sr	@C1, $acc1.m
+	bloop	$ix2, tb5_e3
+	lr	$acc1.m, @C2
+	incm	$acc1.m
+	sr	@C2, $acc1.m
+	bloop	$ix3, tb5_e4
+	lr	$acc1.m, @C3
+	incm	$acc1.m
+	sr	@C3, $acc1.m
+	bloop	$ix1, tb5_e5
+	lr	$acc1.m, @C4
+	incm	$acc1.m
+	sr	@C4, $acc1.m
+tb5_e5:
+	nop
+tb5_e4:
+	nop
+tb5_e3:
+	nop
+tb5_e2:
+	nop
+tb5_e1:
+	nop
+	call	t_cst
+	jmp	t_end
+
+/* 26-29, 32-36: N2 nested calls (1-9), no loops; level i counts its entry in C(i-1) and its return in
+   C(9+i), and the end marks 0x0d0e */
+t_calls:
+	call	t_cclr
+	clr	$acc0
+	lr	$acc0.m, @P_N2
+	call	tc_1
+	call	t_cst
+	lri	$acx0.l, #0x0d0e
+	srri	@$ar2, $acx0.l
+	jmp	t_end
+tc_1:
+	lr	$acc1.m, @C0
+	incm	$acc1.m
+	sr	@C0, $acc1.m
+	decm	$acc0.m
+	jeq	tc_1x
+	call	tc_2
+tc_1x:
+	lr	$acc1.m, @C10
+	incm	$acc1.m
+	sr	@C10, $acc1.m
+	ret
+tc_2:
+	lr	$acc1.m, @C1
+	incm	$acc1.m
+	sr	@C1, $acc1.m
+	decm	$acc0.m
+	jeq	tc_2x
+	call	tc_3
+tc_2x:
+	lr	$acc1.m, @C11
+	incm	$acc1.m
+	sr	@C11, $acc1.m
+	ret
+tc_3:
+	lr	$acc1.m, @C2
+	incm	$acc1.m
+	sr	@C2, $acc1.m
+	decm	$acc0.m
+	jeq	tc_3x
+	call	tc_4
+tc_3x:
+	lr	$acc1.m, @C12
+	incm	$acc1.m
+	sr	@C12, $acc1.m
+	ret
+tc_4:
+	lr	$acc1.m, @C3
+	incm	$acc1.m
+	sr	@C3, $acc1.m
+	decm	$acc0.m
+	jeq	tc_4x
+	call	tc_5
+tc_4x:
+	lr	$acc1.m, @C13
+	incm	$acc1.m
+	sr	@C13, $acc1.m
+	ret
+tc_5:
+	lr	$acc1.m, @C4
+	incm	$acc1.m
+	sr	@C4, $acc1.m
+	decm	$acc0.m
+	jeq	tc_5x
+	call	tc_6
+tc_5x:
+	lr	$acc1.m, @C14
+	incm	$acc1.m
+	sr	@C14, $acc1.m
+	ret
+tc_6:
+	lr	$acc1.m, @C5
+	incm	$acc1.m
+	sr	@C5, $acc1.m
+	decm	$acc0.m
+	jeq	tc_6x
+	call	tc_7
+tc_6x:
+	lr	$acc1.m, @C15
+	incm	$acc1.m
+	sr	@C15, $acc1.m
+	ret
+tc_7:
+	lr	$acc1.m, @C6
+	incm	$acc1.m
+	sr	@C6, $acc1.m
+	decm	$acc0.m
+	jeq	tc_7x
+	call	tc_8
+tc_7x:
+	lr	$acc1.m, @C16
+	incm	$acc1.m
+	sr	@C16, $acc1.m
+	ret
+tc_8:
+	lr	$acc1.m, @C7
+	incm	$acc1.m
+	sr	@C7, $acc1.m
+	decm	$acc0.m
+	jeq	tc_8x
+	call	tc_9
+tc_8x:
+	lr	$acc1.m, @C17
+	incm	$acc1.m
+	sr	@C17, $acc1.m
+	ret
+tc_9:
+	lr	$acc1.m, @C8
+	incm	$acc1.m
+	sr	@C8, $acc1.m
+	lr	$acc1.m, @C18
+	incm	$acc1.m
+	sr	@C18, $acc1.m
+	ret
+
+/* 37: the first rb_compute's shape, which failed on a Wii: call, BLOOP, BLOOPI, two calls to a BLOOP */
+t_rbold:
+	call	t_cclr
+	lri	$acx0.l, #2
+	lri	$ix2, #3
+	call	tro_a
+	call	t_cst
+	jmp	t_end
+tro_a:
+	bloop	$acx0.l, tro_e1
+	lr	$acc1.m, @C0
+	incm	$acc1.m
+	sr	@C0, $acc1.m
+	bloopi	#4, tro_e2
+	lr	$acc1.m, @C1
+	incm	$acc1.m
+	sr	@C1, $acc1.m
+	call	tro_b
+	call	tro_b
+tro_e2:
+	nop
+tro_e1:
+	nop
+	ret
+tro_b:
+	bloop	$ix2, trob_e
+	lr	$acc1.m, @C2
+	incm	$acc1.m
+	sr	@C2, $acc1.m
+trob_e:
+	nop
+	ret
+
+/* 40: 12 pushes onto the call stack with interrupts enabled: does overflow raise exception 1? The
+   reported N1 says how far it got: 2801 when enabled (an exception left pending earlier), 2802 while
+   pushing, 2803 while popping. */
+t_ie:
+	lri	$acx0.l, #0x2801
+	sr	@V_TST, $acx0.l
+	sbset	#0x03
+	lri	$acx0.l, #0x2802
+	sr	@V_TST, $acx0.l
+	lri	$ar0, #0x1000
+	mrr	$st0, $ar0
+	iar	$ar0
+	mrr	$st0, $ar0
+	iar	$ar0
+	mrr	$st0, $ar0
+	iar	$ar0
+	mrr	$st0, $ar0
+	iar	$ar0
+	mrr	$st0, $ar0
+	iar	$ar0
+	mrr	$st0, $ar0
+	iar	$ar0
+	mrr	$st0, $ar0
+	iar	$ar0
+	mrr	$st0, $ar0
+	iar	$ar0
+	mrr	$st0, $ar0
+	iar	$ar0
+	mrr	$st0, $ar0
+	iar	$ar0
+	mrr	$st0, $ar0
+	iar	$ar0
+	mrr	$st0, $ar0
+	lri	$acx0.l, #0x2803
+	sr	@V_TST, $acx0.l
+	srri	@$ar2, $st0
+	srri	@$ar2, $st0
+	srri	@$ar2, $st0
+	srri	@$ar2, $st0
+	srri	@$ar2, $st0
+	srri	@$ar2, $st0
+	srri	@$ar2, $st0
+	srri	@$ar2, $st0
+	srri	@$ar2, $st0
+	srri	@$ar2, $st0
+	srri	@$ar2, $st0
+	srri	@$ar2, $st0
+	sbclr	#0x03
+	jmp	t_end
+
+/* 41, 42: a loop in a function called from inside a loop: BLOOP x2, call, BLOOP x3; then the same under
+   one more call */
+t_cl1:
+	call	t_cclr
+	lri	$acx0.l, #2
+	lri	$ix2, #3
+	bloop	$acx0.l, tcl1_e
+	lr	$acc1.m, @C0
+	incm	$acc1.m
+	sr	@C0, $acc1.m
+	call	tcl_b
+tcl1_e:
+	nop
+	call	t_cst
+	jmp	t_end
+t_cl2:
+	call	t_cclr
+	lri	$acx0.l, #2
+	lri	$ix2, #3
+	call	tcl2_a
+	call	t_cst
+	jmp	t_end
+tcl2_a:
+	bloop	$acx0.l, tcl2_e
+	lr	$acc1.m, @C0
+	incm	$acc1.m
+	sr	@C0, $acc1.m
+	call	tcl_b
+tcl2_e:
+	nop
+	ret
+tcl_b:
+	bloop	$ix2, tclb_e
+	lr	$acc1.m, @C1
+	incm	$acc1.m
+	sr	@C1, $acc1.m
+tclb_e:
+	nop
+	ret

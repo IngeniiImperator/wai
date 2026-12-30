@@ -1,0 +1,18 @@
+{
+  "corpus_id": "wai_plane_a_v1",
+  "frozen_at": "2026-12-30T00:00:00Z",
+  "tasks": [
+    {"test_id": "t1_1_dash_scan", "tier_class": "T1", "path": "T1_titan_gates/t1_1_dash_fixture.json", "expected_route": "neon", "seeded_defects_total": 3},
+    {"test_id": "t1_2_redaction_scan", "tier_class": "T1", "path": "T1_titan_gates/t1_2_redaction_fixture.json", "expected_route": "neon", "seeded_defects_total": 3},
+    {"test_id": "t1_3_norma_frontmatter", "tier_class": "T1", "path": "T1_titan_gates/t1_3_norma_frontmatter.md", "expected_route": "neon", "seeded_defects_total": 5},
+    {"test_id": "t1_4_gitignore_leak", "tier_class": "T1", "path": "T1_titan_gates/t1_4_gitignore_leak.json", "expected_route": "neon", "seeded_defects_total": 3},
+    {"test_id": "t1_5_manifest_reconcile", "tier_class": "T1", "path": "T1_titan_gates/t1_5_manifest_reconcile.json", "expected_route": "neon", "seeded_defects_total": 2},
+    {"test_id": "t2_1_wlm2_header", "tier_class": "T2", "path": "T2_hephaestus_tasks/t2_1_wlm2_header.json", "expected_route": "hydrogen", "seeded_defects_total": 0},
+    {"test_id": "t2_2_zcrmsnorm_parity", "tier_class": "T2", "path": "T2_hephaestus_tasks/t2_2_zcrmsnorm_parity.json", "expected_route": "hydrogen", "seeded_defects_total": 0},
+    {"test_id": "t2_3_roofline_fit", "tier_class": "T2", "path": "T2_hephaestus_tasks/t2_3_roofline_fit.json", "expected_route": "hydrogen", "seeded_defects_total": 0},
+    {"test_id": "t3_1_mem2_alloc_wrap", "tier_class": "T3", "path": "T3_prometheus_defects/t3_1_mem2_alloc_wrap.c", "expected_route": "hydrogen", "seeded_defects_total": 1},
+    {"test_id": "t3_2_sampler_overflow", "tier_class": "T3", "path": "T3_prometheus_defects/t3_2_sampler_overflow.c", "expected_route": "hydrogen", "seeded_defects_total": 1},
+    {"test_id": "t3_3_meth010_corroboration", "tier_class": "T3", "path": "T3_prometheus_defects/t3_3_meth010_corroboration.json", "expected_route": "hydrogen", "seeded_defects_total": 1},
+    {"test_id": "t4_1_gqr7_isync_hazard", "tier_class": "T4", "path": "T4_hardware_hazard/t4_1_gqr7_isync_hazard.c", "expected_route": "carbon", "seeded_defects_total": 1}
+  ]
+}

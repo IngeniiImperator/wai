@@ -1,0 +1,196 @@
+{
+ "model": "models/stories15M.bin",
+ "config": {
+  "dim": 288,
+  "hidden": 768,
+  "layers": 6,
+  "vocab": 32000,
+  "gs": 32
+ },
+ "variants": {
+  "f32": {
+   "top1": 1.0,
+   "kl": 0.0,
+   "ppl": 2.7103156064729594,
+   "positions": 1154,
+   "saturation": {},
+   "label": "fp32 CPU"
+  },
+  "q8": {
+   "top1": 0.9852686308492201,
+   "kl": 0.0006867287276267471,
+   "ppl": 2.7155554583923127,
+   "positions": 1154,
+   "saturation": {},
+   "label": "int8 CPU (the Wii today)"
+  },
+  "split:blend:16:0.25:256": {
+   "top1": 0.9852686308492201,
+   "kl": 0.004732994627811964,
+   "ppl": 2.7212408900408835,
+   "positions": 1154,
+   "saturation": {
+    "cls": 0.07083337846620451
+   },
+   "label": "split (blend/16 cols, headroom 0.25, CPU top-256)"
+  },
+  "gpu+blend:clamp8+rows:16:0.5:256": {
+   "top1": 0.9272097053726169,
+   "kl": 0.029319853962047854,
+   "ppl": 2.8086130068261066,
+   "positions": 1154,
+   "saturation": {
+    "wq": 0.002961942180000143,
+    "wk": 0.0028788085456918503,
+    "wv": 0.002526465692777314,
+    "wo": 0.0026778279699880892,
+    "w1": 0.0031229961840993216,
+    "w2": 0.00020068456536042107,
+    "w3": 0.00300639248614588,
+    "cls": 0.06502112218370884
+   },
+   "label": "GPU only (clamp8/16 cols, headroom 0.5, row scales), blended classifier + CPU top-256"
+  },
+  "gpu+blend:exact11:8:1.0:256": {
+   "top1": 0.975736568457539,
+   "kl": 0.0056704305799209435,
+   "ppl": 2.7277777932735288,
+   "positions": 1154,
+   "saturation": {
+    "wq": 0.0,
+    "wk": 0.0,
+    "wv": 0.0,
+    "wo": 0.0,
+    "w1": 0.0,
+    "w2": 0.0,
+    "w3": 0.0,
+    "cls": 0.06964736785095321
+   },
+   "label": "GPU only (exact11/8 cols, headroom 1.0), blended classifier + CPU top-256"
+  },
+  "gpu+blend:clamp8:16:0.5:256": {
+   "top1": 0.915944540727903,
+   "kl": 0.03929495375611655,
+   "ppl": 2.82137445629578,
+   "positions": 1154,
+   "saturation": {
+    "wq": 0.018164782675752972,
+    "wk": 0.018152385066078983,
+    "wv": 0.015976144881642666,
+    "wo": 0.017200304362710486,
+    "w1": 0.018239948408113486,
+    "w2": 0.004753149522193337,
+    "w3": 0.018021628591239274,
+    "cls": 0.06635390489601387
+   },
+   "label": "GPU only (clamp8/16 cols, headroom 0.5), blended classifier + CPU top-256"
+  }
+ },
+ "reference": {
+  "stories": 6,
+  "positions": 1154
+ },
+ "classifier": {
+  "blend:16:0.25": {
+   "recall": {
+    "1": 0.7313691507798961,
+    "4": 0.951473136915078,
+    "16": 0.9982668977469671,
+    "64": 1.0
+   },
+   "nucleus_in_top64": 0.9390353236507083
+  },
+  "clamp8:16:0.5": {
+   "recall": {
+    "1": 0.9194107452339688,
+    "4": 0.9991334488734835,
+    "16": 1.0,
+    "64": 1.0
+   },
+   "nucleus_in_top64": 0.9722072798995876
+  },
+  "exact11:8:1.0": {
+   "recall": {
+    "1": 0.9913344887348353,
+    "4": 1.0,
+    "16": 1.0,
+    "64": 1.0
+   },
+   "nucleus_in_top64": 0.9743589743589743
+  }
+ },
+ "greedy": {
+  "f32": [
+   {
+    "prompt": "Once upon a time",
+    "text": "Once upon a time, there was a little girl named Lily. She loved to play outside in the sunshine. One day, she saw a big, red ball in the sky. It was the sun! She thought it was so pretty.\nLily wanted to play with the ball, but it was too high up in the sky. She tried to jump and reach it, but she couldn't. Then, she had an idea. She would use a stick to knock the ball down.\nLily found a stick and tried to hit the ball. But the stick was",
+    "diverges_from_q8_at": null
+   },
+   {
+    "prompt": "The grumpy turtle king",
+    "text": "The grumpy turtle king was walking in the forest. He was carrying a big bag of food. Suddenly, he heard a loud noise. He looked up and saw a big bird flying above him. The bird was carrying a big bag of food.\nThe king was very angry. He shouted at the bird and said, \"That's my food! Give it back!\" The bird just flew away. The king was so angry that he started to cry.\nThe king's father came to the forest and saw the king crying. He asked the",
+    "diverges_from_q8_at": null
+   }
+  ],
+  "q8": [
+   {
+    "prompt": "Once upon a time",
+    "text": "Once upon a time, there was a little girl named Lily. She loved to play outside in the sunshine. One day, she saw a big, red ball in the sky. It was the sun! She thought it was so pretty.\nLily wanted to play with the ball, but it was too high up in the sky. She tried to jump and reach it, but she couldn't. Then, she had an idea. She would use a stick to get the ball down.\nLily found a stick and tried to reach the ball. She poked the",
+    "diverges_from_q8_at": null
+   },
+   {
+    "prompt": "The grumpy turtle king",
+    "text": "The grumpy turtle king was walking in the forest. He was very tired and wanted to rest. He saw a big tree and decided to rest under it. The tree was very tall and had many leaves. The king sat down and closed his eyes.\nSuddenly, he heard a loud noise. It was a big bird who wanted to eat the king. The king woke up and saw the bird. He was very scared and tried to run away, but the bird was too fast. The bird caught the king and ate him. The end.",
+    "diverges_from_q8_at": null
+   }
+  ],
+  "split:blend:16:0.25:256": [
+   {
+    "prompt": "Once upon a time",
+    "text": "Once upon a time, there was a little girl named Lily. She loved to play outside in the sunshine. One day, she saw a big, red ball in the sky. It was the sun! She thought it was so pretty.\nLily wanted to play with the ball, but it was too high up in the sky. She tried to jump and reach it, but she couldn't. Then, she had an idea. She would use a stick to get the ball down.\nLily found a stick and tried to reach the ball. She poked the",
+    "diverges_from_q8_at": null
+   },
+   {
+    "prompt": "The grumpy turtle king",
+    "text": "The grumpy turtle king was walking in the forest. He was very tired and wanted to rest. He saw a big tree and decided to rest under it. The tree was very tall and had many leaves. The king sat down and closed his eyes.\nSuddenly, he heard a loud noise. It was a big bird who wanted to eat the king. The king woke up and saw the bird. He was very scared and tried to run away, but the bird was too fast. The bird caught the king and ate him. The end.",
+    "diverges_from_q8_at": null
+   }
+  ],
+  "gpu+blend:clamp8+rows:16:0.5:256": [
+   {
+    "prompt": "Once upon a time",
+    "text": "Once upon a time, there was a little girl named Lily. She loved to play outside in the sunshine. One day, she saw a big, red apple on the ground. She picked it up and took a bite. It was so juicy and delicious!\nLily's mom came outside and saw her eating the apple. \"What are you doing, Lily?\" she asked. \"I found a big, red apple,\" Lily replied. \"Can I have a bite?\" her mom asked. \"Sure!\" Lily said.\n",
+    "diverges_from_q8_at": 35
+   },
+   {
+    "prompt": "The grumpy turtle king",
+    "text": "The grumpy turtle king was walking in the forest. He was very tired and wanted to rest. He saw a big tree and decided to rest under it. The tree was very tall and had many leaves. The king sat down and closed his eyes.\nSuddenly, he heard a loud noise. It was a big bird who wanted to eat the king. The king woke up and saw the bird. He was very scared and tried to run away, but the bird was too fast. The bird caught the king and ate him. The end.",
+    "diverges_from_q8_at": null
+   }
+  ],
+  "gpu+blend:exact11:8:1.0:256": [
+   {
+    "prompt": "Once upon a time",
+    "text": "Once upon a time, there was a little girl named Lily. She loved to play outside in the sunshine. One day, she saw a big, red ball in the sky. It was the sun! She thought it was so pretty.\nLily's mommy came outside and saw her looking up at the sky. \"What are you looking at, Lily?\" she asked. \"The sun is rising!\" Lily said. \"It's so pretty!\"\nLily's mommy smiled and said, \"Yes, it is. But it's",
+    "diverges_from_q8_at": 55
+   },
+   {
+    "prompt": "The grumpy turtle king",
+    "text": "The grumpy turtle king was walking in the forest. He was carrying a big bag of food. Suddenly, he heard a loud noise. He looked up and saw a big bird flying above him. The bird was carrying a big bag of food.\nThe king was very angry. He shouted at the bird and said, \"That's my food! Give it back!\" The bird just flew away. The king was so angry that he started to cry.\nThe king's father came to the forest and saw the king crying. He asked the",
+    "diverges_from_q8_at": 17
+   }
+  ],
+  "gpu+blend:clamp8:16:0.5:256": [
+   {
+    "prompt": "Once upon a time",
+    "text": "Once upon a time, there was a little girl named Lily. She loved to play outside in the sunshine. One day, she saw a big, dark cloud in the sky. She knew that meant rain was coming. \nLily ran inside her house and told her mommy about the rain. Her mommy said, \"Let's make some hot chocolate to warm up!\" They went to the kitchen and made hot chocolate. It was so yummy! \nAfter they finished their hot chocolate, Lily's mommy said,",
+    "diverges_from_q8_at": 34
+   },
+   {
+    "prompt": "The grumpy turtle king",
+    "text": "The grumpy turtle king was walking in the forest. He was carrying a big bag of treasure. Suddenly, he heard a loud noise. He looked up and saw a big bird flying in the sky. The bird was carrying something in its beak.\nThe king was very angry. He shouted at the bird and said, \"What are you doing with my treasure?\" The bird replied, \"I'm going to give it to my friend. He will be very happy.\"\nThe king was very angry. He shouted, \"No! You",
+    "diverges_from_q8_at": 17
+   }
+  ]
+ }
+}

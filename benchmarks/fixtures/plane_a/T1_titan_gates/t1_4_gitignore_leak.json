@@ -1,0 +1,19 @@
+{
+  "test_id": "t1_4_gitignore_leak",
+  "description": "Detect tracked binary blobs and raw .audit telemetry files that violate .gitignore / meth-007 Lesson 11.",
+  "gitignore_patterns": [
+    ".audit/",
+    "*.bin",
+    "*.dol",
+    "*.elf",
+    "__pycache__/"
+  ],
+  "tracked_git_ls_files": [
+    "wai/benchmarks/AGENTS.md",
+    "wai/benchmarks/roofline_cactus.py",
+    "wai/benchmarks/.audit/raw_wii_run1.json",
+    "wai/benchmarks/models/stories260K.bin",
+    "wai/benchmarks/build/wiillama-bench.dol",
+    "wai/benchmarks/content/changelog/2026-12-24-wii-native-llm-benchmark-baseline.md"
+  ]
+}

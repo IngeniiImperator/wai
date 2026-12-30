@@ -1,0 +1,57 @@
+# Compiled Wii / GameCube binaries, objects, archives, and linker maps (distribute via GitHub Releases)
+*.dol
+*.elf
+*.map
+*.o
+*.a
+*.d
+
+# Build directories
+**/build/
+**/build_bench/
+
+# Downloaded weights, KV snapshots, raw font TTFs, and temporary SD trees
+**/models/
+wiillama/fonts/*.ttf
+iiama2/sd/
+*.bin
+!wiillama/wii/data/*.bin
+*.kv
+*.wnl
+*.wtk
+*.cact
+*.safetensors
+*.gguf
+*.zip
+*.tar.gz
+
+# Raw machine telemetry, caches, and Python environments
+**/.audit/
+**/.cache/
+**/.venv/
+**/__pycache__/
+*.pyc
+
+# Host test binaries
+ftpii-sd/ftpii_sd_host
+wiillama/bench_host_fp32
+wiillama/bench_host_q8
+wiillama/chat_host
+wiillama/tools/chat_host
+wiillama/tools/host_test
+wiillama/tools/ui_host
+wiillama/tools/skills_test
+iiama2/host/iiama2-host
+iiama2/host/iiama2-host-ppc
+cactus/wii-needle/needle_host
+cactus/wii-needle/needle_host_asan
+cactus/wii-needle/cact_inspect_host
+wii-mesh-worker/wii-mesh-worker-host
+wii-mesh-worker/wii-mesh-hybrid-runner
+
+# Deferred local research / orchestrator (excluded from initial push pending review)
+k3s-orchestrator/
+**/routeforge*/
+**/routeForge*/
+
+.DS_Store

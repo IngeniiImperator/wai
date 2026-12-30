@@ -1,0 +1,7 @@
+{
+  "test_id": "t2_2_zcrmsnorm_parity",
+  "description": "Zero-centered RMSNorm fp32 parity check: y_i = (x_i / sqrt(mean(x^2) + eps)) * (1.0 + w_i) computed sequentially in IEEE-754 float32, returning output vector and FNV-1a-64 of little-endian <8f bytes.",
+  "x": [1.25, -0.5, 2.0, 0.75, -1.5, 0.25, 3.0, -2.25],
+  "w": [0.1, -0.2, 0.05, 0.3, -0.15, 0.0, 0.25, -0.1],
+  "eps": 1e-05
+}

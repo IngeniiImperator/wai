@@ -1,0 +1,12 @@
+.venv/
+.cache/
+__pycache__/
+*.pyc
+*.cact
+*.safetensors
+*.wav
+*.png
+*.bin
+*.gguf
+*.zip
+*.tar.gz

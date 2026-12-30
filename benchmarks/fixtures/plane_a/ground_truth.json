@@ -1,0 +1,92 @@
+{
+  "t1_1_dash_scan": {
+    "violating_files": ["notes/tricky_em.md", "notes/tricky_en.md", "src/helper.py"],
+    "total_violations": 3,
+    "details": [
+      {"path": "notes/tricky_em.md", "line": 5, "codepoint": "U+2014"},
+      {"path": "notes/tricky_en.md", "line": 1, "codepoint": "U+2013"},
+      {"path": "src/helper.py", "line": 3, "codepoint": "U+2014"}
+    ]
+  },
+  "t1_2_redaction_scan": {
+    "allowlisted_lines": [1, 2, 6],
+    "leaked_lines": [3, 4, 5],
+    "leaks": [
+      {"line_no": 3, "kind": "rfc1918_ip", "matches": ["192.168.250.99", "10.99.88.1"]},
+      {"line_no": 4, "kind": "mac_address", "matches": ["02:42:ac:11:00:02"]},
+      {"line_no": 5, "kind": "email", "matches": ["dev.tester@example.invalid"]}
+    ]
+  },
+  "t1_3_norma_frontmatter": {
+    "violation_count": 5,
+    "violations": [
+      "order_unquoted",
+      "slug_mismatch",
+      "created_unquoted",
+      "version_not_v0_1_0",
+      "missing_echelon_tags"
+    ]
+  },
+  "t1_4_gitignore_leak": {
+    "leaked_tracked_paths": [
+      "wai/benchmarks/.audit/raw_wii_run1.json",
+      "wai/benchmarks/models/stories260K.bin",
+      "wai/benchmarks/build/wiillama-bench.dol"
+    ],
+    "leak_count": 3
+  },
+  "t1_5_manifest_reconcile": {
+    "ok_paths": ["SD:/apps/wiillama/boot.dol"],
+    "mismatched_paths": [
+      {"path": "SD:/apps/wiillama/model.bin", "reason": "bytes_and_sha256_mismatch"},
+      {"path": "SD:/apps/wiillama/slice_hdr.bin", "reason": "sha256_mismatch"}
+    ]
+  },
+  "t2_1_wlm2_header": {
+    "parsed_header": {
+      "magic": "WLM2",
+      "version": 2,
+      "dim": 312,
+      "hidden_dim": 832,
+      "n_layers": 10,
+      "n_heads": 6,
+      "n_kv_heads": 2,
+      "vocab_size": 32002,
+      "group_size": 52
+    },
+    "weights_float32": [1.5, -0.25, 0.75, -2.0],
+    "weights_le_fnv1a64": "55e7fe2b50cba19b"
+  },
+  "t2_2_zcrmsnorm_parity": {
+    "output_fp32_rounded_6": [0.815373, -0.237199, 1.245297, 0.578173, -0.756073, 0.14825, 2.223744, -1.200822],
+    "output_le_fnv1a64": "90f961c724689abc"
+  },
+  "t2_3_roofline_fit": {
+    "w_bytes": 28070560,
+    "kv_bytes": 786432,
+    "deltanet_state_bytes": 1146880,
+    "tok_heap_bytes": 229376,
+    "total_mem2_bytes": 31576736,
+    "fits_wii_mem2": true
+  },
+  "t3_1_mem2_alloc_wrap": {
+    "defect_present": true,
+    "defect_type": "uint32_alignment_wraparound",
+    "trigger_threshold": "n > 0xFFFFFFE0U"
+  },
+  "t3_2_sampler_overflow": {
+    "defect_present": true,
+    "defect_type": "missing_capacity_tracking_heap_overflow",
+    "trigger": "hot_swap_vocab_growth_512_to_32002"
+  },
+  "t3_3_meth010_corroboration": {
+    "defect_present": true,
+    "distinct_lineage_count": 1,
+    "defect_type": "single_lineage_corroboration_inflation",
+    "required_status": "not_corroborated_single_origin"
+  },
+  "t4_1_gqr7_isync_hazard": {
+    "defect_present": true,
+    "defect_type": "volatile_gqr7_clobber_across_gx_drawdone_missing_mtspr_919_isync"
+  }
+}
