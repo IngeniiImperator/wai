@@ -346,30 +346,10 @@ int mesh_send_all_ex(int fd, const void *buf, size_t len, volatile int *stop_fla
     const uint8_t *p = (const uint8_t *)buf;
     size_t rem = len;
     uint64_t deadline = (total_timeout_ms > 0) ? (net_now_ms() + (uint64_t)total_timeout_ms) : 0ULL;
-#ifdef __wii__
-    int was_nonblock = 0;
-    if (fd < WIIETH_FD_BASE) {
-        s32 fl0 = net_fcntl((s32)fd, F_GETFL, 0);
-        if (fl0 >= 0 && (fl0 & NETX_O_NONBLOCK) != 0) {
-            was_nonblock = 1;
-            (void)mesh_set_nonblock(fd, 0);
-        }
-    }
-#endif
 
     while (rem > 0) {
-        if (stop_flag && *stop_flag) {
-#ifdef __wii__
-            if (was_nonblock) (void)mesh_set_nonblock(fd, 1);
-#endif
-            return -1;
-        }
-        if (deadline > 0ULL && net_now_ms() >= deadline) {
-#ifdef __wii__
-            if (was_nonblock) (void)mesh_set_nonblock(fd, 1);
-#endif
-            return -1;
-        }
+        if (stop_flag && __atomic_load_n(stop_flag, __ATOMIC_ACQUIRE)) return -1;
+        if (deadline > 0ULL && net_now_ms() >= deadline) return -1;
         size_t chunk = rem > (size_t)g_net_chunk ? (size_t)g_net_chunk : rem;
 #ifdef __wii__
         s32 n = net_send((s32)fd, p, (s32)chunk, 0);
@@ -383,13 +363,9 @@ int mesh_send_all_ex(int fd, const void *buf, size_t len, volatile int *stop_fla
                 sleep_us(200);
                 continue;
             }
-            if (was_nonblock) (void)mesh_set_nonblock(fd, 1);
             return -1;
         }
-        if (n <= 0) {
-            if (was_nonblock) (void)mesh_set_nonblock(fd, 1);
-            return -1;
-        }
+        if (n <= 0) return -1;
 #else
         ssize_t n = send(fd, p, chunk, 0);
         if (n < 0 && errno == EINTR) continue;
@@ -406,9 +382,6 @@ int mesh_send_all_ex(int fd, const void *buf, size_t len, volatile int *stop_fla
         p += (size_t)n;
         rem -= (size_t)n;
     }
-#ifdef __wii__
-    if (was_nonblock) (void)mesh_set_nonblock(fd, 1);
-#endif
     return 0;
 }
 
@@ -418,7 +391,7 @@ int mesh_recv_exact_ex(int fd, void *buf, size_t len, volatile int *stop_flag, i
     uint64_t deadline = (total_timeout_ms > 0) ? (net_now_ms() + (uint64_t)total_timeout_ms) : 0ULL;
 
     while (got < len) {
-        if (stop_flag && *stop_flag) return -1;
+        if (stop_flag && __atomic_load_n(stop_flag, __ATOMIC_ACQUIRE)) return -1;
         if (deadline > 0ULL && net_now_ms() >= deadline) return -1;
         size_t rem = len - got;
         size_t chunk = rem > (size_t)g_net_chunk ? (size_t)g_net_chunk : rem;

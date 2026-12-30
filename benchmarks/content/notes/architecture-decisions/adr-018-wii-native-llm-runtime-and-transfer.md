@@ -13,7 +13,7 @@ updated: "2026-12-24"
 version: "v0.1.0"
 maturity: budding
 epistemic_status: established
-relatedNotes: ["rb-002-wii-native-llm-target", "svc-022-wii-llm-benchmark-harness", "les-006-wiillama-embedded-tokenizer-and-mem2", "er-040-wii-cactus-needle-2bit-port", "meth-001-c2-squared", "meth-007-aidlc-sdlc-overlay"]
+relatedNotes: ["rb-002-wii-native-llm-target", "svc-022-wii-llm-benchmark-harness", "les-006-wiillama-embedded-tokenizer-and-mem2", "er-040-wii-cactus-needle-2bit-port"]
 ---
 
 # ADR-018 - Native Wii Small-LLM Runtime, Manual Least-Privilege Toolchain, and Ephemeral SD Transfer
@@ -50,9 +50,9 @@ Adopt a dual-engine native C99 benchmark and deployment architecture governed by
 2. **Complementary native Wii C99 engines:** Use `ved1j/WiiLlama` (`1f4ce7dd188cb14c5bdc9508553bec84e74f9782`) as the interactive `SD:/apps/wiillama/boot.dol` chat target (`Felladrin/Minueza-32M-Chat` `WLM2` `int8`, `1024` context) and Broadway CPU scaling baseline (`260K`, `15M`, `32M`), paired with `brysontang/iiama2.c` (`6105e4d3e92c10e5de207b9eb56446a2f3a1eaf7`) to measure physical `MEM1`/`MEM2` bandwidth, 121.5 MHz DSP ceiling, and Hollywood TEV GPU (`split`, `clamp8`, `exact11`) speedup on identical `stories15M` weights.
 3. **Separate deterministic benchmark binaries (`wiillama-bench.dol` and `iiama2-bench.dol`):** Keep stock `wiillama.dol` and `iiama2.dol` unmodified; compile dedicated headless benchmark `.dol` targets that bypass `skills.c` and `KEYBOARD_Init()`, time every phase via Broadway's `60.75 MHz` hardware timebase (`gettime()`), verify bit-exact greedy FNV-1a token parity against Linux host `W_q8 * x_fp32` references, write structured `.json`/`.csv`/`bench_out.txt` telemetry to SD, and unmount FAT cleanly before returning to Homebrew Channel.
 4. **Ephemeral authenticated outbound SD transfer (`ftpii-sd.dol`):** Push `ftpii-sd.dol` into RAM via `wiiload` only during deployment/collection windows with a 96-bit random session password, stage uploads in `MEM2` (`SITE PUTAT`) to decouple `802.11g` TCP receive from FAT32 SD cluster writes, verify on-console `SITE SHA256`, call `net_deinit()` on `SITE EXIT`, and remove the temporary outbound `2121/tcp` UFW rule immediately afterward.
-5. **Raw vs curated separation (`meth-007` Lesson 11):** Retain raw `.json`, `.csv`, `probe_out.txt`, and `bench_out.txt` artifacts in gitignored `~/wii-benchmarks/.audit/` and synthesize verified findings into Norma notes and stage-gated `scratchpad.md`.
+5. **Raw vs curated separation (`meth-007` Lesson 11):** Retain raw `.json`, `.csv`, `probe_out.txt`, and `bench_out.txt` artifacts in gitignored `benchmarks/.audit/` and synthesize verified findings into Norma notes and stage-gated `scratchpad.md`.
 
-<!-- echelon: Function/Task -->
+<!-- echelon: Task -->
 ## Consequences
 
 **Easier**

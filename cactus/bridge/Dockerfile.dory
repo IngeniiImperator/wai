@@ -1,0 +1,46 @@
+# Dory: portable cactus-bridge container for NVIDIA Jetson Nano (linux/arm64) and Linux hosts (linux/amd64).
+# Build context is this directory: docker build -f Dockerfile.dory -t wai/cactus-bridge:dory .
+# Pass -e WAI_BRIDGE_ALLOW=<WII_LAN_IP> (or append --allow <WII_LAN_IP>) when running on LAN.
+#
+# Copyright (c) 2026 Syntaxis (Wai Project). SPDX-License-Identifier: MIT AND Apache-2.0
+# ubuntu:24.04 multi-arch index, resolved 2026-12-30
+FROM ubuntu:24.04@sha256:541f4bc68ba6724c7bbf055e3f8e9fd1be134f690a5521a22e7904249ed82f09
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends ca-certificates python3 python3-pip python3-venv \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY requirements.dory.txt /tmp/requirements.txt
+RUN python3 -m venv /opt/venv \
+    && /opt/venv/bin/pip install --no-cache-dir --require-hashes --no-deps -r /tmp/requirements.txt \
+    && /opt/venv/bin/pip check \
+    && install -d /app \
+    && cp /opt/venv/lib/python*/site-packages/cactus_compute-*.dist-info/licenses/LICENSE /app/LICENSE-APACHE-2.0
+
+# /data holds the engine, model weights, and Needle 3 slices. Mount a volume there to keep them.
+RUN useradd --uid 10001 --create-home --shell /usr/sbin/nologin wai \
+    && install -d -o wai -g wai /data
+
+ENV PATH=/opt/venv/bin:$PATH \
+    CACTUS_TELEMETRY=0 \
+    NEEDLE_TELEMETRY=0 \
+    DO_NOT_TRACK=1 \
+    HF_HUB_DISABLE_TELEMETRY=1 \
+    HF_XET_TELEMETRY_ENABLED=0 \
+    PYTHONUNBUFFERED=1 \
+    PYTHONDONTWRITEBYTECODE=1 \
+    XDG_CACHE_HOME=/data
+
+COPY cactus_bridge.py /app/cactus_bridge.py
+
+USER wai
+WORKDIR /app
+VOLUME /data
+EXPOSE 4310/tcp
+
+# The port opens only after models are loaded; the first start also downloads them.
+HEALTHCHECK --interval=30s --timeout=6s --start-period=300s --retries=3 \
+    CMD ["python3", "/app/cactus_bridge.py", "--ping", "127.0.0.1:4310"]
+
+ENTRYPOINT ["python3", "/app/cactus_bridge.py"]
+CMD ["--host", "0.0.0.0", "--port", "4310"]

@@ -11,6 +11,11 @@ Covers:
 Usage:
   python3 bench_cactus_host.py --selftest
   .venv/bin/python bench_cactus_host.py --suite all
+
+Copyright (c) 2026 Syntaxis (Wai Project).
+SPDX-License-Identifier: MIT AND Apache-2.0
+Note: ladder_layer_order() is adapted from cactus-compute 4.0.0 (Cactus Compute, Inc., Apache-2.0;
+see cactus/LICENSE-APACHE-2.0). Modified by Syntaxis to run standalone without importing cactus.
 """
 from __future__ import annotations
 
@@ -26,11 +31,21 @@ import statistics
 import struct
 import subprocess
 import sys
+import tempfile
 import time
 import zipfile
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
+
+for _k, _v in (
+    ("CACTUS_TELEMETRY", "0"),
+    ("NEEDLE_TELEMETRY", "0"),
+    ("DO_NOT_TRACK", "1"),
+    ("HF_HUB_DISABLE_TELEMETRY", "1"),
+    ("HF_XET_TELEMETRY_ENABLED", "0"),
+):
+    os.environ[_k] = _v
 
 HERE = Path(__file__).resolve().parent
 WAI_ROOT = HERE.parent.parent
@@ -199,6 +214,7 @@ def _align64(n: int) -> int:
     return (n + CACT_ALIGN - 1) & ~(CACT_ALIGN - 1)
 
 
+# Adapted from cactus-compute 4.0.0, cactus/model/config.py (Apache-2.0, see cactus/LICENSE-APACHE-2.0).
 def ladder_layer_order(num_layers: int) -> tuple[int, ...]:
     if num_layers < 1:
         raise ValueError("num_layers must be >= 1")
@@ -444,7 +460,17 @@ def slice_needle3_cact(src_path: Path, dst_path: Path, depth: int) -> Path:
         out[off : off + len(blob)] = blob
 
     dst_path.parent.mkdir(parents=True, exist_ok=True)
-    dst_path.write_bytes(bytes(out))
+    fd, tmp_name = tempfile.mkstemp(prefix=".slice-", dir=dst_path.parent)
+    try:
+        with os.fdopen(fd, "wb") as f:
+            f.write(out)
+        os.replace(tmp_name, dst_path)
+    except BaseException:
+        try:
+            os.unlink(tmp_name)
+        except OSError:
+            pass
+        raise
     return dst_path
 
 

@@ -15,8 +15,16 @@ include $(DEVKITPPC)/wii_rules
 # SOURCES is a list of directories containing source code
 # INCLUDES is a list of directories containing extra header files
 #---------------------------------------------------------------------------------
+# "make DECK_SELFTEST=1" builds wiillama-selftest.dol in its own directory and leaves the normal build alone.
+ifeq ($(strip $(DECK_SELFTEST)),1)
+TARGET		:=	wiillama-selftest
+BUILD		:=	build_selftest
+SELFTEST	:=	-DDECK_SELFTEST=1
+else
 TARGET		:=	wiillama
 BUILD		:=	build
+SELFTEST	:=
+endif
 SOURCES		:=	source
 DATA		:=	data
 INCLUDES	:=
@@ -25,10 +33,11 @@ INCLUDES	:=
 # options for code generation
 #---------------------------------------------------------------------------------
 
-CFLAGS	= -g -O3 -ffast-math -Wall $(MACHDEP) $(INCLUDE)
+CFLAGS	= -g -O3 -ffast-math -Wall $(SELFTEST) $(MACHDEP) $(INCLUDE)
 CXXFLAGS	=	$(CFLAGS)
 
-LDFLAGS	=	-g $(MACHDEP) -Wl,-Map,$(notdir $@).map
+# --wrap=IOS_Open / IOS_Close: audio_mic.c tracks libogc's /dev/usb/ven descriptor, which libogc has no accessor for.
+LDFLAGS	=	-g $(MACHDEP) -Wl,-Map,$(notdir $@).map -Wl,--wrap=IOS_Open -Wl,--wrap=IOS_Close
 
 #---------------------------------------------------------------------------------
 # any extra libraries we wish to link with the project
@@ -49,6 +58,11 @@ ifneq ($(BUILD),$(notdir $(CURDIR)))
 #---------------------------------------------------------------------------------
 
 export OUTPUT	:=	$(CURDIR)/$(TARGET)
+
+# Shared code compiled from its own directory (see the explicit rules at the end)
+export NEEDLE_DIR	:=	$(abspath $(CURDIR)/../../cactus/wii-needle/source)
+export MESH_DIR		:=	$(abspath $(CURDIR)/../../wii-mesh-worker)
+export WIIETH_DIR	:=	$(abspath $(CURDIR)/../../wii-eth)
 
 export VPATH	:=	$(foreach dir,$(SOURCES),$(CURDIR)/$(dir)) \
 					$(foreach dir,$(DATA),$(CURDIR)/$(dir))
@@ -75,7 +89,8 @@ endif
 
 export OFILES_BIN	:=	$(addsuffix .o,$(BINFILES))
 export OFILES_SOURCES := $(CPPFILES:.cpp=.o) $(CFILES:.c=.o) $(sFILES:.s=.o) $(SFILES:.S=.o)
-export OFILES := $(OFILES_BIN) $(OFILES_SOURCES)
+export OFILES_SHARED := needle.o needle_matmul_ps.o mesh_net.o
+export OFILES := $(OFILES_BIN) $(OFILES_SOURCES) $(OFILES_SHARED)
 
 export HFILES := $(addsuffix .h,$(subst .,_,$(BINFILES)))
 
@@ -85,6 +100,7 @@ export HFILES := $(addsuffix .h,$(subst .,_,$(BINFILES)))
 export INCLUDE	:=	$(foreach dir,$(INCLUDES), -iquote $(CURDIR)/$(dir)) \
 					$(foreach dir,$(LIBDIRS),-I$(dir)/include) \
 					-I$(CURDIR)/$(BUILD) \
+					-iquote $(NEEDLE_DIR) -I$(MESH_DIR)/include -I$(WIIETH_DIR)/include \
 					-I$(LIBOGC_INC)
 
 #---------------------------------------------------------------------------------
@@ -119,9 +135,30 @@ DEPENDS	:=	$(OFILES:.o=.d)
 # main targets
 #---------------------------------------------------------------------------------
 $(OUTPUT).dol: $(OUTPUT).elf
-$(OUTPUT).elf: $(OFILES)
+$(OUTPUT).elf: $(OFILES) $(WIIETH_DIR)/lib/libwiieth.a
 
 $(OFILES_SOURCES) : $(HFILES)
+
+#---------------------------------------------------------------------------------
+# Needle v1 and the mesh socket layer. Needle's kernels share names with wiillama's own matmul_ps.S, so both Needle
+# objects get an ndl_ prefix. Needle was validated without -ffast-math and has to stay that way.
+#---------------------------------------------------------------------------------
+NDL_RENAME	:=	$(foreach f,matmul_q8_ps matmul_q8_ps_x4 matmul_q4_ps matmul_q4_ps_x4 att_dot_ps att_mix_ps,-D$(f)=ndl_$(f))
+
+needle.o needle_rt.o: CFLAGS := $(filter-out -ffast-math,$(CFLAGS)) -std=gnu99
+needle.o: CPPFLAGS += $(NDL_RENAME)
+
+needle.o: $(NEEDLE_DIR)/needle.c
+	@echo $(notdir $<)
+	$(SILENTCMD)$(CC) -MMD -MP -MF $(DEPSDIR)/$(@:.o=.d) $(CPPFLAGS) $(CFLAGS) -c $< -o $@
+
+needle_matmul_ps.o: $(NEEDLE_DIR)/matmul_ps.S
+	@echo needle/$(notdir $<)
+	$(SILENTCMD)$(CC) -MMD -MP -MF $(DEPSDIR)/$(@:.o=.d) -x assembler-with-cpp $(NDL_RENAME) $(ASFLAGS) -c $< -o $@
+
+mesh_net.o: $(MESH_DIR)/source/mesh_net.c
+	@echo $(notdir $<)
+	$(SILENTCMD)$(CC) -MMD -MP -MF $(DEPSDIR)/$(@:.o=.d) $(CPPFLAGS) $(CFLAGS) -c $< -o $@
 
 #---------------------------------------------------------------------------------
 # This rule links in binary data with the .jpg extension

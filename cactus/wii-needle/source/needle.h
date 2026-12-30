@@ -173,7 +173,14 @@ typedef struct {
     size_t          bytes_scratch;
     size_t          bytes_cache;
     size_t          bytes_meta;
+
+    /* Optional cooperative hook for callers that must keep a UI alive: needle_encode calls it between layers and
+     * every few positions; nonzero aborts with NEEDLE_ABORTED. needle_load clears it (NULL = never called). */
+    int           (*poll)(void *ud);
+    void           *poll_ud;
 } NeedleModel;
+
+#define NEEDLE_ABORTED (-2)
 
 typedef void (*NeedleCkptFn)(int stage, int layer_idx, const float *data,
                              int rows, int cols, void *ctx);

@@ -484,10 +484,19 @@ const char *tok_decode(Tokenizer *t, int prev, int token) {
 }
 
 void tok_encode(Tokenizer *t, const char *text, int bos, int eos, int *tokens, int *n) {
-    char *buf = malloc(t->max_token_length * 2 + 3);
+    char *buf = malloc((size_t)t->max_token_length * 2 + 3);
     size_t len = 0;
     *n = 0;
     if (bos) tokens[(*n)++] = 1;
+    if (!buf) {
+        if (text[0] != '\0') {
+            int sp = str_lookup(" ", t);
+            if (sp >= 0) tokens[(*n)++] = sp;
+        }
+        for (const char *c = text; *c; c++) tokens[(*n)++] = (unsigned char)*c + 3;
+        if (eos) tokens[(*n)++] = 2;
+        return;
+    }
     if (text[0] != '\0') {
         int sp = str_lookup(" ", t);
         if (sp >= 0) tokens[(*n)++] = sp;
@@ -525,9 +534,17 @@ void sampler_init(Sampler *s, int vocab_size, float temperature, float topp, uin
     if (s->cap < vocab_size) {
         free(s->probindex);
         free(s->seen);
-        s->probindex = malloc(sizeof(ProbIndex) * vocab_size);
-        s->seen = malloc(vocab_size);
-        s->cap = vocab_size;
+        s->probindex = malloc(sizeof(ProbIndex) * (size_t)vocab_size);
+        s->seen = malloc((size_t)vocab_size);
+        if (!s->probindex || !s->seen) {
+            free(s->probindex);
+            free(s->seen);
+            s->probindex = NULL;
+            s->seen = NULL;
+            s->cap = 0;
+        } else {
+            s->cap = vocab_size;
+        }
     }
     s->vocab_size = vocab_size;
     s->temperature = temperature;
@@ -584,7 +601,7 @@ static int sample_topk(Sampler *s, const float *logits) {
 
 int sample(Sampler *s, float *logits) {
     int n = s->vocab_size;
-    if (s->rep_penalty != 1.0f && s->hist && s->nhist) {  // HF-style repetition penalty
+    if (s->rep_penalty != 1.0f && s->hist && s->nhist && s->seen) {  // HF-style repetition penalty
         memset(s->seen, 0, n);
         for (int i = 0; i < s->nhist; i++) {
             int id = s->hist[i];
@@ -593,7 +610,7 @@ int sample(Sampler *s, float *logits) {
             logits[id] = logits[id] > 0 ? logits[id] / s->rep_penalty : logits[id] * s->rep_penalty;
         }
     }
-    if (s->temperature <= 0.0f) {
+    if (s->temperature <= 0.0f || !s->probindex) {
         int best = 0;
         for (int i = 1; i < n; i++) if (logits[i] > logits[best]) best = i;
         return best;
@@ -633,6 +650,7 @@ int llm_generate(Model *m, Tokenizer *t, Sampler *s, const char *prompt, int ste
                  void (*emit)(const char *, void *), int (*stop)(void *), void *ud) {
     if (steps <= 0 || steps > m->c.seq_len) steps = m->c.seq_len;
     int *ptoks = malloc(sizeof(int) * (strlen(prompt) + 3));
+    if (!ptoks) return 0;
     int np = 0;
     tok_encode(t, prompt, 1, 0, ptoks, &np);
     int token = ptoks[0], pos = 0, generated = 0;
@@ -662,9 +680,16 @@ int llm_generate(Model *m, Tokenizer *t, Sampler *s, const char *prompt, int ste
 // ---------------------------------------------------------------- chat (ChatML)
 void chat_init(Chat *c, Model *m, Tokenizer *t, const char *system) {
     memset(c, 0, sizeof(*c));
-    c->hist = malloc(sizeof(int) * m->c.seq_len);
+    c->hist = malloc(sizeof(int) * (size_t)m->c.seq_len);
     c->turn_cap = m->c.seq_len / 8 + 1;
-    c->turns = malloc(sizeof(int) * c->turn_cap);
+    c->turns = malloc(sizeof(int) * (size_t)c->turn_cap);
+    if (!c->hist || !c->turns) {
+        free(c->hist);
+        free(c->turns);
+        c->hist = NULL;
+        c->turns = NULL;
+        c->turn_cap = 0;
+    }
     c->im_end = t->vocab_size - 2;
     c->im_start = t->vocab_size - 1;
     for (int i = 0; i < t->vocab_size; i++) {  // look the specials up by name if present
@@ -695,6 +720,7 @@ static int seg(Tokenizer *t, const char *text, int *out) {
 // <|im_start|>role\ntext<|im_end|>\n   (the closing part is left out when `open`)
 static int block(Chat *c, Tokenizer *t, const char *role, const char *text, int open, int *out) {
     char *buf = malloc(strlen(role) + strlen(text) + 2);
+    if (!buf) return 0;
     int n = 0;
     sprintf(buf, "%s\n%s", role, text);
     out[n++] = c->im_start;
@@ -725,9 +751,11 @@ static int feed(Chat *c, Model *m, const int *toks, int n, int (*stop)(void *), 
 }
 
 void chat_prime(Chat *c, Model *m, Tokenizer *t, const char *const *ex) {
+    if (!c->hist || !c->turns) return;
     size_t cap = block_cap(c->system ? c->system : "");
     for (int i = 0; ex && ex[i]; i++) cap += block_cap(ex[i]);
     int *toks = malloc(sizeof(int) * cap), n = 0;
+    if (!toks) return;
     if (c->system) n += block(c, t, "system", c->system, 0, toks);
     for (int i = 0; ex && ex[i] && ex[i + 1]; i += 2) {
         n += block(c, t, "user", ex[i], 0, toks + n);
@@ -779,9 +807,12 @@ static int begin_turn(Chat *c, Model *m, Tokenizer *t, const int *toks, int n, i
 
 int chat_send(Chat *c, Model *m, Tokenizer *t, Sampler *s, const char *msg, int max_new,
               void (*emit)(const char *, void *), int (*stop)(void *), void *ud) {
+    if (!c->hist || !c->turns) return -1;
     int *toks = malloc(sizeof(int) * (block_cap(msg) + block_cap("")));
+    if (!toks) return -1;
     int n = block(c, t, "user", msg, 0, toks);
     n += block(c, t, "assistant", "", 1, toks + n);
+    if (n <= 0) { free(toks); return -1; }
     // read all but the last prompt token; the last one produces the first reply logits
     int token = toks[n - 1];
     int r = begin_turn(c, m, t, toks, n - 1, n + max_new + 2, stop, ud);

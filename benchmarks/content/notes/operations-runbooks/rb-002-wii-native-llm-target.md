@@ -13,7 +13,7 @@ updated: "2026-12-24"
 version: "v0.1.0"
 maturity: budding
 epistemic_status: established
-relatedNotes: ["rb-000-index", "svc-022-wii-llm-benchmark-harness", "adr-018-wii-native-llm-runtime-and-transfer", "les-006-wiillama-embedded-tokenizer-and-mem2", "er-040-wii-cactus-needle-2bit-port"]
+relatedNotes: ["svc-022-wii-llm-benchmark-harness", "adr-018-wii-native-llm-runtime-and-transfer", "les-006-wiillama-embedded-tokenizer-and-mem2", "er-040-wii-cactus-needle-2bit-port"]
 ---
 
 # RB-002 - Provision and Benchmark a Nintendo Wii Native Small-LLM Target
@@ -79,11 +79,9 @@ Load `/etc/profile.d/devkit-env.sh` in user shells (`source /etc/profile.d/devki
 ### 1. Walking Skeleton (`WiiLlama` 260K Embedded)
 
 ```bash
-git clone https://github.com/ved1j/WiiLlama.git ~/WiiLlama
-git -C ~/WiiLlama checkout 1f4ce7dd188cb14c5bdc9508553bec84e74f9782
 source /etc/profile.d/devkit-env.sh
-make -C ~/WiiLlama/wii
-WIILOAD=tcp:<WII_LAN_IP> wiiload ~/WiiLlama/wii/wiillama.dol
+make -C wiillama/wii
+WIILOAD=tcp:<WII_LAN_IP> wiiload wiillama/wii/wiillama.dol
 ```
 
 With no `SD:/apps/wiillama/model.bin` present, `wiillama.dol` falls back to embedded `stories260K` and streams tokens on TV. Note: exiting stock `wiillama.dol` via **Home** leaves an IOS `/dev/usb/oh0` handle open from `KEYBOARD_Init()`, which prevents HBC from re-binding `4299` until you exit HBC to the Wii System Menu and re-enter HBC (see [[les-006-wiillama-embedded-tokenizer-and-mem2]]).
@@ -91,17 +89,17 @@ With no `SD:/apps/wiillama/model.bin` present, `wiillama.dol` falls back to embe
 ### 2. Convert `Minueza-32M-Chat` (`WLM2` `int8`)
 
 ```bash
-python3 -m venv ~/WiiLlama/.venv
-~/WiiLlama/.venv/bin/pip install numpy sentencepiece
+python3 -m venv wiillama/.venv
+wiillama/.venv/bin/pip install numpy sentencepiece
 # After downloading Felladrin/Minueza-32M-Chat @ cca87ef997249d165f31c61cf5a4dffade8a4dfa:
-~/WiiLlama/.venv/bin/python ~/WiiLlama/tools/convert.py hf \
-  ~/WiiLlama/models/Minueza-32M-Chat \
-  ~/WiiLlama/models/model.bin \
-  ~/WiiLlama/models/tokchat.bin 1024
-cmp -s ~/WiiLlama/models/tokchat.bin ~/WiiLlama/wii/data/tokchat.bin && echo "tokchat parity OK"
+wiillama/.venv/bin/python wiillama/tools/convert.py hf \
+  wiillama/models/Minueza-32M-Chat \
+  wiillama/models/model.bin \
+  wiillama/models/tokchat.bin 1024
+cmp -s wiillama/models/tokchat.bin wiillama/wii/data/tokchat.bin && echo "tokchat parity OK"
 ```
 
-If converting a different Hugging Face checkpoint whose generated `tokchat.bin` differs from `wii/data/tokchat.bin`, overwrite `wii/data/tokchat.bin` and run `make -C ~/WiiLlama/wii clean all` because `WiiLlama` links `tokchat_bin` into `.dol` via `bin2o` and ignores `SD:/apps/wiillama/tokchat.bin` at runtime.
+If converting a different Hugging Face checkpoint whose generated `tokchat.bin` differs from `wii/data/tokchat.bin`, overwrite `wii/data/tokchat.bin` and run `make -C wiillama/wii clean all` because `WiiLlama` links `tokchat_bin` into `.dol` via `bin2o` and ignores `SD:/apps/wiillama/tokchat.bin` at runtime.
 
 ### 3. Ephemeral SD Deployment and Telemetry Pull
 
@@ -111,7 +109,7 @@ Open a temporary outbound UFW rule to `<WII_LAN_IP>` port `2121` only for the tr
 sudo ufw allow out to <WII_LAN_IP> port 2121,21210:21229 proto tcp
 ```
 
-Push `ftpii-sd.dol` via `wiiload` with a random one-session password, upload `/apps/wiillama/{boot.dol,meta.xml,icon.png,model.bin,tokchat.bin}` via `ftp_deploy.py put --exit-after` (`MEM2`-staged `SITE PUTAT` + on-console RFC 6234 `SITE SHA256` verification), run `wiillama-bench.dol` and `iiama2-bench.dol` over `wiiload`, pull raw `.json`, `.csv`, `probe_out.txt`, and `bench_out.txt` artifacts into gitignored `~/wii-benchmarks/.audit/`, and immediately delete the temporary firewall rule:
+Push `ftpii-sd.dol` via `wiiload` with a random one-session password, upload `/apps/wiillama/{boot.dol,meta.xml,icon.png,model.bin,tokchat.bin}` via `ftp_deploy.py put --exit-after` (`MEM2`-staged `SITE PUTAT` + on-console RFC 6234 `SITE SHA256` verification), run `wiillama-bench.dol` and `iiama2-bench.dol` over `wiiload`, pull raw `.json`, `.csv`, `probe_out.txt`, and `bench_out.txt` artifacts into gitignored `benchmarks/.audit/`, and immediately delete the temporary firewall rule:
 
 ```bash
 sudo ufw delete allow out to <WII_LAN_IP> port 2121,21210:21229 proto tcp

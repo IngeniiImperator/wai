@@ -8,6 +8,10 @@ fonts/*.ttf
 *.dol
 wii/build/
 wii/build_bench/
+wii/build_selftest/
+*.map
+*.o
+*.d
 .venv/
 *.kv
 bench_host_fp32
@@ -16,6 +20,8 @@ bench_host_q8
 tools/chat_host
 tools/host_test
 tools/ui_host
+tools/*_test
+*_test
 .DS_Store
 __pycache__/
 tools/skills_test
