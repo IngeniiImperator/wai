@@ -4,7 +4,7 @@ slug: "2026-12-30-wii-cyberdeck-v2-5-cactus-trio-and-dory-bridge"
 date: "2026-12-30"
 version: "v0.1.1"
 session_scope: "Implement and remediate NC-Deck v2.5 across wiillama/, cactus/bridge/, cactus/wii-needle/, and wii-mesh-worker/: co-resident MEM1 Needle v1 + MEM2 Minueza-32M-Chat budget fix, PowerPC DMA cache coherency in audio_mic.c, deterministic tools/notes/codecs, non-blocking WMSH bridge client, fail-closed cactus_bridge.py + Dockerfile.dory, and Norma/Gaia documentation."
-pr: []
+pr: [2]
 changed:
   - "cactus/bridge/{cactus_bridge.py,Dockerfile.dory,requirements.dory.txt,probe_whistle_cact.py,README.md} and cactus/LICENSE-APACHE-2.0 (NEW): WMSH TCP bridge serving Whistle ASR, Mirage VLM/OCR/Sketch, and Needle 3 (2L..20L LRU pool) with fail-closed --allow binding, zero-telemetry env pinning, IHDR pre-zlib dimension guard, and Jetson Nano ARM64 / amd64 container."
   - "wiillama/wii/source/{deck_app,deck_tools,deck_media,bridge_client,json_lite,needle_rt,audio_mic,hw_status}.{c,h} and deck_hw.h (NEW): NC-Deck v2.5 tools, atomic SD notes, PNG/BMP/WAV codecs, non-blocking WMSH client, MEM1 Needle v1 wrapper (MALLOC_MEM2 = 0), and DCFlushRange/DCInvalidateRange-coherent IOS58 UAC1 mic capture."
