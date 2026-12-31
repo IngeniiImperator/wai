@@ -62,7 +62,8 @@ Divergent scalar `!GEKKO` `q8` reference hashes: `bdc59d32b66d2507` (`stories260
 | `cactus/wii-needle` (`wii-needle.dol`) | `10`-prompt frozen tool suite on retail Wii `4.3U` (`WNL1` `int8` & `int4`) | `int8`: `6.96 tok/s`, `10/10` tool / bf16 / FNV-1a parity; `int4`: `10.79 tok/s` `MEM1`-resident (`6.11 MB` `MEM1` headroom, `38.78 MiB` `MEM2` free), `10/10` tool / FNV-1a parity (`7/10` bf16-exact) | `WAI-PROV-NEEDLE-WII-001` |
 | `wii-mesh-worker` (4-stage POSIX loopback) | `4`-worker pipeline + `1000` `512 B` pings + `9` fuzz cases | `0` ping errors (`p50=32.51 us`), `allreduce_max_err=1.19e-07`, `9/9` fuzz pass, `128/128` exact FNV-1a (`3360c6bfb605ff89` & `57adca229b132b06`) | `WAI-PROV-MESH-LOOP-001` |
 | `wii-mesh-worker` (Live 2-stage `Ubuntu VM -> Wii 1`) | Live Wi-Fi (`4310/tcp` `WMSH`) hybrid pipeline (`<WII_LAN_IP>`) | `128/128` exact FNV-1a parity (`3360c6bfb605ff89` @ `28.46 tok/s` `FP16` `128 B/tok`; `57adca229b132b06` @ `5.19 tok/s` `FP16` `576 B/tok`, `0 B` KV wire overhead); `WMSH_OP_SHUTDOWN` reopened HBC `4299/tcp` | `WAI-PROV-MESH-LIVE-001` |
-| `NC-Deck v2.5` + `cactus-bridge` (Host ASan/UBSan/TSan & Live Loopback) | `6` C99 sanitizers + live `cactus_bridge.py` (`Whistle`, `Mirage`, `Needle 3 20L`) + `probe_whistle_cact.py` | `3,115,677` C assertions (`0` failures, `0` TSan data races, `1.2 ms` VLM cancel); `MEM2` co-residency verified in `wiillama.elf.map` (`42.40 MiB` free for `42.01 MiB` `Minueza-32M-Chat` + `MEM1` `Needle v1` `int4`); physical Wii `4.3U` + USB UAC1 mic test pending | `WAI-PROV-DECK-V25-HOST-001` |
+| `NC-Deck v2.5` + `cactus-bridge` (Host ASan/UBSan/TSan & Live Loopback) | `6` C99 sanitizers + live `cactus_bridge.py` (`Whistle`, `Mirage`, `Needle 3 20L`) + `probe_whistle_cact.py` | `3,115,677` C assertions (`0` failures, `0` TSan data races, `1.2 ms` VLM cancel); `MEM2` co-residency verified in `wiillama.elf.map` (`42.40 MiB` free for `42.01 MiB` `Minueza-32M-Chat` + `MEM1` `Needle v1` `int4`); live SD is `v2.5` (`e7cc39c8...`); USB UAC1 mic test still pending | `WAI-PROV-DECK-V25-HOST-001` |
+| `wii-eth-bench.dol` live Wi-Fi before-picture | Retail Wii `4.3U` IOS Wi-Fi, DOL `ef7cc41a...`, frames `<= 4096 B` | HELLO `nic_name=wifi`, `mem2_free=56209056`; best TCP `0.0296 MB/s` at payload `4076`; best UDP `0.0525 MB/s` at payload `1024` (`16/16`); wired Ethernet still unmeasured | `WAI-PROV-ETH-WIFI-001` |
 
 ## 4. Compiled Wii `.dol` & Verified SD Deployment Digests
 
@@ -70,9 +71,9 @@ Divergent scalar `!GEKKO` `q8` reference hashes: `bdc59d32b66d2507` (`stories260
 
 | Artifact | Size (bytes) | SHA-256 | Supersedes / Notes | Evidence Lineage ID |
 |----------|-------------:|---------|--------------------|---------------------|
-| `wiillama/dist/sd/apps/wiillama/boot.dol` (`v2.5` staged) | `2,544,864` | `1dbeb417d429eeff30c5f6ff45d425a4f7e57587168edaf6c443845c87d88bf4` | `NC-Deck v2.5` (`wiillama/wii/wiillama.dol`); host/loopback verified, pending `SITE SHA256` SD sync over `v2.4` (`8959bbfe...`) | `WAI-PROV-DOL-WIILLAMA-V25` |
+| `wiillama/dist/sd/apps/wiillama/boot.dol` (`v2.5` staged) | `2,544,864` | `1dbeb417d429eeff30c5f6ff45d425a4f7e57587168edaf6c443845c87d88bf4` | `NC-Deck v2.5` (`wiillama/wii/wiillama.dol`); host/loopback verified. Live SD currently holds a different `v2.5` `boot.dol` (`2,543,296 B`, `e7cc39c8...`); staged dist was not written to SD | `WAI-PROV-DOL-WIILLAMA-V25` |
 | `wiillama/wii/wiillama-selftest.dol` (`v2.5` `DECK_SELFTEST=1`) | `2,567,392` | `f815497032bab73e1bfd8ab41590b7320b63271e495b9b3dbfbdba44cb2306a0` | Headless on-console `NC-Deck v2.5` selftest binary (pending `wiiload` run) | `WAI-PROV-DOL-WIILLAMA-SELFTEST` |
-| `wiillama/dist/sd/apps/wiillama/meta.xml` (`v2.5` staged) | `744` | `d21b4f734b592ed5c24bc7832acc8dde388fd57bcc2de6fd07c7a6049842c076` | `v2.5-cyberdeck` HBC metadata, coder `Syntaxis` (pending SD sync over `v2.4` `121a9a15...`) | `WAI-PROV-META-V25` |
+| `wiillama/dist/sd/apps/wiillama/meta.xml` (`v2.5` staged) | `744` | `d21b4f734b592ed5c24bc7832acc8dde388fd57bcc2de6fd07c7a6049842c076` | `v2.5-cyberdeck` HBC metadata, coder `Syntaxis`. Live SD `meta.xml` is `697 B` `21b7f7f1...`, version `2.5`, coder still dual credit | `WAI-PROV-META-V25` |
 | `iiama2/iiama2.dol` (`GQR7 + isync` hardened) | `653,792` | `9393e5c15835f1628ee62e2aef271a7fab09fd902ffbc29278fdbcb08c40df41` | Synced & `SITE SHA256` verified on `SD:/apps/iiama2/boot.dol` (supersedes `26aeb3d1...`) | `WAI-PROV-DOL-IIAMA2-HARDENED` |
 | `ftpii-sd/ftpii-sd.dol` (`SITE PUT/PUTAT` bounds hardened) | `505,504` | `99684042c3a7a2c04e87384181e9c2dbf3cd56993c11dec7e2d5b91e62638429` | Ephemeral `wiiload` verified (`SITE EXIT` reopens HBC `4299/tcp`; supersedes `1c1f3a8d...`) | `WAI-PROV-DOL-FTPII-HARDENED` |
 | `wiillama/wii/wiillama-bench.dol` (`mftb` 12-op profiler) | `1,905,312` | `1c0095ace1ffc866e4a83f1c7497c1ece35eb39af34e757572e4ff82dea41ec0` | Supersedes `ac32655c...` (`1,893,632 B`) and Stage 6 `e1e1966f...` (`1,891,168 B`) | `WAI-PROV-DOL-WIILLAMA-BENCH` |
@@ -86,7 +87,10 @@ Divergent scalar `!GEKKO` `q8` reference hashes: `bdc59d32b66d2507` (`stories260
 
 | SD Path | Size (bytes) | SHA-256 | `SITE SHA256` Verified | Evidence Lineage ID |
 |---------|-------------:|---------|------------------------|---------------------|
-| `SD:/apps/wiillama/boot.dol` (`v2.4` hardened) | `2,153,056` | `8959bbfee99f49339a4818559eb7ecc0e6c9f295a6d6dd04145d40b148411e39` | `true` | `WAI-PROV-SD-WIILLAMA-HARDENED` |
-| `SD:/apps/wiillama/meta.xml` (`v2.4`) | `705` | `121a9a1501a3e5fccfd5d658064cc33bebd95149445785bdb83eb6e5dea92d07` | `true` | `WAI-PROV-SD-META` |
-| `SD:/apps/wiillama/icon.png` (`v2.4`) | `4,120` | `9ec8bbd1b1cc102cd29e8df2ef0702a3912fea78dffb2315951aa5e8448630b5` | `true` | `WAI-PROV-SD-ICON` |
+| `SD:/apps/wiillama/boot.dol` (`v2.5` live) | `2,543,296` | `e7cc39c872f1424e71380406937d68fe75a8a10185d783f5d6f42cf74ff4fe8b` | `true` | `WAI-PROV-SD-WIILLAMA-V25-LIVE` |
+| `SD:/apps/wiillama/meta.xml` (`v2.5` live, dual credit) | `697` | `21b7f7f1faf391dfcc305ccdf98d2c6ab22bec38192835f1c65056e20570b115` | `true` | `WAI-PROV-SD-META-V25-LIVE` |
+| `SD:/apps/wiillama/icon.png` | `4,120` | `9ec8bbd1b1cc102cd29e8df2ef0702a3912fea78dffb2315951aa5e8448630b5` | `true` | `WAI-PROV-SD-ICON` |
 | `SD:/apps/iiama2/boot.dol` (`GQR7 + isync` hardened) | `653,792` | `9393e5c15835f1628ee62e2aef271a7fab09fd902ffbc29278fdbcb08c40df41` | `true` | `WAI-PROV-SD-IIAMA2-HARDENED` |
+| `SD:/wai/config.ini` | missing | n/a | n/a | `WAI-PROV-SD-BRIDGE-OFF` |
+
+Superseded live SD `v2.4` readback: `boot.dol` `2,153,056 B` `8959bbfee99f49339a4818559eb7ecc0e6c9f295a6d6dd04145d40b148411e39`; `meta.xml` `705 B` `121a9a1501a3e5fccfd5d658064cc33bebd95149445785bdb83eb6e5dea92d07`.
