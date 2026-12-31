@@ -7,7 +7,7 @@ Raw machine telemetry (`*.json`, `*.csv`, `bench_out.txt`, and hash manifests) s
 Never paste raw dumps into curated prose.
 
 Norma-schema-ready operator notes live in `content/notes/` by section (`operations-runbooks/`, `site-version-control/`, `architecture-decisions/`, `enhancement-requests/`, `lessons-learned/`) alongside `content/changelog/` and `upstream-contributions/`.
-Stdlib helper scripts `ftp_deploy.py` (`selftest`, `put`, `get`) and `roofline_cactus.py` (`--selftest`, `--audit-dir`, `--out`) live at the root of this directory (`benchmarks/`).
+Stdlib helper scripts `ftp_deploy.py` (`selftest`, `put`, `get`), `nand_archive.py` (`--selftest`, `status`, `archive`, `restore`, `usb-copy`), and `roofline_cactus.py` (`--selftest`, `--audit-dir`, `--out`) live at the root of this directory (`benchmarks/`).
 
 All notes follow Norma house rules: quoted `order`, `created`, and `updated` strings, `slug` matching the filename stem, `version: "v0.1.0"`, C2-squared echelon order (`Objective -> Function -> Process -> Task -> Structure -> Physical`), full-line `<!-- echelon: ... -->` tags on ADRs and ERs, zero em dashes or en dashes, and no real emails, secrets, or unredacted personal LAN identifiers in public-ready notes.
 

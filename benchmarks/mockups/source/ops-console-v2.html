@@ -409,7 +409,8 @@
     ],
     status: [
       { id: "memory", title: "Memory", path: "console status", kind: "Status", body: "MEM1 free 6.1 MB with Needle v1 resident. MEM2 free 0.39 MB with the 32M chat model loaded. These figures match the earlier Ops Console sample, not a live read." },
-      { id: "storage", title: "Storage", path: "SD:/wai", kind: "Status", body: "Catalog is a directory scan. USB is the fallback root when SD is absent. The library stays on the card." },
+      { id: "storage", title: "Storage", path: "SD:/wai", kind: "Status", body: "Catalog is a directory scan. USB is the fallback root when SD is absent. The library stays on the card. Copy BootMii nand.bin and keys.bin into SD:/wai/nand-archive/ before a new BackupMii dump." },
+      { id: "nand-archive", title: "NAND archive", path: "SD:/wai/nand-archive", kind: "Status", body: "Copy the current BootMii nand.bin and keys.bin into golden/ or a dated folder before a new dump so an earlier restore point stays on the card." },
       { id: "resident", title: "Resident models", path: "MEM1 / MEM2", kind: "Status", body: "One chat or story model stays in MEM2. Needle v1 stays in MEM1 when local routing is on. Other .bin files stay on SD until a swap." }
     ],
     bridge: [

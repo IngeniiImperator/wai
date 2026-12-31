@@ -28,6 +28,7 @@ Everything lives under `SD:/wai/` (or `usb:/wai/` when there is no SD card):
 | `audio/*.wav` | Voice input when no USB microphone is attached |
 | `images/*.png`, `*.bmp` | Pictures for the Vision screen |
 | `models/needle_v1_q4.wnl` | Needle v1, loaded into MEM1 |
+| `nand-archive/` | Dated copies of BootMii `nand.bin` and `keys.bin` so a new BackupMii dump can keep earlier restore points. See `ER-041` and `nand-archive/`. |
 
 - **Tools** (Chat and the Tools screen): status, notes, sums, timer, vision, voice. Plain rules run first. The model only
   names a tool; the arguments always come from your own words, in C.

@@ -467,7 +467,8 @@
     ],
     status: [
       { id: "memory", title: "Memory", drive: "sd", path: "console status", kind: "Status", body: "MEM1 free 6.1 MB with Needle v1 resident. MEM2 free 0.39 MB with the 32M chat model loaded. These figures match the earlier Ops Console sample." },
-      { id: "storage", title: "Storage", drive: "sd", path: "SD:/ and USB:/", kind: "Status", body: "fatInitDefault can mount SD and USB together. Catalog, notes, images, audio, and config.ini use one root: SD when the front card is present, else USB. Models are scanned on both. Front SD measured 10.20 to 10.26 MiB/s. Stock USB is about 2.5 to 5.4 MB/s without cIOS. GameCube cards are 0.5 to 8 MiB at about 1.2 to 2.3 MB/s and have no CARD driver in this app." },
+      { id: "storage", title: "Storage", drive: "sd", path: "SD:/ and USB:/", kind: "Status", body: "fatInitDefault can mount SD and USB together. Catalog, notes, images, audio, and config.ini use one root: SD when the front card is present, else USB. Models are scanned on both. Front SD measured 10.20 to 10.26 MiB/s. Stock USB is about 2.5 to 5.4 MB/s without cIOS. GameCube cards are 0.5 to 8 MiB at about 1.2 to 2.3 MB/s and have no CARD driver in this app. Copy BootMii nand.bin and keys.bin into SD:/wai/nand-archive/ before a new BackupMii dump." },
+      { id: "nand-archive", title: "NAND archive", drive: "sd", path: "SD:/wai/nand-archive", kind: "Status", body: "BackupMii writes nand.bin and keys.bin at the SD root and replaces those files on a later dump. Copy the current pair into golden/ or a dated folder first so an earlier restore point stays on the card. WAI copies FAT files only." },
       { id: "resident", title: "Resident models", drive: "sd", path: "MEM1 / MEM2", kind: "Status", body: "One chat or story model stays in MEM2. Needle v1 stays in MEM1 when local routing is on. Other .bin files stay on SD or USB until a swap." }
     ],
     bridge: [
