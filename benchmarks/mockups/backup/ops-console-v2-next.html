@@ -1,0 +1,810 @@
+<!doctype html><html><head><meta charset='utf-8'><title>ops-console-v2-next</title><style>html,body{margin:0;background:#111;color:#eee}</style></head><body><div id="nc-ops-next">
+  <p class="nn-sr">NC-Deck catalog on a 640 by 480 Wii screen. Ops Console V2 uses a 90s boxy NeXT-like skin. File Viewer and Shelf Reader are alternative layouts. Sample SD, USB, and GameCube card entries are illustrative. RAM holds only the open item.</p>
+
+  <div class="nn-chrome">
+    <div class="nn-tabs" role="tablist" aria-label="Catalog layout">
+      <button type="button" role="tab" id="nn-tab-ops" aria-selected="true" aria-controls="nn-pane-ops">Ops Console V2</button>
+      <button type="button" role="tab" id="nn-tab-viewer" aria-selected="false" aria-controls="nn-pane-viewer">File Viewer</button>
+      <button type="button" role="tab" id="nn-tab-shelf" aria-selected="false" aria-controls="nn-pane-shelf">Shelf Reader</button>
+    </div>
+    <div class="nn-speed" role="radiogroup" aria-label="Speed mode">
+      <span class="nn-speed-label">Tempo</span>
+      <button type="button" class="is-on" data-speed="browse" aria-pressed="true">Browse</button>
+      <button type="button" data-speed="inspect" aria-pressed="false">Inspect</button>
+    </div>
+  </div>
+
+  <p class="nn-lead" id="nn-lead">Ops Console V2 keeps the tree, the open record, and live telemetry. The skin is 90s boxy NeXT: gray workspace, black title bar, square bevels, Helvetica labels. Browse tempo is the default for a TV across the room.</p>
+
+  <div class="nn-bezel">
+    <div class="nn-desk" data-speed="browse">
+      <section class="nn-pane" id="nn-pane-ops" role="tabpanel" aria-labelledby="nn-tab-ops">
+        <div class="nn-win">
+          <header class="nn-titlebar">
+            <span class="nn-close" aria-hidden="true"></span>
+            <span class="nn-wtitle">NC-Deck Catalog</span>
+            <span class="nn-wmeta">RAM 1 item</span>
+          </header>
+          <div class="nn-menubar" aria-hidden="true">
+            <span>File</span><span>Edit</span><span>View</span><span>Drive</span><span>Tools</span>
+          </div>
+          <div class="nn-ops">
+            <nav class="nn-tree" aria-label="Storage tree" id="nn-ops-tree"></nav>
+            <article class="nn-doc" id="nn-ops-doc"></article>
+            <aside class="nn-tele" aria-label="Live telemetry">
+              <div class="nn-tele-h">Inspector</div>
+              <div><span>MEM1 free</span><b>6.1 MB</b></div>
+              <div><span>MEM2 free</span><b>0.39 MB</b></div>
+              <div><span>Chat</span><b>32M RAM</b></div>
+              <div><span>Needle v1</span><b>MEM1</b></div>
+              <div><span>SD</span><b>catalog</b></div>
+              <div><span>USB</span><b>overflow</b></div>
+              <div><span>GC A / B</span><b class="nn-dim">no CARD</b></div>
+              <div><span>Bridge</span><b class="nn-bad">off</b></div>
+              <div><span>Open</span><b id="nn-ops-ram">note-1</b></div>
+              <p>Weights stay resident. Notes stay on SD. USB holds extra models. Mirror copies of notes and config.ini only.</p>
+            </aside>
+          </div>
+          <footer class="nn-foot" id="nn-ops-foot"></footer>
+        </div>
+      </section>
+
+      <section class="nn-pane" id="nn-pane-viewer" role="tabpanel" aria-labelledby="nn-tab-viewer" hidden>
+        <div class="nn-win">
+          <header class="nn-titlebar">
+            <span class="nn-close" aria-hidden="true"></span>
+            <span class="nn-wtitle">File Viewer</span>
+            <span class="nn-wmeta" id="nn-viewer-path">SD:/wai/notes</span>
+          </header>
+          <div class="nn-menubar" aria-hidden="true">
+            <span>File</span><span>Edit</span><span>View</span><span>Drive</span>
+          </div>
+          <div class="nn-viewer">
+            <div class="nn-col" id="nn-col-drive" aria-label="Drives"></div>
+            <div class="nn-col" id="nn-col-folder" aria-label="Folders"></div>
+            <div class="nn-col" id="nn-col-file" aria-label="Files"></div>
+            <article class="nn-doc nn-preview" id="nn-viewer-doc"></article>
+          </div>
+          <footer class="nn-foot" id="nn-viewer-foot"></footer>
+        </div>
+      </section>
+
+      <section class="nn-pane" id="nn-pane-shelf" role="tabpanel" aria-labelledby="nn-tab-shelf" hidden>
+        <div class="nn-win">
+          <header class="nn-titlebar">
+            <span class="nn-close" aria-hidden="true"></span>
+            <span class="nn-wtitle">Shelf Reader</span>
+            <span class="nn-wmeta" id="nn-shelf-ram">RAM note-1</span>
+          </header>
+          <div class="nn-menubar" aria-hidden="true">
+            <span>File</span><span>Edit</span><span>Go</span><span>Drive</span>
+          </div>
+          <div class="nn-shelf">
+            <nav class="nn-shelf-rail" id="nn-shelf-rail" aria-label="Collections"></nav>
+            <div class="nn-shelf-list" id="nn-shelf-list" aria-label="Files in collection"></div>
+            <article class="nn-doc nn-shelf-doc" id="nn-shelf-doc"></article>
+          </div>
+          <div class="nn-shelf-bar" aria-label="Drive and machine status">
+            <span>SD catalog</span>
+            <span>USB overflow</span>
+            <span>GC unused</span>
+            <span>MEM1 6.1 MB</span>
+            <span>MEM2 0.39 MB</span>
+            <span>Bridge off</span>
+            <span>Host &lt;WII_LAN_IP&gt;</span>
+          </div>
+          <footer class="nn-foot" id="nn-shelf-foot"></footer>
+        </div>
+      </section>
+    </div>
+  </div>
+</div>
+
+<style>
+#nc-ops-next {
+  --desk: light-dark(#8e8e8e, #3a3a3a);
+  --face: light-dark(#c8c8c8, #5a5a5a);
+  --face-hi: light-dark(#ececec, #7a7a7a);
+  --face-lo: light-dark(#6e6e6e, #2a2a2a);
+  --paper: light-dark(#f4f4f0, #2c2c2c);
+  --ink: light-dark(#111111, #f0f0f0);
+  --mute: light-dark(#3a3a3a, #c8c8c8);
+  --title: #111111;
+  --title-fg: #f4f4f4;
+  --sel: #111111;
+  --sel-fg: #f4f4f4;
+  --line: light-dark(#4a4a4a, #1a1a1a);
+  --ok: light-dark(#0a4a1a, #9ad4a8);
+  --bad: light-dark(#7a1010, #f0a0a0);
+  --warn: light-dark(#6a4a00, #e8c878);
+  color: var(--ink);
+  font-family: Helvetica, "Helvetica Neue", Arial, sans-serif;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+#nc-ops-next .nn-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
+#nc-ops-next .nn-chrome {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  align-items: center;
+  justify-content: space-between;
+}
+#nc-ops-next .nn-tabs,
+#nc-ops-next .nn-speed {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+#nc-ops-next .nn-speed-label {
+  font-size: 13px;
+  color: var(--mute);
+  margin-right: 4px;
+}
+#nc-ops-next .nn-tabs button,
+#nc-ops-next .nn-speed button {
+  appearance: none;
+  font: inherit;
+  font-size: 13px;
+  padding: 7px 12px;
+  cursor: pointer;
+  color: var(--ink);
+  background: var(--face);
+  border-top: 2px solid var(--face-hi);
+  border-left: 2px solid var(--face-hi);
+  border-right: 2px solid var(--face-lo);
+  border-bottom: 2px solid var(--face-lo);
+}
+#nc-ops-next .nn-tabs button[aria-selected="true"],
+#nc-ops-next .nn-speed button.is-on {
+  background: var(--sel);
+  color: var(--sel-fg);
+  border-color: var(--face-lo) var(--face-hi) var(--face-hi) var(--face-lo);
+}
+#nc-ops-next .nn-lead {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--mute);
+  max-width: 78ch;
+}
+#nc-ops-next .nn-bezel {
+  background: var(--desk);
+  padding: 10px;
+  overflow: auto;
+}
+#nc-ops-next .nn-desk {
+  width: 640px;
+  height: 480px;
+}
+#nc-ops-next .nn-pane,
+#nc-ops-next .nn-win {
+  width: 640px;
+  height: 480px;
+}
+#nc-ops-next .nn-win {
+  background: var(--face);
+  color: var(--ink);
+  display: flex;
+  flex-direction: column;
+  border-top: 2px solid var(--face-hi);
+  border-left: 2px solid var(--face-hi);
+  border-right: 2px solid var(--face-lo);
+  border-bottom: 2px solid var(--face-lo);
+  box-sizing: border-box;
+}
+#nc-ops-next .nn-titlebar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 22px;
+  padding: 0 6px;
+  background: var(--title);
+  color: var(--title-fg);
+  font-size: 12px;
+  flex: 0 0 22px;
+}
+#nc-ops-next .nn-close {
+  width: 12px;
+  height: 12px;
+  background: var(--face);
+  border-top: 1px solid var(--face-hi);
+  border-left: 1px solid var(--face-hi);
+  border-right: 1px solid var(--face-lo);
+  border-bottom: 1px solid var(--face-lo);
+  flex: 0 0 12px;
+}
+#nc-ops-next .nn-wtitle { flex: 1; font-weight: 500; }
+#nc-ops-next .nn-wmeta { font-size: 11px; }
+#nc-ops-next .nn-menubar {
+  display: flex;
+  gap: 14px;
+  height: 20px;
+  padding: 0 8px;
+  align-items: center;
+  background: var(--face);
+  border-bottom: 1px solid var(--line);
+  font-size: 12px;
+  flex: 0 0 20px;
+}
+#nc-ops-next .nn-ops {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 156px minmax(0, 1fr) 158px;
+  min-height: 0;
+  background: var(--paper);
+}
+#nc-ops-next .nn-tree,
+#nc-ops-next .nn-col,
+#nc-ops-next .nn-shelf-rail,
+#nc-ops-next .nn-shelf-list {
+  overflow: auto;
+  background: var(--paper);
+}
+#nc-ops-next .nn-tree { border-right: 2px solid var(--line); }
+#nc-ops-next .nn-root {
+  padding: 6px 8px 2px;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--mute);
+}
+#nc-ops-next .nn-tree button,
+#nc-ops-next .nn-col button,
+#nc-ops-next .nn-shelf-rail button,
+#nc-ops-next .nn-shelf-list button {
+  appearance: none;
+  border: 0;
+  border-bottom: 1px solid light-dark(#d0d0cc, #3a3a3a);
+  background: transparent;
+  color: var(--ink);
+  text-align: left;
+  width: 100%;
+  padding: 6px 8px;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+#nc-ops-next .nn-tree button.nn-file { padding-left: 16px; }
+#nc-ops-next .nn-tree button.is-on,
+#nc-ops-next .nn-col button.is-on,
+#nc-ops-next .nn-shelf-rail button.is-on,
+#nc-ops-next .nn-shelf-list button.is-on {
+  background: var(--sel);
+  color: var(--sel-fg);
+}
+#nc-ops-next .nn-doc {
+  padding: 10px 12px;
+  overflow: auto;
+  font-size: 13px;
+  line-height: 1.45;
+  min-width: 0;
+  background: var(--paper);
+}
+#nc-ops-next .nn-doc h3 {
+  margin: 0 0 6px;
+  font-size: 14px;
+  font-weight: 500;
+}
+#nc-ops-next .nn-doc p { margin: 0 0 8px; }
+#nc-ops-next .nn-path,
+#nc-ops-next .nn-kind {
+  font-family: "Courier New", Courier, monospace;
+  font-size: 11px;
+  color: var(--mute);
+}
+#nc-ops-next .nn-empty {
+  border: 2px solid var(--line);
+  background: var(--face);
+  padding: 10px;
+}
+#nc-ops-next .nn-thumb {
+  height: 80px;
+  margin: 8px 0;
+  background: var(--face);
+  border: 2px solid var(--line);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+}
+#nc-ops-next .nn-tele {
+  border-left: 2px solid var(--line);
+  background: var(--face);
+  padding: 6px 8px;
+  font-size: 11px;
+  overflow: auto;
+}
+#nc-ops-next .nn-tele-h {
+  font-weight: 500;
+  padding-bottom: 4px;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 2px;
+}
+#nc-ops-next .nn-tele div {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 4px 0;
+  border-bottom: 1px solid light-dark(#b0b0b0, #3a3a3a);
+}
+#nc-ops-next .nn-tele b { font-weight: 500; color: var(--ok); }
+#nc-ops-next .nn-tele b.nn-bad { color: var(--bad); }
+#nc-ops-next .nn-tele b.nn-dim { color: var(--warn); }
+#nc-ops-next .nn-tele p {
+  margin: 8px 0 0;
+  line-height: 1.35;
+  color: var(--mute);
+}
+#nc-ops-next .nn-foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  min-height: 22px;
+  padding: 3px 8px;
+  background: var(--face);
+  border-top: 1px solid var(--line);
+  font-size: 11px;
+  color: var(--mute);
+  flex: 0 0 auto;
+}
+#nc-ops-next .nn-viewer {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 88px 92px 120px minmax(0, 1fr);
+  min-height: 0;
+  background: var(--paper);
+}
+#nc-ops-next .nn-col { border-right: 2px solid var(--line); }
+#nc-ops-next .nn-preview { border-left: 0; }
+#nc-ops-next .nn-shelf {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 92px 132px minmax(0, 1fr);
+  min-height: 0;
+  background: var(--paper);
+}
+#nc-ops-next .nn-shelf-rail {
+  background: var(--face);
+  border-right: 2px solid var(--line);
+}
+#nc-ops-next .nn-shelf-list { border-right: 2px solid var(--line); }
+#nc-ops-next .nn-shelf-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  padding: 4px 8px;
+  background: var(--face);
+  border-top: 1px solid var(--line);
+  font-size: 11px;
+  color: var(--mute);
+  flex: 0 0 auto;
+}
+#nc-ops-next .nn-setup {
+  margin-top: 8px;
+  padding: 8px;
+  border: 2px solid var(--line);
+  background: var(--face);
+  font-size: 12px;
+}
+#nc-ops-next[data-speed="browse"] .nn-desk .nn-doc,
+#nc-ops-next .nn-desk[data-speed="browse"] .nn-doc {
+  font-size: 15px;
+  line-height: 1.5;
+}
+#nc-ops-next .nn-desk[data-speed="browse"] .nn-tree button,
+#nc-ops-next .nn-desk[data-speed="browse"] .nn-col button,
+#nc-ops-next .nn-desk[data-speed="browse"] .nn-shelf-rail button,
+#nc-ops-next .nn-desk[data-speed="browse"] .nn-shelf-list button {
+  font-size: 13px;
+  padding: 8px;
+}
+#nc-ops-next .nn-desk[data-speed="inspect"] .nn-doc {
+  font-size: 12px;
+  line-height: 1.35;
+}
+#nc-ops-next .nn-desk[data-speed="inspect"] .nn-tree button,
+#nc-ops-next .nn-desk[data-speed="inspect"] .nn-col button,
+#nc-ops-next .nn-desk[data-speed="inspect"] .nn-shelf-rail button,
+#nc-ops-next .nn-desk[data-speed="inspect"] .nn-shelf-list button {
+  font-size: 11px;
+  padding: 4px 6px;
+}
+#nc-ops-next .nn-desk[data-speed="inspect"] .nn-ops {
+  grid-template-columns: 148px minmax(0, 1fr) 168px;
+}
+@media (prefers-reduced-motion: reduce) {
+  #nc-ops-next * { transition: none !important; }
+}
+</style>
+
+<script>
+(function () {
+  var root = document.getElementById("nc-ops-next");
+  var desk = root.querySelector(".nn-desk");
+  var speed = "browse";
+  var layout = "ops";
+
+  var catalog = {
+    notes: [
+      { id: "note-1", title: "note-1.md", drive: "sd", path: "SD:/wai/notes/note-1.md", kind: "Note", body: "Buy milk and eggs. Saved from Tools. The file stays on SD until this record is opened." },
+      { id: "groceries", title: "groceries.md", drive: "sd", path: "SD:/wai/notes/groceries.md", kind: "Note", body: "Rice, tea, batteries for the Wiimote. Browse with D-pad, open with A. USB keys stay optional." },
+      { id: "parcel", title: "parcel.md", drive: "sd", path: "SD:/wai/notes/parcel.md", kind: "Note", body: "Ask about the picture after Vision reads it. Follow-up stays in chat. The note stays on the card." }
+    ],
+    images: [
+      { id: "scan", title: "scan.png", drive: "sd", path: "SD:/wai/images/scan.png", kind: "Image", body: "Preview loads from SD into the open-item buffer. Full pixels stay on the card until A opens this file.", preview: "PNG preview 288 x 216" },
+      { id: "label", title: "label.bmp", drive: "sd", path: "SD:/wai/images/label.bmp", kind: "Image", body: "BMP already works on the Vision screen. JPEG would land in this same folder.", preview: "BMP preview 288 x 216" }
+    ],
+    audio: [
+      { id: "clip", title: "clip.wav", drive: "sd", path: "SD:/wai/audio/clip.wav", kind: "Audio", body: "Voice fallback when no USB mic is attached. Hold B in chat after the bridge is up, or pick this WAV from Tools." }
+    ],
+    status: [
+      { id: "memory", title: "Memory", drive: "sd", path: "console status", kind: "Status", body: "MEM1 free 6.1 MB with Needle v1 resident. MEM2 free 0.39 MB with the 32M chat model loaded. These figures match the earlier Ops Console sample." },
+      { id: "storage", title: "Storage", drive: "sd", path: "SD:/ and USB:/", kind: "Status", body: "fatInitDefault can mount SD and USB together. Catalog, notes, images, audio, and config.ini use one root: SD when the front card is present, else USB. Models are scanned on both. Front SD measured 10.20 to 10.26 MiB/s. Stock USB is about 2.5 to 5.4 MB/s without cIOS. GameCube cards are 0.5 to 8 MiB at about 1.2 to 2.3 MB/s and have no CARD driver in this app." },
+      { id: "resident", title: "Resident models", drive: "sd", path: "MEM1 / MEM2", kind: "Status", body: "One chat or story model stays in MEM2. Needle v1 stays in MEM1 when local routing is on. Other .bin files stay on SD or USB until a swap." }
+    ],
+    bridge: [
+      { id: "setup", title: "Bridge setup", drive: "sd", path: "SD:/wai/config.ini", kind: "Config", body: "Bridge is off in this sample. Write [bridge] ip for the LAN PC or Jetson. Keep the Wii address as <WII_LAN_IP> in notes. Port 4310." },
+      { id: "voice", title: "Voice path", drive: "sd", path: "SD:/wai/audio or USB mic", kind: "Config", body: "USB Audio Class 1 mic, or a WAV in SD:/wai/audio. Hold B in chat after the bridge answers. Needle 3, Whistle, and Mirage run on that host." },
+      { id: "ini", title: "config.ini", drive: "sd", path: "SD:/wai/config.ini", kind: "Config", body: "[bridge] ip and port. [needle] layers, tau, local. local=tools loads Needle v1 at boot and runs it on the Tools screen. Mirror this file to USB after each save." }
+    ],
+    models: [
+      { id: "minueza", title: "model.bin", drive: "sd", path: "SD:/apps/wiillama/model.bin", kind: "Model", body: "Minueza-32M chat weights. Loaded into MEM2 at boot when this file is present. Cold load from SD was 33.70 MiB in 3.30 s." },
+      { id: "stories", title: "stories15M.bin", drive: "usb", path: "USB:/apps/wiillama/stories15M.bin", kind: "Model", body: "Story model on USB overflow. Discovered at boot by a 52-byte header read. Weights enter RAM only if this slot is activated. USB is slower than SD under the no-cIOS posture." },
+      { id: "k260", title: "stories260K", drive: "sd", path: "built into boot.dol", kind: "Model", body: "Fallback story model inside the DOL. Loaded only when no SD or USB model activates." },
+      { id: "needle", title: "needle_v1_q4.wnl", drive: "sd", path: "SD:/wai/models/needle_v1_q4.wnl", kind: "Model", body: "Needle v1 int4. Loaded into MEM1 at boot when [needle] local is tools or always." }
+    ],
+    mirror: [
+      { id: "m-note-1", title: "note-1.md", drive: "usb", path: "USB:/wai/notes/note-1.md", kind: "Mirror", body: "Backup copy of the SD note. Written after a successful SD save. The live catalog still opens the SD original." },
+      { id: "m-ini", title: "config.ini", drive: "usb", path: "USB:/wai/config.ini", kind: "Mirror", body: "Backup copy of SD:/wai/config.ini. Restore by copying this file back to the front card if the SD catalog is missing." }
+    ]
+  };
+
+  var folders = ["notes", "images", "audio", "status", "bridge", "models"];
+  var drives = [
+    { id: "sd", label: "SD", root: "SD:/" },
+    { id: "usb", label: "USB", root: "USB:/" },
+    { id: "gc", label: "GC", root: "GC:/" }
+  ];
+
+  function itemById(id) {
+    var keys = Object.keys(catalog);
+    for (var i = 0; i < keys.length; i++) {
+      var list = catalog[keys[i]];
+      for (var j = 0; j < list.length; j++) if (list[j].id === id) return { folder: keys[i], item: list[j] };
+    }
+    return null;
+  }
+
+  function itemsFor(drive, folder) {
+    if (drive === "gc") return [];
+    if (drive === "usb" && folder === "mirror") return catalog.mirror;
+    if (drive === "usb" && folder === "models") return catalog.models.filter(function (m) { return m.drive === "usb"; });
+    if (drive === "sd" && folder === "models") return catalog.models.filter(function (m) { return m.drive === "sd"; });
+    if (drive === "usb") return [];
+    return catalog[folder] || [];
+  }
+
+  function usbFolders() { return ["models", "mirror"]; }
+
+  function recordHtml(item, emptyKind) {
+    if (emptyKind === "vision") {
+      return "<h3>Vision</h3><p class='nn-path'>SD:/wai/images</p><div class='nn-empty'>No picture is open. RAM holds no pixels. Point at a PNG or BMP, then press A. If the folder is empty, copy a picture to the card and open Images again.</div>";
+    }
+    if (emptyKind === "gc") {
+      return "<h3>GameCube cards</h3><p class='nn-path'>Slot A and Slot B, top flap</p><div class='nn-empty'>No CARD driver is linked. Official cards hold 0.5 to 8 MiB and are the wrong shape for notes, models, or RAID. An SDGecko adapter could later appear as a third FAT volume. Leave these slots unused for the catalog.</div>";
+    }
+    if (emptyKind === "usb-empty") {
+      return "<h3>USB folder</h3><p class='nn-path'>USB:/wai</p><div class='nn-empty'>This USB folder is empty in the sample. Put extra models in USB:/apps/wiillama. Keep the live notes catalog on SD.</div>";
+    }
+    var extra = item.preview ? "<div class='nn-thumb'>" + item.preview + "</div>" : "";
+    var setup = item.kind === "Config" ? "<div class='nn-setup'>D-pad to this record, A to keep it open, B to leave. USB keys remain optional. Bridge host stays off this screen as a LAN address; notes use &lt;WII_LAN_IP&gt;.</div>" : "";
+    return "<h3>" + item.title + "</h3><p class='nn-kind'>" + item.kind + "</p><p class='nn-path'>" + item.path + "</p>" + extra + "<p>" + item.body + "</p><p>Only this record is in RAM. The rest of the catalog stays on the drives.</p>" + setup;
+  }
+
+  function footText() {
+    if (speed === "browse") {
+      return ["D-pad move", "A open", "B back", "Hold still to read", "USB keys optional"];
+    }
+    return ["Pointer aim", "D-pad fine move", "A open", "Plus inspect", "GC pad works"];
+  }
+
+  function fillFoot(el) {
+    el.textContent = "";
+    footText().forEach(function (t) {
+      var s = document.createElement("span");
+      s.textContent = t;
+      el.appendChild(s);
+    });
+  }
+
+  var opsTree = document.getElementById("nn-ops-tree");
+  var opsDoc = document.getElementById("nn-ops-doc");
+  var opsRam = document.getElementById("nn-ops-ram");
+  var opsOpen = "note-1";
+  var opsFolder = "notes";
+  var opsDrive = "sd";
+
+  function markOps() {
+    opsTree.querySelectorAll("button").forEach(function (b) {
+      var id = b.getAttribute("data-id");
+      var folder = b.getAttribute("data-folder");
+      var drive = b.getAttribute("data-drive");
+      if (id) {
+        b.classList.toggle("is-on", id === opsOpen);
+        return;
+      }
+      b.classList.toggle("is-on", folder === opsFolder && drive === opsDrive);
+    });
+  }
+
+  function openOpsItem(id) {
+    var hit = itemById(id);
+    if (!hit) return;
+    opsOpen = id;
+    opsFolder = hit.folder === "mirror" ? "mirror" : hit.folder;
+    opsDrive = hit.item.drive || "sd";
+    if (hit.folder === "mirror") opsDrive = "usb";
+    if (hit.folder === "models" && hit.item.drive === "usb") opsDrive = "usb";
+    opsDoc.innerHTML = recordHtml(hit.item, null);
+    opsRam.textContent = hit.item.title.replace(".md", "").replace(".png", "").replace(".bmp", "").replace(".wav", "").replace(".bin", "").replace(".wnl", "").replace(".ini", "");
+    markOps();
+  }
+
+  function openOpsFolder(folder, drive) {
+    opsFolder = folder;
+    opsDrive = drive || "sd";
+    opsOpen = null;
+    if (drive === "gc") {
+      opsDoc.innerHTML = recordHtml(null, "gc");
+      opsRam.textContent = "none";
+      markOps();
+      return;
+    }
+    if (folder === "images" && drive !== "usb") {
+      opsDoc.innerHTML = recordHtml(null, "vision");
+      opsRam.textContent = "none";
+      markOps();
+      return;
+    }
+    var list = itemsFor(drive || "sd", folder);
+    if (!list.length) {
+      opsDoc.innerHTML = recordHtml(null, "usb-empty");
+      opsRam.textContent = "none";
+      markOps();
+      return;
+    }
+    openOpsItem(list[0].id);
+  }
+
+  function buildOpsTree() {
+    opsTree.textContent = "";
+    function addRoot(text) {
+      var d = document.createElement("div");
+      d.className = "nn-root";
+      d.textContent = text;
+      opsTree.appendChild(d);
+    }
+    function addFolder(folder, drive, label) {
+      var b = document.createElement("button");
+      b.type = "button";
+      b.setAttribute("data-folder", folder);
+      b.setAttribute("data-drive", drive);
+      b.textContent = label;
+      b.addEventListener("click", function () { openOpsFolder(folder, drive); });
+      opsTree.appendChild(b);
+      itemsFor(drive, folder).forEach(function (item) {
+        var f = document.createElement("button");
+        f.type = "button";
+        f.className = "nn-file";
+        f.setAttribute("data-id", item.id);
+        f.setAttribute("data-drive", drive);
+        f.textContent = item.title;
+        f.addEventListener("click", function () { openOpsItem(item.id); });
+        opsTree.appendChild(f);
+      });
+    }
+    addRoot("SD:/wai");
+    folders.forEach(function (folder) { addFolder(folder, "sd", folder + "/"); });
+    addRoot("USB:/");
+    addFolder("models", "usb", "apps/wiillama/");
+    addFolder("mirror", "usb", "wai/ mirror/");
+    addRoot("GC slots");
+    var gc = document.createElement("button");
+    gc.type = "button";
+    gc.setAttribute("data-folder", "gc");
+    gc.setAttribute("data-drive", "gc");
+    gc.textContent = "cards A / B";
+    gc.addEventListener("click", function () { openOpsFolder("gc", "gc"); });
+    opsTree.appendChild(gc);
+  }
+
+  var viewerDrive = "sd";
+  var viewerFolder = "notes";
+  var viewerFile = "note-1";
+  var colDrive = document.getElementById("nn-col-drive");
+  var colFolder = document.getElementById("nn-col-folder");
+  var colFile = document.getElementById("nn-col-file");
+  var viewerDoc = document.getElementById("nn-viewer-doc");
+  var viewerPath = document.getElementById("nn-viewer-path");
+
+  function fillCol(el, rows, selected, onPick) {
+    el.textContent = "";
+    rows.forEach(function (row) {
+      var b = document.createElement("button");
+      b.type = "button";
+      b.textContent = row.label;
+      if (row.id === selected) b.classList.add("is-on");
+      b.addEventListener("click", function () { onPick(row.id); });
+      el.appendChild(b);
+    });
+  }
+
+  function renderViewer() {
+    fillCol(colDrive, drives.map(function (d) { return { id: d.id, label: d.label }; }), viewerDrive, function (id) {
+      viewerDrive = id;
+      if (id === "gc") { viewerFolder = "cards"; viewerFile = null; }
+      else if (id === "usb") { viewerFolder = "models"; viewerFile = (itemsFor("usb", "models")[0] || {}).id || null; }
+      else { viewerFolder = "notes"; viewerFile = "note-1"; }
+      renderViewer();
+    });
+    var folderRows;
+    if (viewerDrive === "gc") folderRows = [{ id: "cards", label: "cards" }];
+    else if (viewerDrive === "usb") folderRows = usbFolders().map(function (f) { return { id: f, label: f }; });
+    else folderRows = folders.map(function (f) { return { id: f, label: f }; });
+    fillCol(colFolder, folderRows, viewerFolder, function (id) {
+      viewerFolder = id;
+      var list = itemsFor(viewerDrive, viewerFolder);
+      viewerFile = list[0] ? list[0].id : null;
+      renderViewer();
+    });
+    var files = itemsFor(viewerDrive, viewerFolder);
+    fillCol(colFile, files.map(function (it) { return { id: it.id, label: it.title }; }), viewerFile, function (id) {
+      viewerFile = id;
+      renderViewer();
+    });
+    if (viewerDrive === "gc") {
+      viewerDoc.innerHTML = recordHtml(null, "gc");
+      viewerPath.textContent = "GC:/slots";
+      return;
+    }
+    if (viewerFolder === "images" && viewerDrive === "sd" && !viewerFile) {
+      viewerDoc.innerHTML = recordHtml(null, "vision");
+      viewerPath.textContent = "SD:/wai/images";
+      return;
+    }
+    var hit = viewerFile ? itemById(viewerFile) : null;
+    if (!hit) {
+      viewerDoc.innerHTML = recordHtml(null, viewerDrive === "usb" ? "usb-empty" : "vision");
+      viewerPath.textContent = (viewerDrive === "usb" ? "USB:/" : "SD:/wai/") + viewerFolder;
+      return;
+    }
+    viewerDoc.innerHTML = recordHtml(hit.item, null);
+    viewerPath.textContent = hit.item.path;
+  }
+
+  var shelfFolder = "notes";
+  var shelfFile = "note-1";
+  var shelfRail = document.getElementById("nn-shelf-rail");
+  var shelfList = document.getElementById("nn-shelf-list");
+  var shelfDoc = document.getElementById("nn-shelf-doc");
+  var shelfRam = document.getElementById("nn-shelf-ram");
+  var shelfCols = [
+    { id: "notes", label: "Notes" },
+    { id: "images", label: "Images" },
+    { id: "audio", label: "Audio" },
+    { id: "status", label: "Status" },
+    { id: "bridge", label: "Bridge" },
+    { id: "models", label: "Models" },
+    { id: "usb", label: "USB" },
+    { id: "gc", label: "GC" }
+  ];
+
+  function renderShelf() {
+    shelfRail.textContent = "";
+    shelfCols.forEach(function (c) {
+      var b = document.createElement("button");
+      b.type = "button";
+      b.textContent = c.label;
+      if (c.id === shelfFolder) b.classList.add("is-on");
+      b.addEventListener("click", function () {
+        shelfFolder = c.id;
+        if (c.id === "gc") shelfFile = null;
+        else if (c.id === "usb") shelfFile = (catalog.models.filter(function (m) { return m.drive === "usb"; })[0] || {}).id || null;
+        else if (c.id === "images") shelfFile = null;
+        else shelfFile = (catalog[c.id] && catalog[c.id][0]) ? catalog[c.id][0].id : null;
+        renderShelf();
+      });
+      shelfRail.appendChild(b);
+    });
+    shelfList.textContent = "";
+    var list = [];
+    if (shelfFolder === "usb") list = catalog.models.filter(function (m) { return m.drive === "usb"; }).concat(catalog.mirror);
+    else if (shelfFolder === "gc") list = [];
+    else if (shelfFolder === "models") list = catalog.models;
+    else list = catalog[shelfFolder] || [];
+    list.forEach(function (item) {
+      var b = document.createElement("button");
+      b.type = "button";
+      b.textContent = item.title;
+      if (item.id === shelfFile) b.classList.add("is-on");
+      b.addEventListener("click", function () {
+        shelfFile = item.id;
+        renderShelf();
+      });
+      shelfList.appendChild(b);
+    });
+    if (shelfFolder === "gc") {
+      shelfDoc.innerHTML = recordHtml(null, "gc");
+      shelfRam.textContent = "RAM empty";
+      return;
+    }
+    if (shelfFolder === "images" && !shelfFile) {
+      shelfDoc.innerHTML = recordHtml(null, "vision");
+      shelfRam.textContent = "RAM empty";
+      return;
+    }
+    var hit = shelfFile ? itemById(shelfFile) : null;
+    if (!hit) {
+      shelfDoc.innerHTML = recordHtml(null, "usb-empty");
+      shelfRam.textContent = "RAM empty";
+      return;
+    }
+    shelfDoc.innerHTML = recordHtml(hit.item, null);
+    shelfRam.textContent = "RAM " + hit.item.title;
+  }
+
+  function applySpeed(next) {
+    speed = next;
+    root.setAttribute("data-speed", speed);
+    desk.setAttribute("data-speed", speed);
+    root.querySelectorAll("[data-speed]").forEach(function (b) {
+      if (b.tagName !== "BUTTON") return;
+      var on = b.getAttribute("data-speed") === speed;
+      b.classList.toggle("is-on", on);
+      b.setAttribute("aria-pressed", on ? "true" : "false");
+    });
+    fillFoot(document.getElementById("nn-ops-foot"));
+    fillFoot(document.getElementById("nn-viewer-foot"));
+    fillFoot(document.getElementById("nn-shelf-foot"));
+  }
+
+  var leads = {
+    ops: "Ops Console V2 keeps the tree, the open record, and live telemetry. The skin is 90s boxy NeXT: gray workspace, black title bar, square bevels, Helvetica labels. Browse tempo is the default for a TV across the room.",
+    viewer: "File Viewer is the NeXT Browser pattern: drive, folder, file, then preview. Use it when you want to walk SD, USB, and the unused GameCube slots as volumes. The open record still occupies one RAM slot.",
+    shelf: "Shelf Reader puts the open note on the large reading surface. Collections sit on a left shelf, files in a short list, and drive status stays on the bottom bar. Use it for long reading on the TV."
+  };
+
+  root.querySelectorAll("[role=tab]").forEach(function (tab) {
+    tab.addEventListener("click", function () {
+      layout = tab.id === "nn-tab-viewer" ? "viewer" : tab.id === "nn-tab-shelf" ? "shelf" : "ops";
+      root.querySelectorAll("[role=tab]").forEach(function (t) {
+        t.setAttribute("aria-selected", t === tab ? "true" : "false");
+      });
+      root.querySelectorAll("[role=tabpanel]").forEach(function (p) {
+        p.hidden = p.getAttribute("aria-labelledby") !== tab.id;
+      });
+      document.getElementById("nn-lead").textContent = leads[layout];
+    });
+  });
+
+  root.querySelectorAll(".nn-speed button").forEach(function (btn) {
+    btn.addEventListener("click", function () { applySpeed(btn.getAttribute("data-speed")); });
+  });
+
+  buildOpsTree();
+  openOpsItem("note-1");
+  renderViewer();
+  renderShelf();
+  applySpeed("browse");
+})();
+</script>
+</body></html>
