@@ -4,11 +4,12 @@
 #include <stdint.h>
 
 #define NPROMPTS 8
-#define NTILES 12
+#define NTILES 13
 #define TILE_TYPE NPROMPTS      // the 'type your own prompt' / 'ask anything' tile
 #define TILE_CONT (NPROMPTS + 1) // 'continue chat' tile (chat mode, when a conversation exists)
 #define TILE_TOOLS 10
 #define TILE_SKETCH 11
+#define TILE_NAND 12            // NAND vault: choose SD, USB, or both backups
 extern const char *const *ui_prompts;
 extern const char *const ui_story_prompts[NPROMPTS], *const ui_chat_prompts[NPROMPTS];
 
@@ -17,7 +18,8 @@ enum { H_NONE = -1, H_TEMP = 100, H_MODEL = 101, H_BACK = 200, H_ACTION = 201,
        H_CLEAR = 202,               // sketch: clear
        H_OCR = 203, H_SCENE = 204,  // vision: read text, describe
        H_KEY = 300,
-       H_TOOL0 = 500,               // tools: H_TOOL0 + card index 0..5
+       H_TOOL0 = 500,               // tools: H_TOOL0 + card index 0..6
+       H_NAND_SD = 600, H_NAND_USB = 601,
        H_FILE0 = 1000 };            // vision: H_FILE0 + index into the names array (scrolling included)
 
 // on-screen keyboard special keys
@@ -96,7 +98,7 @@ void ui_chat_mic(int state, int level, float secs);
 // frame: it redraws only on change, and the alert flashes every 24 calls. Full redraws keep the badge.
 void ui_hud_timer(const DeckHud *h);
 
-// tools screen: cards 0 System status, 1 Notes, 2 Calculator, 3 Timer, 4 Vision, 5 Voice.
+// tools screen: cards 0 System status, 1 Notes, 2 Calculator, 3 Timer, 4 Vision, 5 Voice, 6 NAND vault.
 // H_BACK = B, H_ACTION = A (run). Selection and last result survive leaving the screen.
 void ui_tools_begin(UI *u, const DeckHud *h);
 void ui_tools_set(UI *u, int sel, int hover);        // sel -1 = keep; partial redraw
@@ -104,6 +106,11 @@ int ui_tools_next(int sel, int dx, int dy);          // D-pad navigation, wraps
 void ui_tools_result(const char *title, const char *source, const char *text);  // text is copied
 int ui_tools_scroll(int lines);                      // +down/-up, 1 = moved
 void ui_tools_status(const DeckHud *h);              // redraws only fields that changed
+
+// NAND vault: choose SD, USB, or both as archive destinations. dest bits: 1 SD, 2 USB.
+void ui_nand_begin(UI *u, int dest, int sel, const char *status);
+void ui_nand_set(UI *u, int dest, int sel, int hover, const char *status);
+int ui_nand_next(int sel, int dx, int dy);           // 0 SD, 1 USB, 2 archive button
 
 // sketch screen: canvas is GW * GH palette indexes owned by the caller. begin shows what it already holds, so
 // zero it (or call ui_sketch_clear after begin) for a new drawing. Rows from SKETCH_H down stay 0.

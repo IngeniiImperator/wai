@@ -176,12 +176,12 @@ static void test_nav(void) {
         }
     }
     printf("nav: starts that reach every item, per config: %d %d %d %d\n", mask[0], mask[1], mask[2], mask[3]);
-    for (int s = 0; s < 6; s++) {
+    for (int s = 0; s < 7; s++) {
         int seen = 1 << s;
-        for (int r = 0; r < 6; r++)
-            for (int i = 0; i < 6; i++) if (seen >> i & 1)
+        for (int r = 0; r < 7; r++)
+            for (int i = 0; i < 7; i++) if (seen >> i & 1)
                 for (int d = 0; d < 4; d++) seen |= 1 << ui_tools_next(i, d == 0 ? 1 : d == 1 ? -1 : 0, d == 2 ? 1 : d == 3 ? -1 : 0);
-        CHECK(seen == 63, "tools nav from %d: %x", s, seen);
+        CHECK(seen == 127, "tools nav from %d: %x", s, seen);
     }
 }
 
@@ -225,9 +225,9 @@ static void test_tools(void) {
     UI u = mkui();
     DeckHud h = mkhud();
     ui_tools_begin(&u, &h); snap("tools_empty");
-    for (int i = 0; i < 6; i++) {
+    for (int i = 0; i < 7; i++) {
         ui_tools_set(&u, i ? 0 : 1, H_NONE); save();
-        ui_tools_set(&u, -1, H_TOOL0 + i); check_hit("tool card", H_TOOL0 + i, 2);
+        ui_tools_set(&u, -1, H_TOOL0 + i); check_hit("tool card", H_TOOL0 + i, 4);
         present_px("tools hover");
         ui_tools_set(&u, i, H_TOOL0 + i);
         int px = present_px("tools_set");
@@ -453,6 +453,29 @@ int main(void) {
     gfx_mark_all(); present_px("sync");
     test_home();
     test_tools();
+    {
+        UI u = mkui();
+        const char *s0 = "Source sd:. SD ready (14820 MiB free, golden yes).\nUSB ready (29400 MiB free, golden no). Saving to SD and USB.";
+        const char *s_long = "Archived to sd:/wai/nand-archive/2026-12-31-4.3U | usb:/wai/nand-archive/2026-12-31-4.3U\n"
+                             "SHA-256 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
+        ui_nand_begin(&u, 3, 2, s0);
+        snap("nand_both");
+        save(); ui_nand_set(&u, 3, 2, H_NAND_SD, s0); check_hit("nand sd", H_NAND_SD, 4); present_px("nand sd");
+        ui_nand_set(&u, 3, 2, H_NONE, s0); present_px("nand none");
+        save(); ui_nand_set(&u, 3, 2, H_NAND_USB, s0); check_hit("nand usb", H_NAND_USB, 4); present_px("nand usb");
+        ui_nand_set(&u, 3, 2, H_NONE, s0); present_px("nand none2");
+        save(); ui_nand_set(&u, 3, 2, H_BACK, s0); check_hit("nand back", H_BACK, 3); present_px("nand back");
+        ui_nand_set(&u, 3, 2, H_NONE, s0); present_px("nand none3");
+        save(); ui_nand_set(&u, 3, 2, H_ACTION, s0); check_hit("nand action", H_ACTION, 3); present_px("nand action");
+        ui_nand_set(&u, 1, 0, H_NONE, s_long);
+        snap("nand_archived");
+        save();
+        ui_nand_begin(&u, 1, 0, s_long);
+        same("nand: partial updates differ from a full redraw");
+        present_px("nand full");
+        CHECK(ui_nand_next(0, 1, 0) == 1 && ui_nand_next(2, 1, 0) == 0, "nand dx wraps");
+        CHECK(ui_nand_next(0, 0, 1) == 2 && ui_nand_next(2, 0, -1) == 0, "nand dy toggles row");
+    }
     test_chat();
     test_sketch();
     test_vision();

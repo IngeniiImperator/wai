@@ -52,7 +52,7 @@ static const uint32_t tile_accent[NPROMPTS + 1] = {
     CP_CYAN, CP_YELLOW, CP_GREEN, CP_RED, CP_VIOLET, CP_AMBER, CP_COBALT, CP_CORAL, CP_CYAN
 };
 
-enum { SCR_LOADING, SCR_HOME, SCR_STORY, SCR_INPUT, SCR_CHAT, SCR_TOOLS, SCR_SKETCH, SCR_VISION };
+enum { SCR_LOADING, SCR_HOME, SCR_STORY, SCR_INPUT, SCR_CHAT, SCR_TOOLS, SCR_SKETCH, SCR_VISION, SCR_NAND };
 static int scr;
 
 static int is_matrix_scr(void) { return scr == SCR_STORY || scr == SCR_CHAT || scr == SCR_SKETCH; }
@@ -613,10 +613,10 @@ void ui_loading(const char *title, const char *sub, float frac) {
 
 // ------------------------------------------------------------------ home (Cyberdeck channel shard grid)
 #define TW 136
-#define TH 86
+#define TH 62
 #define TGAP 16
 #define TX0 24
-#define TY0 22
+#define TY0 16
 static void tile_rect(int i, int *x, int *y) {
     *x = TX0 + (i % 4) * (TW + TGAP);
     *y = TY0 + (i / 4) * (TH + TGAP);
@@ -648,7 +648,8 @@ static void draw_tile(int i, int selected) {
         char lines[4][64];
         const char *label = ui_prompts[i][0] ? ui_prompts[i] : "RANDOM // BREACH";
         int n = wrap(&font_tile, label, TW - 16, lines, 4);
-        int lh = 15, top = y + 22 + (TH - 26 - n * lh) / 2 + 12;
+        int lh = n >= 3 ? 12 : 14;
+        int top = n >= 3 ? y + 29 : y + 21 + (TH - 25 - n * lh) / 2 + 11;
         for (int k = 0; k < n; k++)
             text_glow(&font_tile, x + (TW - text_w(&font_tile, lines[k])) / 2, top + k * lh,
                       selected ? CP_YELLOW : CP_FG, acc, lines[k]);
@@ -656,16 +657,16 @@ static void draw_tile(int i, int selected) {
     } else if (i == TILE_CONT && g_chat_mode && g_has_chat) {
         rrect(x, y, TW, TH, 6, selected ? 0x0B2418 : 0x06160E, 0x030B06, 255, 255);
         fill_rect(x + 2, y + 2, TW - 4, 4, MX_BRIGHT);
-        float bx = x + TW * 0.5f - 28, by = y + 14;
-        rrect(bx, by, 34, 19, 3, 0x041709, 0x020A04, 255, 255);
-        rrect_stroke(bx, by, 34, 19, 3, 1.2f, MX_MID, 255);
-        rrect(bx + 22, by + 12, 34, 19, 3, MX_BRIGHT, MX_MID, 255, 255);
-        draw_text_c(&font_tile, x + TW / 2, y + TH - 12, selected ? CP_YELLOW : MX_BRIGHT, "RESUME MATRIX");
+        float bx = x + TW * 0.5f - 26, by = y + 8;
+        rrect(bx, by, 30, 15, 3, 0x041709, 0x020A04, 255, 255);
+        rrect_stroke(bx, by, 30, 15, 3, 1.2f, MX_MID, 255);
+        rrect(bx + 20, by + 9, 30, 15, 3, MX_BRIGHT, MX_MID, 255, 255);
+        draw_text_c(&font_tile, x + TW / 2, y + TH - 10, selected ? CP_YELLOW : MX_BRIGHT, "RESUME MATRIX");
         rrect_stroke(x, y, TW, TH, 6, selected ? 2.6f : 1.4f, selected ? CP_YELLOW : MX_BRIGHT, 255);
     } else if (i == TILE_TYPE) {
         rrect(x, y, TW, TH, 6, selected ? 0x18213D : 0x0F1529, 0x080B16, 255, 255);
         fill_rect(x + 2, y + 2, TW - 4, 4, CP_YELLOW);
-        float kx = x + TW * 0.5f - 34, ky = y + 14;
+        float kx = x + TW * 0.5f - 34, ky = y + 10;
         rrect(kx, ky, 68, 30, 4, 0x070912, 0x0C1020, 255, 255);
         rrect_stroke(kx, ky, 68, 30, 4, 1.2f, CP_CYAN, 255);
         for (int r = 0; r < 3; r++)
@@ -680,28 +681,38 @@ static void draw_tile(int i, int selected) {
         uint32_t c = i == TILE_TOOLS ? CP_AMBER : CP_VIOLET;
         rrect(x, y, TW, TH, 6, selected ? 0x18213D : 0x0F1529, 0x080B16, 255, 255);
         fill_rect(x + 2, y + 2, TW - 4, 4, c);
-        int ix = x + TW / 2 - 34, iy = y + 14;
+        int ix = x + TW / 2 - 34, iy = y + 10;
         if (i == TILE_TOOLS) {  // six small cards
             for (int k = 0; k < 6; k++) {
-                float bx = (float)(ix + (k % 3) * 24), by = (float)(iy + (k / 3) * 17);
-                rrect(bx, by, 20, 13, 2, k == 0 ? c : 0x070912, k == 0 ? c : 0x0C1020, 255, 255);
-                rrect_stroke(bx, by, 20, 13, 2, 1.2f, c, 255);
+                float bx = (float)(ix + (k % 3) * 24), by = (float)(iy + (k / 3) * 14);
+                rrect(bx, by, 20, 11, 2, k == 0 ? c : 0x070912, k == 0 ? c : 0x0C1020, 255, 255);
+                rrect_stroke(bx, by, 20, 11, 2, 1.2f, c, 255);
             }
         } else {  // a drawing on a framed canvas
-            rrect((float)ix, (float)iy, 68, 30, 3, 0x020904, 0x020904, 255, 255);
-            rrect_stroke((float)ix, (float)iy, 68, 30, 3, 1.2f, c, 255);
+            rrect((float)ix, (float)iy, 68, 26, 3, 0x020904, 0x020904, 255, 255);
+            rrect_stroke((float)ix, (float)iy, 68, 26, 3, 1.2f, c, 255);
             for (int k = 0; k < 50; k++)
-                fill_rect(ix + 8 + k, iy + 14 - (int)(8.0f * sinf(k * 0.21f)), 2, 2, CP_GREEN);
-            circle((float)(ix + 58), (float)(iy + 20), 3.5f, CP_YELLOW, CP_YELLOW, 255);
+                fill_rect(ix + 8 + k, iy + 12 - (int)(7.0f * sinf(k * 0.21f)), 2, 2, CP_GREEN);
+            circle((float)(ix + 58), (float)(iy + 18), 3.5f, CP_YELLOW, CP_YELLOW, 255);
         }
         draw_text_c(&font_tile, x + TW / 2, y + TH - 12, selected ? CP_YELLOW : c, i == TILE_TOOLS ? "TOOLS" : "SKETCH");
+        rrect_stroke(x, y, TW, TH, 6, selected ? 2.6f : 1.5f, selected ? CP_YELLOW : c, 255);
+    } else if (i == TILE_NAND) {
+        uint32_t c = CP_COBALT;
+        rrect(x, y, TW, TH, 6, selected ? 0x18213D : 0x0F1529, 0x080B16, 255, 255);
+        fill_rect(x + 2, y + 2, TW - 4, 4, c);
+        rrect_stroke((float)(x + TW / 2 - 28), (float)(y + 10), 22, 16, 2, 1.4f, c, 255);
+        rrect_stroke((float)(x + TW / 2 + 6), (float)(y + 10), 22, 16, 2, 1.4f, c, 255);
+        fill_rect(x + TW / 2 - 22, y + 16, 10, 2, c);
+        fill_rect(x + TW / 2 + 12, y + 16, 10, 2, c);
+        draw_text_c(&font_tile, x + TW / 2, y + TH - 12, selected ? CP_YELLOW : c, "NAND VAULT");
         rrect_stroke(x, y, TW, TH, 6, selected ? 2.6f : 1.5f, selected ? CP_YELLOW : c, 255);
     } else {
         // Offline telemetry grille slot (no chat to resume)
         rrect(x, y, TW, TH, 6, 0x080B14, 0x05070D, 255, 255);
         rrect_stroke(x, y, TW, TH, 6, 1.0f, 0x151B2E, 255);
-        for (int k = 0; k < 4; k++) fill_rect(x + 12, y + 18 + k * 15, TW - 24, 1, 0x13192B);
-        fill_rect(x + 12, y + 18, 22, 2, CP_RED);
+        for (int k = 0; k < 4; k++) fill_rect(x + 12, y + 12 + k * 10, TW - 24, 1, 0x13192B);
+        fill_rect(x + 12, y + 12, 22, 2, CP_RED);
         draw_text_c(&font_small, x + TW / 2, y + TH - 10, 0x2A3552, "ICE // STANDBY");
     }
     if (selected) corner_ticks(x - 3, y - 3, TW + 6, TH + 6, 10, CP_CYAN);
@@ -826,7 +837,7 @@ int ui_home_next(const UI *u, int sel, int dx, int dy) {
         else do sel = (sel + (dx > 0 ? 1 : NTILES - 1)) % NTILES; while (sel == TILE_CONT && !cont);
     }
     if (dy) {
-        if (sel == H_TEMP) sel = dy < 0 ? TILE_TYPE : 0;
+        if (sel == H_TEMP) sel = dy < 0 ? TILE_NAND : 0;
         else if (sel == H_MODEL) sel = dy < 0 ? TILE_SKETCH : 3;
         else {
             int bubble = sel % 4 < 2 ? H_TEMP : H_MODEL;
@@ -1719,15 +1730,15 @@ static void card_fill(int x, int y, int w, int h) {
 }
 
 // ------------------------------------------------------------------ tools (Cyberdeck cards, Matrix result panel)
-#define NTOOLS 6
+#define NTOOLS 7
 #define TC_W 188
-#define TC_H 44
+#define TC_H 36
 #define TS_Y 72
 #define TR_X 30
-#define TR_Y 201
+#define TR_Y 236
 #define TR_W 580
-#define TR_H 192
-#define TR_ROWS 10
+#define TR_H 158
+#define TR_ROWS 7
 static int tl_sel, tl_hover = H_NONE;
 static char tl_sub[NTOOLS][32], tl_nic[24];
 static int tl_rtt = -1, tl_online, tl_needle;
@@ -1736,7 +1747,7 @@ static char tl_title[64], tl_source[16];
 
 static void tool_rect(int i, int *x, int *y) {
     *x = 30 + (i % 3) * (TC_W + 8);
-    *y = 98 + (i / 3) * (TC_H + 8);
+    *y = 96 + (i / 3) * (TC_H + 8);
 }
 
 static void tool_icon(int i, int x, int y, uint32_t c) {  // 24 x 24
@@ -1758,19 +1769,24 @@ static void tool_icon(int i, int x, int y, uint32_t c) {  // 24 x 24
     } else if (i == 4) {
         rrect_stroke(fx, fy + 4, 24, 16, 8, 1.8f, c, 255);
         circle(fx + 12, fy + 12, 4, c, c, 255);
-    } else {
+    } else if (i == 5) {
         rrect(fx + 8, fy + 1, 8, 13, 4, c, c, 255, 255);
         fill_rect(x + 4, y + 10, 2, 6, c);
         fill_rect(x + 18, y + 10, 2, 6, c);
         fill_rect(x + 4, y + 16, 16, 2, c);
         fill_rect(x + 11, y + 18, 2, 4, c);
         fill_rect(x + 7, y + 22, 10, 2, c);
+    } else {
+        rrect_stroke(fx + 3, fy + 4, 18, 16, 2, 1.6f, c, 255);
+        fill_rect(x + 7, y + 8, 10, 2, c);
+        fill_rect(x + 7, y + 12, 10, 2, c);
+        fill_rect(x + 7, y + 16, 6, 2, c);
     }
 }
 
 static void draw_tool(int i, int hover) {
-    static const char *const name[NTOOLS] = {"System status", "Notes", "Calculator", "Timer", "Vision", "Voice"};
-    static const uint32_t acc[NTOOLS] = {CP_CYAN, CP_YELLOW, CP_GREEN, CP_AMBER, CP_VIOLET, CP_CORAL};
+    static const char *const name[NTOOLS] = {"System status", "Notes", "Calculator", "Timer", "Vision", "Voice", "NAND vault"};
+    static const uint32_t acc[NTOOLS] = {CP_CYAN, CP_YELLOW, CP_GREEN, CP_AMBER, CP_VIOLET, CP_CORAL, CP_COBALT};
     int x, y, sel = i == tl_sel, hot = hover == H_TOOL0 + i;
     tool_rect(i, &x, &y);
     card_fill(x - 4, y - 4, TC_W + 8, TC_H + 8);
@@ -1778,10 +1794,10 @@ static void draw_tool(int i, int hover) {
     rrect_stroke((float)x, (float)y, TC_W, TC_H, 5, sel ? 2.4f : 1.4f, sel ? CP_YELLOW : hot ? CP_CYAN : mix(CP_BORDER, acc[i], 130), 255);
     fill_rect(x + 3, y + 6, 3, TC_H - 12, acc[i]);
     tool_icon(i, x + 13, y + 10, acc[i]);
-    draw_text(&font_btn, x + 46, y + 19, sel ? CP_YELLOW : CP_FG, 255, name[i]);
+    draw_text(&font_btn, x + 46, y + 16, sel ? CP_YELLOW : CP_FG, 255, name[i]);
     char t[32];
     fit_text(&font_small, tl_sub[i], TC_W - 52, t, sizeof t);
-    draw_text(&font_small, x + 46, y + 36, CP_SILVER, 255, t);
+    draw_text(&font_small, x + 46, y + 31, CP_SILVER, 255, t);
     if (sel) corner_ticks(x - 3, y - 3, TC_W + 6, TC_H + 6, 8, CP_CYAN);
 }
 
@@ -1839,7 +1855,7 @@ static void tools_button(const UI *u, int right) {
 }
 
 void ui_tools_status(const DeckHud *h) {
-    char sub[NTOOLS][32] = {"", "SD:/wai/notes", "Exact arithmetic", "Countdown", "Read or describe", ""};
+    char sub[NTOOLS][32] = {"", "SD:/wai/notes", "Exact arithmetic", "Countdown", "Read or describe", "", "SD, USB, or both"};
     char a[12], b[12], t[80], nic[24];
     fmt_mem(h->mem1_free, a, sizeof a);
     fmt_mem(h->mem2_free, b, sizeof b);
@@ -1901,10 +1917,21 @@ void ui_tools_set(UI *u, int sel, int hover) {
 
 int ui_tools_next(int sel, int dx, int dy) {
     if (sel < 0 || sel >= NTOOLS) return 0;
-    int c = sel % 3, r = sel / 3;
-    if (dx) c = (c + (dx > 0 ? 1 : 2)) % 3;
-    if (dy) r = !r;
-    return r * 3 + c;
+    int row = sel / 3, col = sel % 3;
+    if (dx) {
+        int start = row * 3;
+        int count = NTOOLS - start;
+        if (count > 3) count = 3;
+        col = (col + (dx > 0 ? 1 : count - 1)) % count;
+        return start + col;
+    }
+    if (dy) {
+        row = (row + (dy > 0 ? 1 : 2)) % 3;
+        int next = row * 3 + col;
+        if (next >= NTOOLS) next = NTOOLS - 1;
+        return next;
+    }
+    return sel;
 }
 
 void ui_tools_result(const char *title, const char *source, const char *text) {
@@ -1918,6 +1945,95 @@ int ui_tools_scroll(int lines) {
     if (!pane_scroll(&tl_pane, TR_ROWS, lines)) return 0;
     if (scr == SCR_TOOLS) draw_result();
     return 1;
+}
+
+static int nand_dest, nand_sel, nand_hover = H_NONE;
+static char nand_status[320];
+
+static void nand_card(int usb, int dest, int sel, int hover) {
+    int x = usb ? 330 : 40;
+    int on = (dest & (usb ? 2 : 1)) != 0;
+    int foc = sel == (usb ? 1 : 0);
+    int hot = hover == (usb ? H_NAND_USB : H_NAND_SD);
+    card_fill(x - 4, 114, 278, 88);
+    rrect((float)x, 118, 270, 80, 6, on || hot || foc ? 0x1A2444 : 0x10162B, 0x080B16, 255, 255);
+    rrect_stroke((float)x, 118, 270, 80, 6, hot || foc ? 2.4f : on ? 2.0f : 1.4f,
+                 hot ? CP_CYAN : foc ? CP_YELLOW : on ? CP_GREEN : CP_BORDER, 255);
+    fill_rect(x + 14, 136, 18, 18, on ? CP_GREEN : CP_MUTED);
+    draw_text(&font_btn, x + 44, 150, on ? CP_YELLOW : CP_FG, 255, usb ? "USB backup" : "SD backup");
+    draw_text(&font_small, x + 44, 174, CP_SILVER, 255, usb ? "USB:/wai/nand-archive/" : "SD:/wai/nand-archive/");
+    draw_text(&font_small, x + 14, 190, on ? CP_GREEN : CP_CORAL, 255, on ? "SELECTED" : "OFF");
+    if (foc) corner_ticks(x - 3, 115, 276, 86, 8, CP_CYAN);
+}
+
+static void nand_draw_status(void) {
+    card_fill(38, 218, 564, 176);
+    rrect(40, 220, 560, 172, 4, MX_HEADER, MX_PANEL, 255, 255);
+    fill_rect(42, 243, 556, 1, MX_MID);
+    rrect_stroke(40, 220, 560, 172, 4, 1.4f, MX_BRIGHT, 255);
+    draw_text(&font_btn, 50, 237, MX_HEAD, 255, "ARCHIVE STATUS");
+    draw_text(&font_small, 50, 262, CP_SILVER, 255, "Copies BootMii nand.bin and keys.bin. Console NAND is not written.");
+    int len = (int)strlen(nand_status), pos = 0, n;
+    for (int row = 0; pos >= 0 && row < 6; row++) {
+        int st = pos;
+        pos = wrap_next(&font_small, nand_status, len, pos, 540, &n);
+        draw_textn(&font_small, 50, 284 + row * 17, MX_HEAD, 255, nand_status + st, n);
+    }
+}
+
+static void nand_button(const UI *u, int right, int sel) {
+    paint_bg(right ? 430 : 28, 422, right ? 612 : 210, 472);
+    if (right) {
+        pill(436, 428, 170, 38, "A", "Archive", 1, u->hover == H_ACTION);
+        if (sel == 2) corner_ticks(433, 425, 176, 44, 8, CP_CYAN);
+    } else {
+        pill(34, 428, 170, 38, "B", "Back", 0, u->hover == H_BACK);
+    }
+}
+
+void ui_nand_begin(UI *u, int dest, int sel, const char *status) {
+    if (sel < 0 || sel > 2) sel = 2;
+    scr = SCR_NAND;
+    nand_dest = dest;
+    nand_sel = sel;
+    nand_hover = u->hover = H_NONE;
+    snprintf(nand_status, sizeof nand_status, "%s", status ? status : "");
+    cyber_card("NAND VAULT // TWO BACKUPS", "Pick SD, USB, or both");
+    nand_card(0, dest, sel, H_NONE);
+    nand_card(1, dest, sel, H_NONE);
+    nand_draw_status();
+    nand_button(u, 0, sel);
+    nand_button(u, 1, sel);
+}
+
+void ui_nand_set(UI *u, int dest, int sel, int hover, const char *status) {
+    if (sel < 0 || sel > 2) sel = nand_sel;
+    int old_dest = nand_dest, old_sel = nand_sel, old_hov = nand_hover;
+    nand_dest = dest;
+    nand_sel = sel;
+    nand_hover = hover;
+    u->hover = hover;
+    if (status && strcmp(status, nand_status)) {
+        snprintf(nand_status, sizeof nand_status, "%s", status);
+        if (scr == SCR_NAND) nand_draw_status();
+    }
+    if (scr != SCR_NAND) return;
+    if (dest != old_dest || sel != old_sel || hover != old_hov) {
+        if (dest != old_dest || sel == 0 || old_sel == 0 || hover == H_NAND_SD || old_hov == H_NAND_SD)
+            nand_card(0, dest, sel, hover);
+        if (dest != old_dest || sel == 1 || old_sel == 1 || hover == H_NAND_USB || old_hov == H_NAND_USB)
+            nand_card(1, dest, sel, hover);
+        if ((old_hov == H_BACK) != (hover == H_BACK)) nand_button(u, 0, sel);
+        if ((old_hov == H_ACTION) != (hover == H_ACTION) || (old_sel == 2) != (sel == 2))
+            nand_button(u, 1, sel);
+    }
+}
+
+int ui_nand_next(int sel, int dx, int dy) {
+    if (sel < 0 || sel > 2) sel = 0;
+    if (dx) return (sel + (dx > 0 ? 1 : 2)) % 3;
+    if (dy) return sel < 2 ? 2 : 0;
+    return sel;
 }
 
 // ------------------------------------------------------------------ sketch (Matrix whiteboard)
@@ -2237,13 +2353,17 @@ int ui_hit(int x, int y) {
             int i = vis_top + (y - VL_Y - 3) / VL_RH;
             if (i < vis_n) return H_FILE0 + i;
         }
-    } else if (scr == SCR_STORY || scr == SCR_INPUT || scr == SCR_CHAT || scr == SCR_TOOLS) {
+    } else if (scr == SCR_STORY || scr == SCR_INPUT || scr == SCR_CHAT || scr == SCR_TOOLS || scr == SCR_NAND) {
         if (scr == SCR_TOOLS)
             for (int i = 0; i < NTOOLS; i++) {
                 int bx, by;
                 tool_rect(i, &bx, &by);
                 if (x >= bx && x < bx + TC_W && y >= by && y < by + TC_H) return H_TOOL0 + i;
             }
+        if (scr == SCR_NAND) {
+            if (x >= 40 && x < 310 && y >= 118 && y < 198) return H_NAND_SD;
+            if (x >= 330 && x < 600 && y >= 118 && y < 198) return H_NAND_USB;
+        }
         if (y >= 428 && y < 468) {
             if (x >= 34 && x < 204) return H_BACK;
             if (x >= 436 && x < 606) return H_ACTION;

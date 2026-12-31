@@ -9,11 +9,11 @@ tags: [runbook, wii, devkitpro, powerpc, llm, benchmarking, ufw, security]
 status: published
 draft: false
 created: "2026-12-24"
-updated: "2026-12-24"
+updated: "2026-12-31"
 version: "v0.1.0"
 maturity: budding
 epistemic_status: established
-relatedNotes: ["svc-022-wii-llm-benchmark-harness", "adr-018-wii-native-llm-runtime-and-transfer", "les-006-wiillama-embedded-tokenizer-and-mem2", "er-040-wii-cactus-needle-2bit-port"]
+relatedNotes: ["svc-022-wii-llm-benchmark-harness", "adr-018-wii-native-llm-runtime-and-transfer", "les-006-wiillama-embedded-tokenizer-and-mem2", "er-040-wii-cactus-needle-2bit-port", "er-041-sd-nand-archive-vault"]
 ---
 
 # RB-002 - Provision and Benchmark a Nintendo Wii Native Small-LLM Target
@@ -23,6 +23,7 @@ This runbook configures an isolated Ubuntu 24.04 LTS VirtualBox guest to compile
 ## Objective and Prerequisites
 
 - **Console baseline:** Retail Nintendo Wii (`RVL-001` or `RVL-101`) with Homebrew Channel (`1.1.2+`) and BootMii NAND backup stored offline outside the VM. Assign a router DHCP reservation to the console MAC (`00:1b:ea:xx:xx:xx`) at `<WII_LAN_IP>`.
+- **SD and USB NAND archive (`ER-041`):** BackupMii writes `nand.bin` and `keys.bin` to the SD root and replaces those two files on a later dump. Before a new BackupMii dump, archive the current pair from NC-Deck home screen `NAND VAULT` (or `Tools -> NAND vault`, choosing SD, USB, or both) or on the host with `python3 benchmarks/nand_archive.py archive --sd <SD_MOUNT> [--usb <USB_MOUNT> --to both] --label 4.3U`. The first archive on each selected volume lands in `wai/nand-archive/golden/`. Later archives use dated folders. Keep one copy offline. WAI copies those FAT files only and does not write console NAND.
 - **Host and VM isolation:** Disconnect corporate VPNs on the host so VirtualBox NAT routes RFC1918 LAN traffic cleanly. Configure the Ubuntu 24.04 VM with a single NAT interface (`10.0.2.15/24`) and disable shared folders, clipboard sharing, USB passthrough, and inbound port forwarding.
 - **Storage:** FAT32-formatted front SD card (`<= 32 GB` SDHC recommended) inserted in the Wii.
 

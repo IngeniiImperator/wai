@@ -45,6 +45,7 @@ void deck_flush_card(void);         // draws a card queued by the sketch or visi
 
 // ---- screens. A non-NULL result is text to send to the chat model or to use as a story prompt.
 void deck_tools_screen(void);
+void deck_nand_screen(void);
 const char *deck_sketch_screen(void);
 const char *deck_vision_screen(int mode);  // mode 0, or WMSH_VLM_OCR / WMSH_VLM_SCENE when asked for by a message
 

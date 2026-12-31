@@ -1,58 +1,77 @@
 # WAI Session Continuation Prompt (`NC-Deck v2.5`: Ethernet, MEM2, and Remaining Hardware Gates)
+# WAI Session Continuation Prompt (`NC-Deck v2.5`: Live Review Follow-up)
 
-**Project:** `IngeniiImperator/wai` (`<REPO_ROOT>`)
+**Project:** `IngeniiImperator/wai` (`<REPO_ROOT>` = `/home/syntaxis/Tools/Wai/wai`)
 **Author:** `Syntaxis`
-**Active Branch:** `feat/wii-eth-wifi-baseline` (based on `origin/main` @ `28354f1`; open PR `#5`)
-**Target:** Finish the remaining live Wii `4.3U` gates after the Wi-Fi before-picture: MEM2 high-window walk, wired Ethernet bench, UAC1, cactus-bridge on a LAN host, board photos, boot1 inspect, and `CS1#`.
+**Active Branch:** `feat/wii-cyberdeck-v2.5` (tracks `fork/feat/wii-cyberdeck-v2.5`, HEAD `8f07c5a`, based on `origin/main` @ `dc85991`)
+**Target:** Resume after the live Homebrew Channel review of `NC-Deck v2.5` on retail Nintendo Wii (`4.3U`). Capture operator findings, keep catalog UI and storage policy as design work until Syntaxis asks to implement, and do not invent new hardware results.
 
 ---
 
 ## Copy-Paste Continuation Prompt
 
 ```text
-Continue work on IngeniiImperator/wai on branch feat/wii-eth-wifi-baseline as Author Syntaxis.
+Continue work on IngeniiImperator/wai on branch feat/wii-cyberdeck-v2.5 as Author Syntaxis.
 Read benchmarks/AGENTS.md, benchmarks/PROVENANCE.md, benchmarks/scratchpad.md, benchmarks/CONTINUATION_PROMPT.md, and benchmarks/content/notes/site-version-control/svc-024-wii-cyberdeck-v2-5-cactus-trio-and-dory-bridge.md first.
 
 ### 1. Identity, Governance & Strict House Rules
 - Project & Author: IngeniiImperator/wai, Author = Syntaxis (git config user.useConfigOnly = true, user.name = Syntaxis).
-- Scope Boundary: k3s-orchestrator/ and mani-mal/routeForge are intentionally in .gitignore and excluded pending review by Syntaxis. Bud-Decision-Studio (license: null) is NEVER vendored (optional localhost HTTP sidecar only). Keep external reference repositories untouched. Work stays in /home/syntaxis/Tools/Wai.
+- Repo layout: the working git repo is /home/syntaxis/Tools/Wai/wai. The outer /home/syntaxis/Tools/Wai checkout currently has no commits on main and only untracked trees; do not treat it as the project history. Keep work inside the standalone wai monorepo (wiillama/, iiama2/, ftpii-sd/, cactus/, wii-eth/, wii-mesh-worker/, benchmarks/).
+- Scope Boundary: k3s-orchestrator/ and mani-mal/routeForge are intentionally in .gitignore and excluded pending review by Syntaxis. Bud-Decision-Studio (license: null) is NEVER vendored (optional localhost HTTP sidecar only). Keep external reference repositories untouched. Nothing from this project goes into Verbos (norma-agent stays untouched). Norma foundation notes may be read for UX laws.
 - RULE 9 (Zero Dashes): NEVER emit Unicode em dashes (\u2014) or en dashes (\u2013) anywhere in code, comments, plans, docs, or chat responses. Use ASCII hyphens (-), colons, or parentheses.
-- RULE 7 (Redaction & Attribution): Always redact the Wii LAN IP as <WII_LAN_IP>, MAC as 00:1b:ea:xx:xx:xx, and local username as <BUILD_USER> in all committed files, logs, and responses. ZERO legacy author-alias references anywhere. Author = Syntaxis explicitly.
+- RULE 7 (Redaction & Attribution): Always redact the Wii LAN IP as <WII_LAN_IP>, MAC as 00:1b:ea:xx:xx:xx, and local username as <BUILD_USER> in all committed files, logs, and responses. Author = Syntaxis explicitly. HBC coder is Syntaxis. Upstream WiiLlama credit for ved1j stays in benchmarks/PROVENANCE.md and wiillama/LICENSE.
 - Safety & Permissions: Explain every command in visible prose before running it, and wait for explicit Syntaxis confirmation before running any sudo command. On Linux 7.0.0-56-generic, pass required_permissions: ["all"] on Shell calls and use /usr/bin/git for HTTPS remote operations. Always wrap ftpii-sd FTP sessions in try ... finally: client.site_exit() so HBC reopens 4299/tcp cleanly.
-- Do not empty-probe HBC 4299/tcp. wiiload only after Syntaxis confirms Homebrew Channel is on screen. Do not invent MB/s, MEM2 verdicts, or SD hashes. Do not commit unless asked.
+- Do not commit unless Syntaxis asks. Do not deploy, wiiload, or FTP-push unless Syntaxis asks. Do not implement catalog UI or RAID unless Syntaxis asks.
+- Norma notes: quoted order, created, and updated strings; slug matching the filename stem; version "v0.1.0"; C2-squared echelon order (Objective -> Function -> Process -> Task -> Structure -> Physical); full-line <!-- echelon: ... --> tags on ADRs and ERs; zero em dashes or en dashes; no real emails, secrets, or unredacted personal LAN identifiers. UI work names the applicable Norma ux-* laws (UX-000 through UX-019) or says why none apply.
 
-### 2. Verified State After the 2026-12-31 Measurement Pass
-Live SD (SITE SHA256):
-- SD:/apps/wiillama/boot.dol: 2,543,296 B, sha256 e7cc39c872f1424e71380406937d68fe75a8a10185d783f5d6f42cf74ff4fe8b (v2.5)
-- SD:/apps/wiillama/meta.xml: 697 B, sha256 21b7f7f1faf391dfcc305ccdf98d2c6ab22bec38192835f1c65056e20570b115 (version 2.5, coder still dual credit)
-- SD:/apps/wiillama/icon.png: 4,120 B, sha256 9ec8bbd1b1cc102cd29e8df2ef0702a3912fea78dffb2315951aa5e8448630b5
-- SD:/wai/config.ini: missing, so the cactus-bridge is off
-- Staged dist boot.dol remains 2,544,864 B, sha256 1dbeb417d429eeff30c5f6ff45d425a4f7e57587168edaf6c443845c87d88bf4 and was not written to SD
+### 2. Working Tree & Dist Metadata (verified 2026-12-31)
+- Branch feat/wii-cyberdeck-v2.5, HEAD 8f07c5a1717885bdd30c64b5d9e35d57a3ddbc9d ("docs(changelog): record PR #2 in NC-Deck v2.5 entry").
+- Dirty files only: benchmarks/PROVENANCE.md and wiillama/dist/sd/apps/wiillama/meta.xml. Leave them uncommitted unless asked.
+- wiillama/dist/sd/apps/wiillama/meta.xml currently has <coder>Syntaxis</coder>, <version>2.5</version>, size 744 B, SHA-256 d21b4f734b592ed5c24bc7832acc8dde388fd57bcc2de6fd07c7a6049842c076. Description was refreshed for NC-Deck v2.5. Dist boot.dol remains 2,544,864 B, SHA-256 1dbeb417d429eeff30c5f6ff45d425a4f7e57587168edaf6c443845c87d88bf4.
+- This continuation-prompt pass did not contact the console. SD sync of the Syntaxis coder meta.xml is still pending unless a later session verifies SD:/apps/wiillama/meta.xml by SITE SHA256. HBC reads SD:/apps/wiillama/meta.xml, so the live channel will keep the previous coder string until that file is copied.
+- scratchpad.md and PROVENANCE.md Section 4 "Last Verified Live SD Card State" still list the last SITE SHA256 table as v2.4 (boot.dol 8959bbfe..., meta.xml 121a9a15...). The live HBC review already showed version 2.5. Do not rewrite that SITE SHA256 table until a real SD readback is done. Do not invent v2.5 SD hashes.
 
-Hardware now on hand:
-- 4 Apple USB Ethernet adapters (intended A1277 / 05ac:1402; VID:PID still unconfirmed on a USB host)
-- 4 Wii consoles
-- 1 Sabrent HB-UMP3 for mic and keyboard testing
-- Topology: Ethernet on Wii USB port 0, powered hub on port 1
+### 3. Live Homebrew Channel Review of NC-Deck v2.5 (operator observations only)
+These are console observations from Syntaxis. They are not new bench numbers.
+- HBC showed version 2.5. At review time the coder string was still the previous dual credit. Dist meta.xml was later set to Syntaxis only.
+- Load felt fast. Needle loaded. model.bin loaded.
+- Sketch was not tested (no ready test path in that session).
+- Calculator works. It is hard to use without a keyboard.
+- Notes save. Syntaxis did not know how to open them again. Access today is SD:/wai/notes (files like note-1.md). On console: Tools > Notes > list, then read NAME. Chat also accepts "show my notes" or "read note-1". There is no note-browse screen yet.
+- Countdown timer is a local Cyberdeck tool (timer_alarm), same family as notes and math. It is not Cactus model setup. Start it from Tools > Timer. Needle may call it.
+- Status exists. Syntaxis asked for more insight (SD layout, notes, mic, config path, bridge IP). Current status reports MEM1/MEM2 free, FPS, network, bridge RTT, Needle ready. CPU temp stays n/a.
+- Vision was empty: no images in SD:/wai/images. Decoder accepts PNG and BMP only. JPEG is wanted. Need a way to get files onto the console besides pulling the SD card. ftpii-sd already exists. A tiny Wii web upload page was discussed and was not built.
+- Voice said the bridge is off. Bridge stays off until SD:/wai/config.ini has [bridge] ip (port default 4310). Voice needs a LAN cactus-bridge. Capture path: USB UAC1 microphone, or a WAV in SD:/wai/audio. Whistle runs on the LAN bridge, not on the Wii. USB UAC1 on real hardware is still untested.
 
-Wi-Fi before-picture on DOL ef7cc41a03582833cf6ff8a35a39e14ddf7c0beb75691a94f1411a8a02333098 (472,352 B):
-- IOS Wi-Fi sockets desync when a WMSH frame exceeds 4096 B, so the live suite used TCP payloads 512/1024/2048/3072/4076 and UDP payloads 512/1024/1400
-- HELLO nic_name=wifi, mem2_free=56209056
-- Best TCP 0.0296 MB/s at payload 4076
-- Best UDP 0.0525 MB/s at payload 1024, 16/16 echoes
-- Host client: benchmarks/wii_eth_bench_host.py (TCP 4311, UDP 4312). Outbound UFW 4311/tcp and 4312/udp to <WII_LAN_IP> are required. Inbound-only 4312/udp does not open the host client path.
+### 4. Model Residency, RAM, and Storage Policy
+- At boot, one LLM is resident in MEM2 (normally model.bin / Minueza-32M-Chat when present). Needle v1 is resident in MEM1 by default. Generation waits for a prompt, except chat warm-up or WKV1 KV restore after a chat model loads. Other discovered .bin files stay on SD until swapped. Whistle, Mirage, and Needle 3 never load on the Wii.
+- Catalog on SD (USB fallback root when SD is missing). RAM holds the open item only: one note, one preview, one WAV header. Do not build a RAM library.
+- Telegram TinyASR does not fit Wii RAM. Runtime working set is on the order of 100-170 MiB. A retail Wii has about 75 MiB usable RAM. Keep ASR on the LAN bridge.
+- Extra SD offload does not create the 402 KiB MEM2 spare while Minueza-32M and Needle stay co-resident. If more MEM2 is required later, the backdrop cache (1,228,800 B) is the first MEM2 lever. That is a buffer-policy change, not a catalog move.
+- RAID: do not RAID 0 or RAID 1 across SD+USB. Keep the live catalog on SD, put overflow and extra .bin files on USB, and if mirroring is ever added, mirror notes plus config.ini only. GameCube memory cards are not a catalog disk (tiny, not FAT, no CARD API in wiillama). Do not implement RAID unless asked.
+- SD and USB NAND archive (`ER-041`, accepted): BackupMii writes SD-root nand.bin and keys.bin and replaces those two files on a later dump. NC-Deck home screen NAND VAULT (and Tools -> NAND vault), host helper benchmarks/nand_archive.py, and fallback nand-archive.dol copy the current pair into SD:/wai/nand-archive/ and/or USB:/wai/nand-archive/ (golden/ on the first archive, dated folders after that) without rewriting BootMii firmware or console NAND. Physical FAT32 SD/USB readback is still pending. Do not deploy unless asked.
 
-Host helpers ready:
-- benchmarks/mem2_walk/mem2-walk.dol: 443,392 B, sha256 a5ed59ff8d79b69badf087fde1f66d65eef40b9007de43b93f490fb7525b031c (host selftest PASS; live stock walk not yet run)
-- benchmarks/boot1_inspect.py --selftest PASS; no offline boot1 dump is in the workspace yet
-- Guest remains VirtualBox NAT 10.0.2.15 with no USB passthrough. This guest cannot accept a Wii-dialed inbound 4310/tcp connection. Prefer cactus-bridge on the physical i7-12650H LAN host.
+### 5. Catalog UI (mockups only; no Wii C catalog UI in tree)
+No Wii C catalog screen exists yet (ui.c screens are SCR_LOADING, SCR_HOME, SCR_STORY, SCR_INPUT, SCR_CHAT, SCR_TOOLS, SCR_SKETCH, SCR_VISION, and SCR_NAND).
+Operator taste from the review:
+- Liked Ops Console V2 (SD tree + open record + telemetry).
+- Disliked Archive cabinet and Channel atlas.
+- Wanted a 90s boxy NeXT look, more ways to interact, and Browse vs Inspect tempos.
+- Later asked for 2 more GUIs under Norma UX laws: Answer Desk and Card Plan.
+Illustrative mockups (not on-console UI), under /home/syntaxis/.local/state/cursor/agent-stores/cursor_agent_stores/e5341005-5be0-4e3e-811f-52226240a689/files/:
+- visualizations/catalog-ui-options.html (Archive cabinet, Channel atlas, first Ops Console)
+- visualizations/ops-console-v2.html (Ops Console V2 plus Ledger strip and Record dock)
+- visualizations/ops-console-v2-next.html (NeXT skin of Ops Console V2, File Viewer, Shelf Reader, Browse vs Inspect)
+- visualizations/norma-catalog-guis.html (Answer Desk and Card Plan)
+Sample catalog entries in those pages are illustrative. Do not treat them as SD contents.
 
-### 3. Next Hardware Validation Steps
-1. After HOME and HBC confirm, wiiload benchmarks/mem2_walk/mem2-walk.dol and log the expected stock fail for 0x94000000-0x97FFFFFF.
-2. Start cactus/bridge/cactus_bridge.py on a LAN-reachable host the Wii can dial, then write SD:/wai/config.ini [bridge] ip. Do not point the Wii at this NAT guest.
-3. Plug one Apple adapter into Wii USB port 0, confirm 05ac:1402 when a USB host can see it, wiiload wii-eth/build/wii-eth-bench.dol, and record wired TCP/UDP MB/s.
-4. If the HB-UMP3 or a USB mic is present, validate UAC1 capture. Voice stays off until [bridge] ip is set.
-5. Copy board photos and the offline BootMii boot1 dump in for inspect. Continuity-test CS1# only after that inspect. Hold RAM buys and solder until those measurements exist.
+### 6. Next Steps (ask Syntaxis before acting)
+1. Confirm whether to FTP the updated dist meta.xml to SD:/apps/wiillama/meta.xml and record SITE SHA256. Do this only if asked.
+2. If asked, walk Notes, Status, bridge setup, and Vision on the live console. Sketch and USB UAC1 remain untested on hardware.
+3. If asked to continue catalog work, start from Ops Console V2 / NeXT Browse-Inspect, or from Answer Desk / Card Plan, then implement Wii C only after a layout is chosen.
+4. JPEG decode, keyboardless calculator, note browser, richer status, and a tiny Wii upload page are live-review requests. None of those were implemented in the review session.
+5. Update scratchpad.md and the PROVENANCE SD table only after real verification. Condense the completed stage per AGENTS.md. Keep raw telemetry in gitignored .audit/.
+6. ER-041 is accepted and the helpers are in tree. Remaining work is physical FAT32 SD-card verification. Do not wiiload or FTP nand-archive.dol unless asked.
 ```
 
 ---
@@ -60,9 +79,10 @@ Host helpers ready:
 ## Quick Reference: Verified Key Paths & Endpoints
 - **Wii LAN Target:** `<WII_LAN_IP>` (`00:1b:ea:xx:xx:xx`), ports `4299/tcp` (`wiiload`), `2121/tcp` plus `21210:21229/tcp` (`ftpii-sd`), `4310/tcp` (`WMSH`), `4311/tcp` and `4312/udp` (`wii-eth-bench`)
 - **Primary Wii App (`NC-Deck v2.5`):** `wiillama/wii/source/` (`main.c`, `ui.c`, `deck_app.c`, `deck_tools.c`, `deck_media.c`, `bridge_client.c`, `needle_rt.c`, `audio_mic.c`, `llm.c`)
-- **Ethernet Bench & MEM2 Walker:** `wii-eth/bench/source/main.c`, `benchmarks/wii_eth_bench_host.py`, `benchmarks/mem2_walk/`, `benchmarks/boot1_inspect.py`
+- **HBC Dist:** `wiillama/dist/sd/apps/wiillama/{boot.dol,meta.xml,icon.png}` (`meta.xml` coder `Syntaxis`, SD sync pending)
+- **Deck Data:** `SD:/wai/notes`, `SD:/wai/images`, `SD:/wai/audio`, `SD:/wai/config.ini`, `SD:/wai/models/needle_v1_q4.wnl`
 - **Cactus Bridge & Dory:** `cactus/bridge/` (`cactus_bridge.py`, `Dockerfile.dory`, `probe_whistle_cact.py`, `README.md`)
 - **Native Wii Needle:** `cactus/wii-needle/source/` (`needle.c`, `needle.h`, `matmul_ps.S`, `export_needle_wii.py`)
 - **Mesh Protocol & Worker:** `wii-mesh-worker/include/mesh_proto.h`, `wii-mesh-worker/source/` (`mesh_worker.c`, `mesh_net.c`)
 - **Norma Architecture & Runbooks:** `benchmarks/content/notes/site-version-control/svc-024-wii-cyberdeck-v2-5-cactus-trio-and-dory-bridge.md`, `benchmarks/content/notes/operations-runbooks/rb-003-cactus-suite-and-multi-wii-mesh.md`
-- **Open PR:** `https://github.com/IngeniiImperator/wai/pull/5`
+- **Catalog Mockups:** `/home/syntaxis/.local/state/cursor/agent-stores/cursor_agent_stores/e5341005-5be0-4e3e-811f-52226240a689/files/visualizations/`

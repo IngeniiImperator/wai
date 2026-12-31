@@ -11,8 +11,10 @@
 #include <string.h>
 #include <strings.h>
 #include <sys/stat.h>
+#include <sys/statvfs.h>
 #include <unistd.h>
 #include "bridge_client.h"
+#include "nand_archive.h"
 #include "deck_app.h"
 #include "deck_hw.h"
 #include "deck_media.h"
@@ -994,6 +996,106 @@ static void tools_card(DeckTool t) {
     show_result(&c, NULL);
 }
 
+static unsigned long long volume_free_mib(const char *root) {
+    struct statvfs vfs;
+    char probe[8];
+    snprintf(probe, sizeof probe, "%s/", root);
+    if (statvfs(probe, &vfs) != 0) return 0;
+    return ((unsigned long long)vfs.f_bavail * (unsigned long long)vfs.f_frsize) / (1024ULL * 1024ULL);
+}
+
+static void nand_status_line(char *out, size_t cap, int dest) {
+    char src[8] = "";
+    int sd = na_volume_mounted("sd:");
+    int usb = na_volume_mounted("usb:");
+    if (na_find_source("sd:", "usb:", src, sizeof src) != 0) snprintf(src, sizeof src, "none");
+    snprintf(out, cap, "Source %s. SD %s (%llu MiB free, golden %s).\nUSB %s (%llu MiB free, golden %s). Saving to %s%s%s.",
+             src,
+             sd ? "ready" : "missing", volume_free_mib("sd:"), na_golden_ready("sd:") ? "yes" : "no",
+             usb ? "ready" : "missing", volume_free_mib("usb:"), na_golden_ready("usb:") ? "yes" : "no",
+             (dest & NA_DEST_SD) ? "SD" : "",
+             ((dest & NA_DEST_SD) && (dest & NA_DEST_USB)) ? " and " : "",
+             (dest & NA_DEST_USB) ? "USB" : (!(dest & NA_DEST_SD) ? "nothing" : ""));
+}
+
+void deck_nand_screen(void) {
+    int dest = 0, sel = 2, confirm = 0;
+    char status[320];
+    if (na_volume_mounted("sd:")) dest |= NA_DEST_SD;
+    if (na_volume_mounted("usb:")) dest |= NA_DEST_USB;
+    nand_status_line(status, sizeof status, dest);
+    ui_nand_begin(ui, dest, sel, status);
+    app_keys_clear();
+    for (;;) {
+        uint32_t k = pump();
+        int x, y;
+        app_cursor(&x, &y);
+        int h = ui_hit(x, y);
+        if (k & (K_LEFT | K_RIGHT | K_UP | K_DOWN)) {
+            sel = ui_nand_next(sel, k & K_RIGHT ? 1 : k & K_LEFT ? -1 : 0, k & K_DOWN ? 1 : k & K_UP ? -1 : 0);
+            if (confirm) {
+                confirm = 0;
+                nand_status_line(status, sizeof status, dest);
+            }
+        } else if (h == H_NAND_SD) sel = 0;
+        else if (h == H_NAND_USB) sel = 1;
+        else if (h == H_ACTION) sel = 2;
+        ui_nand_set(ui, dest, sel, h, status);
+        if (stop_pressed(k)) {
+            if (confirm) {
+                confirm = 0;
+                nand_status_line(status, sizeof status, dest);
+                ui_nand_set(ui, dest, sel, h, status);
+                continue;
+            }
+            return;
+        }
+        int activate = (k & K_ENTER) || ((k & K_A) && (x < 0 || h == H_NAND_SD || h == H_NAND_USB || h == H_ACTION));
+        if (activate) {
+            int target = h == H_NAND_SD ? 0 : h == H_NAND_USB ? 1 : h == H_ACTION ? 2 : sel;
+            if (target == 2) {
+                NaConfig cfg;
+                NaResult res;
+                char src[8];
+                na_config_default(&cfg);
+#ifdef DECK_HOST_TEST
+                cfg.fixture = 1;
+                cfg.min_free = 1;
+#endif
+                if (!dest) {
+                    snprintf(status, sizeof status, "Select SD, USB, or both before archiving.");
+                    confirm = 0;
+                } else if (!confirm) {
+                    snprintf(status, sizeof status, "Confirm: A copies nand.bin and keys.bin to the selected volumes. B cancels.");
+                    confirm = 1;
+                } else if (na_find_source("sd:", "usb:", src, sizeof src) != 0) {
+                    snprintf(status, sizeof status, "No nand.bin and keys.bin pair on SD or USB.");
+                    confirm = 0;
+                } else {
+                    snprintf(status, sizeof status, "Copying BootMii files. This can take several minutes.");
+                    ui_nand_set(ui, dest, sel, h, status);
+                    app_present();
+                    if (na_archive_dests(src, "sd:", "usb:", (unsigned)dest, "4.3U", &cfg, &res) == 0) {
+                        snprintf(status, sizeof status, "Archived to %.180s\nSHA-256 %.64s", res.dest, res.nand_sha256);
+                    } else {
+                        snprintf(status, sizeof status, "ERROR: %s", res.error);
+                    }
+                    confirm = 0;
+                }
+            } else if (target == 0) {
+                dest ^= NA_DEST_SD;
+                confirm = 0;
+                nand_status_line(status, sizeof status, dest);
+            } else if (target == 1) {
+                dest ^= NA_DEST_USB;
+                confirm = 0;
+                nand_status_line(status, sizeof status, dest);
+            }
+            ui_nand_set(ui, dest, sel, h, status);
+        }
+    }
+}
+
 void deck_tools_screen(void) {
     static int sel;
     static char in[161];
@@ -1007,7 +1109,7 @@ void deck_tools_screen(void) {
         ui_tools_status(&hud);
         if (k & (K_LEFT | K_RIGHT | K_UP | K_DOWN))
             sel = ui_tools_next(sel, k & K_RIGHT ? 1 : k & K_LEFT ? -1 : 0, k & K_DOWN ? 1 : k & K_UP ? -1 : 0);
-        else if (h >= H_TOOL0 && h < H_TOOL0 + 6) sel = h - H_TOOL0;
+        else if (h >= H_TOOL0 && h < H_TOOL0 + 7) sel = h - H_TOOL0;
         ui_tools_set(ui, sel, h);
         if (k & K_PLUS) ui_tools_scroll(3);
         if (k & K_MINUS) ui_tools_scroll(-3);
@@ -1020,7 +1122,10 @@ void deck_tools_screen(void) {
             tools_open();
             if (ok) tools_request(in, 0);
         } else if (k & (K_A | K_ENTER)) {
-            if (sel + 1 == DECK_VISION) {
+            if (sel == 6) {
+                deck_nand_screen();
+                tools_open();
+            } else if (sel + 1 == DECK_VISION) {
                 queued.set = 0;
                 const char *r = deck_vision_screen(0);
                 tools_open();
