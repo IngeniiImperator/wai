@@ -14,6 +14,8 @@
 #define NA_MIN_FREE_BYTES (530u * 1024u * 1024u)
 #define NA_PATH_MAX 256
 #define NA_HASH_HEX 65
+#define NA_DEST_SD 1u
+#define NA_DEST_USB 2u
 
 typedef struct {
     int fixture;
@@ -30,7 +32,13 @@ typedef struct {
 } NaResult;
 
 void na_config_default(NaConfig *cfg);
+int na_pair_present(const char *root);
+int na_volume_mounted(const char *root);
+int na_find_source(const char *sd_root, const char *usb_root, char *out, size_t cap);
 int na_archive(const char *sd_root, const char *label, const NaConfig *cfg, NaResult *out);
+int na_archive_to(const char *src_root, const char *dest_root, const char *label, const NaConfig *cfg, NaResult *out);
+int na_archive_dests(const char *src_root, const char *sd_root, const char *usb_root, unsigned dests,
+                     const char *label, const NaConfig *cfg, NaResult *out);
 int na_restore(const char *sd_root, const char *folder, const NaConfig *cfg, NaResult *out);
 int na_usb_copy(const char *sd_root, const char *usb_root, const NaConfig *cfg, NaResult *out);
 int na_golden_ready(const char *sd_root);

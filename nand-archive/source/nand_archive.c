@@ -187,16 +187,22 @@ static uint64_t free_bytes(const char *path) {
 int na_sha256_file(const char *path, char out_hex[NA_HASH_HEX]) {
     FILE *f = fopen(path, "rb");
     Sha256Ctx ctx;
-    unsigned char buf[COPY_BUF];
-    size_t n;
+    unsigned char fallback[4096];
+    unsigned char *heap = NULL, *buf = fallback;
+    size_t cap = sizeof fallback, n;
+    int err = 0;
     if (!f) return -1;
-    sha256_init(&ctx);
-    while ((n = fread(buf, 1, sizeof buf, f)) > 0) sha256_update(&ctx, buf, n);
-    if (ferror(f)) {
-        fclose(f);
-        return -1;
+    heap = (unsigned char *)malloc(COPY_BUF);
+    if (heap) {
+        buf = heap;
+        cap = COPY_BUF;
     }
+    sha256_init(&ctx);
+    while ((n = fread(buf, 1, cap, f)) > 0) sha256_update(&ctx, buf, n);
+    if (ferror(f)) err = -1;
     fclose(f);
+    free(heap);
+    if (err) return -1;
     sha256_final_hex(&ctx, out_hex);
     return 0;
 }
@@ -204,29 +210,32 @@ int na_sha256_file(const char *path, char out_hex[NA_HASH_HEX]) {
 static int copy_file(const char *src, const char *dst) {
     FILE *in = fopen(src, "rb");
     FILE *out;
-    unsigned char buf[COPY_BUF];
-    size_t n;
+    unsigned char fallback[4096];
+    unsigned char *heap = NULL, *buf = fallback;
+    size_t cap = sizeof fallback, n;
+    int err = 0;
     if (!in) return -1;
     out = fopen(dst, "wb");
     if (!out) {
         fclose(in);
         return -1;
     }
-    while ((n = fread(buf, 1, sizeof buf, in)) > 0) {
+    heap = (unsigned char *)malloc(COPY_BUF);
+    if (heap) {
+        buf = heap;
+        cap = COPY_BUF;
+    }
+    while ((n = fread(buf, 1, cap, in)) > 0) {
         if (fwrite(buf, 1, n, out) != n) {
-            fclose(in);
-            fclose(out);
-            return -1;
+            err = -1;
+            break;
         }
     }
-    if (ferror(in) || fflush(out) != 0) {
-        fclose(in);
-        fclose(out);
-        return -1;
-    }
+    if (ferror(in) || fflush(out) != 0) err = -1;
     fclose(in);
-    if (fclose(out) != 0) return -1;
-    return 0;
+    if (fclose(out) != 0) err = -1;
+    free(heap);
+    return err;
 }
 
 static int verify_copy(const char *src, const char *dst, char out_hex[NA_HASH_HEX]) {
@@ -246,6 +255,35 @@ static int pair_paths(const char *root, char *nand, char *keys) {
     if (join_path(nand, NA_PATH_MAX, root, "nand.bin") != 0) return -1;
     if (join_path(keys, NA_PATH_MAX, root, "keys.bin") != 0) return -1;
     return 0;
+}
+
+int na_pair_present(const char *root) {
+    char nand[NA_PATH_MAX], keys[NA_PATH_MAX];
+    uint64_t nand_sz = 0, keys_sz = 0;
+    if (!root || pair_paths(root, nand, keys) != 0) return 0;
+    return file_size(nand, &nand_sz) == 0 && file_size(keys, &keys_sz) == 0;
+}
+
+int na_volume_mounted(const char *root) {
+    struct stat st;
+    char probe[NA_PATH_MAX];
+    if (!root || !root[0]) return 0;
+    if (snprintf(probe, sizeof probe, "%s/", root) >= (int)sizeof probe) return 0;
+    return stat(probe, &st) == 0 || stat(root, &st) == 0;
+}
+
+int na_find_source(const char *sd_root, const char *usb_root, char *out, size_t cap) {
+    if (!out || cap == 0) return -1;
+    out[0] = '\0';
+    if (sd_root && na_pair_present(sd_root)) {
+        snprintf(out, cap, "%s", sd_root);
+        return 0;
+    }
+    if (usb_root && na_pair_present(usb_root)) {
+        snprintf(out, cap, "%s", usb_root);
+        return 0;
+    }
+    return -1;
 }
 
 static int require_pair(const char *root, const NaConfig *cfg, uint64_t *nand_sz, uint64_t *keys_sz, NaResult *out) {
@@ -330,16 +368,12 @@ static int next_archive_dir(const char *sd_root, const char *label, const NaConf
         set_error(out, "path too long");
         return -1;
     }
-    if (mkdir_p(base) != 0) {
-        set_error(out, "cannot create nand-archive");
+    if (!valid_label(label)) {
+        set_error(out, "invalid label");
         return -1;
     }
     if (!na_golden_ready(sd_root)) {
         return join_path(dest, NA_PATH_MAX, base, "golden");
-    }
-    if (!valid_label(label)) {
-        set_error(out, "invalid label");
-        return -1;
     }
     fill_today(cfg, today);
     if (label && label[0]) snprintf(stem, sizeof stem, "%s-%s", today, label);
@@ -390,20 +424,106 @@ void na_config_default(NaConfig *cfg) {
     cfg->min_free = NA_MIN_FREE_BYTES;
 }
 
-int na_archive(const char *sd_root, const char *label, const NaConfig *cfg, NaResult *out) {
+int na_archive_to(const char *src_root, const char *dest_root, const char *label, const NaConfig *cfg, NaResult *out) {
     uint64_t nand_sz = 0, keys_sz = 0, need, avail;
     char dest[NA_PATH_MAX];
     memset(out, 0, sizeof *out);
-    if (require_pair(sd_root, cfg, &nand_sz, &keys_sz, out) != 0) return -1;
-    if (next_archive_dir(sd_root, label, cfg, dest, out) != 0) return -1;
+    if (!src_root || !dest_root || !na_volume_mounted(dest_root)) {
+        set_error(out, "missing archive volume");
+        return -1;
+    }
+    if (require_pair(src_root, cfg, &nand_sz, &keys_sz, out) != 0) return -1;
+    if (next_archive_dir(dest_root, label, cfg, dest, out) != 0) return -1;
     need = cfg->min_free;
     if (nand_sz + keys_sz > need) need = nand_sz + keys_sz;
-    avail = free_bytes(sd_root);
+    avail = free_bytes(dest_root);
     if (avail < need) {
         set_error(out, "free space below required minimum");
         return -1;
     }
-    return copy_pair(sd_root, dest, cfg, out);
+    return copy_pair(src_root, dest, cfg, out);
+}
+
+int na_archive(const char *sd_root, const char *label, const NaConfig *cfg, NaResult *out) {
+    return na_archive_to(sd_root, sd_root, label, cfg, out);
+}
+
+int na_archive_dests(const char *src_root, const char *sd_root, const char *usb_root, unsigned dests,
+                     const char *label, const NaConfig *cfg, NaResult *out) {
+    NaResult one;
+    uint64_t nand_sz = 0, keys_sz = 0, need;
+    char sd_dest[NA_PATH_MAX], usb_dest[NA_PATH_MAX], dests_text[NA_PATH_MAX];
+    int wrote = 0;
+    memset(out, 0, sizeof *out);
+    sd_dest[0] = usb_dest[0] = dests_text[0] = '\0';
+    if (!dests) {
+        set_error(out, "select SD, USB, or both");
+        return -1;
+    }
+    if (!src_root) {
+        set_error(out, "missing source volume");
+        return -1;
+    }
+    if (require_pair(src_root, cfg, &nand_sz, &keys_sz, out) != 0) return -1;
+    need = cfg->min_free;
+    if (nand_sz + keys_sz > need) need = nand_sz + keys_sz;
+    if (dests & NA_DEST_SD) {
+        if (!sd_root || !na_volume_mounted(sd_root)) {
+            set_error(out, "SD card is not mounted");
+            return -1;
+        }
+        if (next_archive_dir(sd_root, label, cfg, sd_dest, out) != 0) return -1;
+        if (free_bytes(sd_root) < need) {
+            set_error(out, "SD free space below required minimum");
+            return -1;
+        }
+    }
+    if (dests & NA_DEST_USB) {
+        if (!usb_root || !na_volume_mounted(usb_root)) {
+            set_error(out, "USB storage is not mounted");
+            return -1;
+        }
+        if ((dests & NA_DEST_SD) && strcmp(sd_root, usb_root) == 0) {
+            set_error(out, "SD and USB roots must be distinct");
+            return -1;
+        }
+        if (next_archive_dir(usb_root, label, cfg, usb_dest, out) != 0) return -1;
+        if (free_bytes(usb_root) < need) {
+            set_error(out, "USB free space below required minimum");
+            return -1;
+        }
+    }
+    if (dests & NA_DEST_SD) {
+        memset(&one, 0, sizeof one);
+        if (copy_pair(src_root, sd_dest, cfg, &one) != 0) {
+            set_error(out, one.error[0] ? one.error : "SD archive failed");
+            return -1;
+        }
+        memcpy(out->nand_sha256, one.nand_sha256, NA_HASH_HEX);
+        memcpy(out->keys_sha256, one.keys_sha256, NA_HASH_HEX);
+        snprintf(dests_text, sizeof dests_text, "%s", one.dest);
+        wrote++;
+    }
+    if (dests & NA_DEST_USB) {
+        memset(&one, 0, sizeof one);
+        if (copy_pair(src_root, usb_dest, cfg, &one) != 0) {
+            if (wrote) snprintf(out->dest, sizeof out->dest, "%s", dests_text);
+            set_error(out, one.error[0] ? one.error : "USB archive failed");
+            return -1;
+        }
+        memcpy(out->nand_sha256, one.nand_sha256, NA_HASH_HEX);
+        memcpy(out->keys_sha256, one.keys_sha256, NA_HASH_HEX);
+        if (wrote) {
+            char both[NA_PATH_MAX];
+            snprintf(both, sizeof both, "%.120s | %.120s", dests_text, one.dest);
+            snprintf(dests_text, sizeof dests_text, "%s", both);
+        } else {
+            snprintf(dests_text, sizeof dests_text, "%s", one.dest);
+        }
+        wrote++;
+    }
+    snprintf(out->dest, sizeof out->dest, "%s", dests_text);
+    return wrote ? 0 : -1;
 }
 
 int na_restore(const char *sd_root, const char *folder, const NaConfig *cfg, NaResult *out) {

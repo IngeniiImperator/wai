@@ -94,6 +94,28 @@ int main(void) {
     check(na_sha256_file(root_nand, hash_after) == 0 && strcmp(hash_before, hash_after) == 0,
           "USB golden/ hash matches SD golden/");
 
+    {
+        char src[NA_PATH_MAX], usb_golden[320], sd_dated[320];
+        check(na_find_source(sd, usb, src, sizeof src) == 0 && strcmp(src, sd) == 0, "source prefers SD-root pair");
+        check(write_pair(sd, "NAND-DUMP-FOUR", "KEYS-ONE") == 0, "write dual-dest fixture pair");
+        check(na_archive_dests(sd, sd, usb, NA_DEST_SD | NA_DEST_USB, "4.3U", &cfg, &res) == 0,
+              "archive writes both SD and USB");
+        snprintf(sd_dated, sizeof sd_dated, "%s/wai/nand-archive/2026-12-31-4.3U-2/nand.bin", sd);
+        snprintf(usb_golden, sizeof usb_golden, "%s/wai/nand-archive/golden/nand.bin", usb);
+        check(access(sd_dated, F_OK) == 0, "dual dest keeps a dated SD archive");
+        check(na_sha256_file(usb_golden, hash_after) == 0, "USB vault still has golden/");
+        check(na_archive_dests(sd, sd, usb, NA_DEST_USB, "usb-only", &cfg, &res) == 0, "USB-only archive succeeds");
+        check(na_archive_dests(sd, sd, usb, 0, "none", &cfg, &res) != 0, "fail closed when no destination is selected");
+        {
+            char missing_usb[320], untouched_sd[320];
+            snprintf(missing_usb, sizeof missing_usb, "%s/no-such-usb", tmpl);
+            snprintf(untouched_sd, sizeof untouched_sd, "%s/wai/nand-archive/2026-12-31-atomic", sd);
+            check(na_archive_dests(sd, sd, missing_usb, NA_DEST_SD | NA_DEST_USB, "atomic", &cfg, &res) != 0,
+                  "fail closed when USB destination is missing");
+            check(access(untouched_sd, F_OK) != 0, "preflight failure leaves SD untouched");
+        }
+    }
+
     cfg.min_free = ~(uint64_t)0;
     check(na_archive(sd, "full", &cfg, &res) != 0, "fail closed when free space is below the minimum");
 

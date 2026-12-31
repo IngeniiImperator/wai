@@ -48,10 +48,10 @@ These are console observations from Syntaxis. They are not new bench numbers.
 - Telegram TinyASR does not fit Wii RAM. Runtime working set is on the order of 100-170 MiB. A retail Wii has about 75 MiB usable RAM. Keep ASR on the LAN bridge.
 - Extra SD offload does not create the 402 KiB MEM2 spare while Minueza-32M and Needle stay co-resident. If more MEM2 is required later, the backdrop cache (1,228,800 B) is the first MEM2 lever. That is a buffer-policy change, not a catalog move.
 - RAID: do not RAID 0 or RAID 1 across SD+USB. Keep the live catalog on SD, put overflow and extra .bin files on USB, and if mirroring is ever added, mirror notes plus config.ini only. GameCube memory cards are not a catalog disk (tiny, not FAT, no CARD API in wiillama). Do not implement RAID unless asked.
-- SD NAND archive (`ER-041`, accepted): BackupMii writes SD-root nand.bin and keys.bin and replaces those two files on a later dump. Host helper benchmarks/nand_archive.py and on-console nand-archive.dol copy the current pair into SD:/wai/nand-archive/golden/ or a dated folder before a new dump. WAI copies FAT files only and does not write console NAND. Physical FAT32 SD-card readback is still pending. Do not deploy unless asked.
+- SD and USB NAND archive (`ER-041`, accepted): BackupMii writes SD-root nand.bin and keys.bin and replaces those two files on a later dump. NC-Deck home screen NAND VAULT (and Tools -> NAND vault), host helper benchmarks/nand_archive.py, and fallback nand-archive.dol copy the current pair into SD:/wai/nand-archive/ and/or USB:/wai/nand-archive/ (golden/ on the first archive, dated folders after that) without rewriting BootMii firmware or console NAND. Physical FAT32 SD/USB readback is still pending. Do not deploy unless asked.
 
 ### 5. Catalog UI (mockups only; no Wii C catalog UI in tree)
-No Wii C catalog screen exists yet (ui.c screens remain SCR_LOADING, SCR_HOME, SCR_STORY, SCR_INPUT, SCR_CHAT, SCR_TOOLS, SCR_SKETCH, SCR_VISION).
+No Wii C catalog screen exists yet (ui.c screens are SCR_LOADING, SCR_HOME, SCR_STORY, SCR_INPUT, SCR_CHAT, SCR_TOOLS, SCR_SKETCH, SCR_VISION, and SCR_NAND).
 Operator taste from the review:
 - Liked Ops Console V2 (SD tree + open record + telemetry).
 - Disliked Archive cabinet and Channel atlas.

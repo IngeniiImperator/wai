@@ -1,5 +1,5 @@
 // On-console copy-only BootMii NAND archive helper.
-// Copies SD-root nand.bin and keys.bin. Does not read or write console NAND.
+// Copies nand.bin and keys.bin. Does not read or write console NAND.
 //
 // Copyright (c) 2026 Syntaxis. SPDX-License-Identifier: MIT
 
@@ -38,11 +38,18 @@ static int wait_confirm(const char *prompt) {
     }
 }
 
+static void print_dests(unsigned dests) {
+    printf("Destinations: %s%s%s\n",
+           (dests & NA_DEST_SD) ? "SD" : "",
+           ((dests & NA_DEST_SD) && (dests & NA_DEST_USB)) ? " and " : "",
+           (dests & NA_DEST_USB) ? "USB" : (!(dests & NA_DEST_SD) ? "none" : ""));
+}
+
 int main(void) {
     NaConfig cfg;
     NaResult res;
-    struct statvfs vfs;
-    uint64_t free_b = 0;
+    char src[8];
+    unsigned dests = 0;
 
     VIDEO_Init();
     WPAD_Init();
@@ -57,26 +64,29 @@ int main(void) {
     if (rmode->viTVMode & VI_NON_INTERLACE) VIDEO_WaitVSync();
 
     printf("NAND archive vault\n");
-    printf("Copies BootMii nand.bin and keys.bin on the SD card.\n");
+    printf("Copies BootMii nand.bin and keys.bin.\n");
     printf("Console NAND is not read or written.\n\n");
 
     if (!fatInitDefault()) {
-        printf("ERROR: SD card mount failed.\n");
+        printf("ERROR: storage mount failed.\n");
         wait_home();
         return 1;
     }
-    if (statvfs("sd:/", &vfs) == 0) {
-        free_b = (uint64_t)vfs.f_bavail * (uint64_t)vfs.f_frsize;
-    }
-    printf("Archive path: sd:/wai/nand-archive/\n");
-    printf("Free space: %llu MiB\n", (unsigned long long)(free_b / (1024ULL * 1024ULL)));
-    printf("Required free space: 530 MiB\n");
-    printf("golden ready: %s\n\n", na_golden_ready("sd:") ? "yes" : "no");
+    if (na_volume_mounted("sd:")) dests |= NA_DEST_SD;
+    if (na_volume_mounted("usb:")) dests |= NA_DEST_USB;
+    if (na_find_source("sd:", "usb:", src, sizeof src) == 0) printf("Source pair: %s/nand.bin\n", src);
+    else printf("Source pair: missing on SD and USB\n");
+    printf("SD mounted: %s\n", na_volume_mounted("sd:") ? "yes" : "no");
+    printf("USB mounted: %s\n", na_volume_mounted("usb:") ? "yes" : "no");
+    print_dests(dests);
+    printf("golden on SD: %s\n", na_golden_ready("sd:") ? "yes" : "no");
+    printf("golden on USB: %s\n\n", na_golden_ready("usb:") ? "yes" : "no");
 
     na_config_default(&cfg);
-    printf("A = archive current SD-root pair\n");
+    printf("Left = toggle SD destination\n");
+    printf("Right = toggle USB destination\n");
+    printf("A = archive to the selected volumes\n");
     printf("1 = restore golden/ to SD root\n");
-    printf("2 = copy archive folders to USB\n");
     printf("HOME = exit\n");
 
     while (1) {
@@ -84,10 +94,20 @@ int main(void) {
         WPAD_ScanPads();
         down = WPAD_ButtonsDown(0);
         if (down & WPAD_BUTTON_HOME) break;
-        if (down & WPAD_BUTTON_A) {
-            if (!wait_confirm("Copy current nand.bin and keys.bin into the archive?")) {
+        if (down & WPAD_BUTTON_LEFT) {
+            dests ^= NA_DEST_SD;
+            print_dests(dests);
+        } else if (down & WPAD_BUTTON_RIGHT) {
+            dests ^= NA_DEST_USB;
+            print_dests(dests);
+        } else if (down & WPAD_BUTTON_A) {
+            if (!dests) {
+                printf("Select SD, USB, or both.\n");
+            } else if (na_find_source("sd:", "usb:", src, sizeof src) != 0) {
+                printf("ERROR: missing nand.bin and keys.bin\n");
+            } else if (!wait_confirm("Copy current nand.bin and keys.bin to the selected volumes?")) {
                 printf("Archive cancelled.\n");
-            } else if (na_archive("sd:", "4.3U", &cfg, &res) == 0) {
+            } else if (na_archive_dests(src, "sd:", "usb:", dests, "4.3U", &cfg, &res) == 0) {
                 printf("Archived to %s\n", res.dest);
                 printf("nand SHA-256 %s\n", res.nand_sha256);
             } else {
@@ -99,14 +119,6 @@ int main(void) {
             } else if (na_restore("sd:", "golden", &cfg, &res) == 0) {
                 printf("Restored golden/ to SD root.\n");
                 if (res.archived_current[0]) printf("Previous root pair saved at %s\n", res.archived_current);
-            } else {
-                printf("ERROR: %s\n", res.error);
-            }
-        } else if (down & WPAD_BUTTON_2) {
-            if (!wait_confirm("Copy archive folders to usb:/wai/nand-archive/?")) {
-                printf("USB copy cancelled.\n");
-            } else if (na_usb_copy("sd:", "usb:", &cfg, &res) == 0) {
-                printf("USB copy finished at %s\n", res.dest);
             } else {
                 printf("ERROR: %s\n", res.error);
             }

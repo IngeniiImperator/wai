@@ -28,9 +28,9 @@ Everything lives under `SD:/wai/` (or `usb:/wai/` when there is no SD card):
 | `audio/*.wav` | Voice input when no USB microphone is attached |
 | `images/*.png`, `*.bmp` | Pictures for the Vision screen |
 | `models/needle_v1_q4.wnl` | Needle v1, loaded into MEM1 |
-| `nand-archive/` | Dated copies of BootMii `nand.bin` and `keys.bin` so a new BackupMii dump can keep earlier restore points. See `ER-041` and `nand-archive/`. |
+| `nand-archive/` | Dated copies of BootMii `nand.bin` and `keys.bin`. Home screen NAND VAULT, or Tools, chooses SD, USB, or both. |
 
-- **Tools** (Chat and the Tools screen): status, notes, sums, timer, vision, voice. Plain rules run first. The model only
+- **Tools** (Chat and the Tools screen): status, notes, sums, timer, vision, voice, NAND vault. Plain rules run first. The model only
   names a tool; the arguments always come from your own words, in C.
 - **Needle v1** runs on the console next to the chat model, at about 25 s per call. It is therefore used on the Tools
   screen, and in chat only with `[needle] local = always`.

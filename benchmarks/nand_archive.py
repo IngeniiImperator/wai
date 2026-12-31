@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
-"""Copy-only BootMii NAND archive helper for a mounted Wii SD card.
+"""Copy-only BootMii NAND archive helper for mounted Wii SD and USB volumes.
 
-Copies SD-root nand.bin and keys.bin into SD:/wai/nand-archive/. Never opens
-console NAND, OTP, or SEEPROM. Stdlib only.
+Copies nand.bin and keys.bin into SD:/wai/nand-archive/ and/or USB:/wai/nand-archive/.
+Never opens console NAND, OTP, or SEEPROM. Stdlib only.
 
 Usage:
   python3 nand_archive.py --selftest
-  python3 nand_archive.py status --sd /path/to/sd
-  python3 nand_archive.py archive --sd /path/to/sd [--label 4.3U] [--usb /path/to/usb]
+  python3 nand_archive.py status --sd /path/to/sd [--usb /path/to/usb]
+  python3 nand_archive.py archive --sd /path/to/sd [--usb /path/to/usb] [--to sd|usb|both] [--label 4.3U]
   python3 nand_archive.py restore --sd /path/to/sd --from golden
   python3 nand_archive.py usb-copy --sd /path/to/sd --usb /path/to/usb
 """
@@ -166,6 +166,58 @@ def copy_pair(src_root: str, dst_root: str, fixture: bool) -> dict[str, str]:
     }
 
 
+def pair_present(root: str) -> bool:
+    nand_path, keys_path = pair_paths(root)
+    return os.path.isfile(nand_path) and os.path.isfile(keys_path)
+
+
+def find_source(sd_root: str | None, usb_root: str | None) -> str:
+    if sd_root and pair_present(sd_root):
+        return os.path.abspath(sd_root)
+    if usb_root and pair_present(usb_root):
+        return os.path.abspath(usb_root)
+    raise ArchiveError("missing nand.bin and keys.bin on SD and USB")
+
+
+def parse_dests(to: str | None, usb_root: str | None) -> list[str]:
+    choice = (to or ("both" if usb_root else "sd")).strip().lower()
+    if choice not in ("sd", "usb", "both"):
+        raise ArchiveError("destination must be sd, usb, or both")
+    dests = []
+    if choice in ("sd", "both"):
+        dests.append("sd")
+    if choice in ("usb", "both"):
+        dests.append("usb")
+    return dests
+
+
+def archive_to(
+    src_root: str,
+    dest_root: str,
+    label: str | None = None,
+    fixture: bool = False,
+    min_free: int = MIN_FREE_BYTES,
+    today: str | None = None,
+    disk_usage: DiskUsage = shutil.disk_usage,
+) -> dict[str, str]:
+    src_root = os.path.abspath(src_root)
+    dest_root = os.path.abspath(dest_root)
+    nand_path, keys_path, nand_size, keys_size = require_pair(src_root, fixture)
+    dest = next_archive_dir(dest_root, label, today or date.today().isoformat())
+    if os.path.basename(dest) == GOLDEN and golden_ready(dest_root):
+        raise ArchiveError("golden/ already exists and is immutable")
+    needed = max(min_free, nand_size + keys_size)
+    require_free(dest_root, needed, disk_usage)
+    hashes = copy_pair(src_root, dest, fixture)
+    return {
+        "action": "archive",
+        "dest": dest,
+        "source_nand": nand_path,
+        "source_keys": keys_path,
+        **hashes,
+    }
+
+
 def archive_sd(
     sd_root: str,
     label: str | None = None,
@@ -174,25 +226,60 @@ def archive_sd(
     min_free: int = MIN_FREE_BYTES,
     today: str | None = None,
     disk_usage: DiskUsage = shutil.disk_usage,
+    to: str | None = None,
+    src_root: str | None = None,
 ) -> dict[str, str]:
     sd_root = os.path.abspath(sd_root)
-    nand_path, keys_path, nand_size, keys_size = require_pair(sd_root, fixture)
-    dest = next_archive_dir(sd_root, label, today or date.today().isoformat())
-    if os.path.basename(dest) == GOLDEN and golden_ready(sd_root):
-        raise ArchiveError("golden/ already exists and is immutable")
+    usb_abs = os.path.abspath(usb_root) if usb_root else None
+    source = os.path.abspath(src_root) if src_root else find_source(sd_root, usb_abs)
+    nand_path, keys_path, nand_size, keys_size = require_pair(source, fixture)
     needed = max(min_free, nand_size + keys_size)
-    require_free(sd_root, needed, disk_usage)
-    hashes = copy_pair(sd_root, dest, fixture)
-    result = {
+    day = today or date.today().isoformat()
+    dests = ["sd"] if to is None else parse_dests(to, usb_abs)
+
+    plan: list[tuple[str, str, str]] = []
+    if "sd" in dests:
+        if not os.path.isdir(sd_root):
+            raise ArchiveError(f"SD root is not mounted: {sd_root}")
+        sd_dest = next_archive_dir(sd_root, label, day)
+        if os.path.basename(sd_dest) == GOLDEN and golden_ready(sd_root):
+            raise ArchiveError("golden/ already exists and is immutable")
+        require_free(sd_root, needed, disk_usage)
+        plan.append(("sd", sd_root, sd_dest))
+    if "usb" in dests:
+        if not usb_abs:
+            raise ArchiveError("USB destination selected but --usb is missing")
+        if not os.path.isdir(usb_abs):
+            raise ArchiveError(f"USB root is not mounted: {usb_abs}")
+        if "sd" in dests and usb_abs == sd_root:
+            raise ArchiveError("SD and USB roots must be distinct")
+        usb_dest = next_archive_dir(usb_abs, label, day)
+        if os.path.basename(usb_dest) == GOLDEN and golden_ready(usb_abs):
+            raise ArchiveError("USB golden/ already exists and is immutable")
+        require_free(usb_abs, needed, disk_usage)
+        plan.append(("usb", usb_abs, usb_dest))
+    if to is None and usb_abs:
+        if not os.path.isdir(usb_abs):
+            raise ArchiveError(f"USB root is not mounted: {usb_abs}")
+        require_free(usb_abs, needed, disk_usage)
+
+    result: dict[str, str] = {
         "action": "archive",
-        "dest": dest,
+        "source": source,
         "source_nand": nand_path,
         "source_keys": keys_path,
-        **hashes,
     }
-    if usb_root:
-        usb_info = usb_copy(sd_root, usb_root, fixture, min_free, disk_usage)
+    written = []
+    for kind, _root, dest_dir in plan:
+        hashes = copy_pair(source, dest_dir, fixture)
+        result.update(hashes)
+        if kind == "usb":
+            result["usb_dest"] = dest_dir
+        written.append(dest_dir)
+    if to is None and usb_abs:
+        usb_info = usb_copy(sd_root, usb_abs, fixture, min_free, disk_usage)
         result["usb_dest"] = usb_info["dest"]
+    result["dest"] = " | ".join(written) if written else result.get("dest", "")
     return result
 
 
@@ -272,25 +359,47 @@ def usb_copy(
     return {"action": "usb-copy", "dest": dest, "bytes": str(total)}
 
 
-def status_sd(sd_root: str, disk_usage: DiskUsage = shutil.disk_usage) -> dict[str, object]:
-    sd_root = os.path.abspath(sd_root)
-    nand_path, keys_path = pair_paths(sd_root)
+def _list_archives(root: str) -> list[str]:
     archives = []
-    base = archive_root(sd_root)
+    base = archive_root(root)
     if os.path.isdir(base):
         for name in sorted(os.listdir(base)):
             folder = os.path.join(base, name)
             if os.path.isdir(folder) and not name.startswith("."):
                 archives.append(name)
-    return {
+    return archives
+
+
+def status_sd(
+    sd_root: str,
+    disk_usage: DiskUsage = shutil.disk_usage,
+    usb_root: str | None = None,
+) -> dict[str, object]:
+    sd_root = os.path.abspath(sd_root)
+    nand_path, keys_path = pair_paths(sd_root)
+    out: dict[str, object] = {
         "sd": sd_root,
         "nand_present": os.path.isfile(nand_path),
         "keys_present": os.path.isfile(keys_path),
         "golden_present": golden_ready(sd_root),
-        "archives": archives,
-        "free_bytes": free_bytes(sd_root, disk_usage),
+        "archives": _list_archives(sd_root),
+        "free_bytes": free_bytes(sd_root, disk_usage) if os.path.exists(sd_root) else 0,
         "min_free_bytes": MIN_FREE_BYTES,
     }
+    if usb_root:
+        usb_abs = os.path.abspath(usb_root)
+        usb_nand, usb_keys = pair_paths(usb_abs)
+        out.update(
+            {
+                "usb": usb_abs,
+                "usb_nand_present": os.path.isfile(usb_nand),
+                "usb_keys_present": os.path.isfile(usb_keys),
+                "usb_golden_present": golden_ready(usb_abs),
+                "usb_archives": _list_archives(usb_abs),
+                "usb_free_bytes": free_bytes(usb_abs, disk_usage) if os.path.exists(usb_abs) else 0,
+            }
+        )
+    return out
 
 
 def write_fixture_pair(root: str, nand_payload: bytes, keys_payload: bytes) -> None:
@@ -348,6 +457,33 @@ def run_selftest() -> int:
         check(sha256_file(usb_golden) == golden_hash, "USB golden/ hash matches SD golden/")
         check(os.path.isdir(os.path.join(sd_root, "wai")), "live SD catalog root stays on SD")
 
+        write_fixture_pair(sd_root, b"NAND-DUMP-FOUR", b"KEYS-ONE-PADDED!!")
+        both = archive_sd(
+            sd_root,
+            label="both",
+            usb_root=usb_root,
+            fixture=True,
+            min_free=1,
+            today="2026-12-31",
+            to="both",
+        )
+        check("nand-archive" in both["dest"] and "usb_dest" in both, "both destinations keep two backups")
+        check(os.path.isfile(os.path.join(usb_root, ARCHIVE_REL, "2026-12-31-both", NAND_NAME)),
+              "USB destination stores its own dated archive")
+        usb_only_root = os.path.join(tmp, "usb-only")
+        os.makedirs(usb_only_root)
+        usb_only = archive_sd(
+            sd_root,
+            label="usb-only",
+            usb_root=usb_only_root,
+            fixture=True,
+            min_free=1,
+            today="2026-12-31",
+            to="usb",
+        )
+        check(usb_only["usb_dest"].endswith(os.path.join(ARCHIVE_REL, GOLDEN)),
+              "USB-only archive can land in USB golden/")
+
         def no_space(_path: str) -> shutil._ntuple_diskusage:
             return shutil._ntuple_diskusage(total=100, used=100, free=0)
 
@@ -364,6 +500,30 @@ def run_selftest() -> int:
         except ArchiveError as exc:
             check("free space" in str(exc), "fail closed when free space is below the minimum")
 
+        def usb_no_space(path: str) -> shutil._ntuple_diskusage:
+            if os.path.abspath(path).startswith(os.path.abspath(usb_root)):
+                return shutil._ntuple_diskusage(total=100, used=100, free=0)
+            return shutil._ntuple_diskusage(total=10**10, used=0, free=10**10)
+
+        try:
+            archive_sd(
+                sd_root,
+                label="atomic-both",
+                usb_root=usb_root,
+                fixture=True,
+                min_free=530 * 1024 * 1024,
+                today="2026-12-31",
+                disk_usage=usb_no_space,
+                to="both",
+            )
+            check(False, "preflight fails closed before writing SD when USB is full")
+        except ArchiveError as exc:
+            check(
+                "free space" in str(exc)
+                and not os.path.exists(os.path.join(sd_root, ARCHIVE_REL, "2026-12-31-atomic-both")),
+                "preflight fails closed before writing SD when USB is full",
+            )
+
         missing = os.path.join(tmp, "empty-sd")
         os.makedirs(missing)
         try:
@@ -372,9 +532,10 @@ def run_selftest() -> int:
         except ArchiveError as exc:
             check("missing" in str(exc), "fail closed when SD-root pair is missing")
 
-        info = status_sd(sd_root)
+        info = status_sd(sd_root, usb_root=usb_root)
         check(info["golden_present"] is True, "status reports golden/")
         check("golden" in info["archives"], "status lists archive folders")
+        check(info["usb_golden_present"] is True and "golden" in info["usb_archives"], "status reports USB vault")
 
     if failures:
         print(f"SELFTEST FAIL {failures}")
@@ -395,11 +556,13 @@ def main() -> int:
 
     status = sub.add_parser("status")
     status.add_argument("--sd", required=True)
+    status.add_argument("--usb")
 
     archive = sub.add_parser("archive")
     archive.add_argument("--sd", required=True)
     archive.add_argument("--label")
     archive.add_argument("--usb")
+    archive.add_argument("--to", choices=("sd", "usb", "both"))
     archive.add_argument("--fixture", action="store_true")
 
     restore = sub.add_parser("restore")
@@ -419,7 +582,7 @@ def main() -> int:
         parser.error("command required unless --selftest is set")
     try:
         if args.cmd == "status":
-            print_result(status_sd(args.sd))
+            print_result(status_sd(args.sd, usb_root=args.usb))
         elif args.cmd == "archive":
             print_result(
                 archive_sd(
@@ -428,6 +591,7 @@ def main() -> int:
                     usb_root=args.usb,
                     fixture=args.fixture,
                     min_free=1 if args.fixture else MIN_FREE_BYTES,
+                    to=args.to,
                 )
             )
         elif args.cmd == "restore":
