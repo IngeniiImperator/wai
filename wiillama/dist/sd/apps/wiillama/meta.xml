@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <app version="1">
   <name>WiiLlama // NC-Deck</name>
-  <coder>ved1j &amp; Syntaxis</coder>
+  <coder>Syntaxis</coder>
   <version>2.5</version>
   <release_date>20261230</release_date>
-  <short_description>NC-Deck v2.5: offline LLM + Cactus tools, voice &amp; vision</short_description>
-  <long_description>NC-Deck v2.5 cyberdeck runtime for Nintendo Wii: multi-model offline LLM inference (Minueza-32M-Chat, TinyStories 15M, 260K) co-resident with Needle v1 in MEM1, deterministic local tools (notes, math, timer, status), Sketch canvas, Vision viewer, and optional WMSH LAN bridge offload for Whistle ASR, Mirage OCR/VLM, and Needle 3.</long_description>
+  <short_description>NC-Deck v2.5: fast offline LLM, Needle, notes, voice and vision</short_description>
+  <long_description>NC-Deck v2.5 cyberdeck for Nintendo Wii. Boots quickly into offline chat with Minueza-32M-Chat, TinyStories 15M, or the built-in 260K model, with Needle v1 resident in MEM1. Local tools cover notes on SD, exact math, a countdown timer, and hardware status. Sketch and Vision inspect drawings and SD pictures. Voice, OCR, and Needle 3 can offload over LAN when the cactus-bridge is configured.</long_description>
 </app>
