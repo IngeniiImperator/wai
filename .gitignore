@@ -37,6 +37,7 @@ iiama2/sd/
 
 # Host test binaries
 ftpii-sd/ftpii_sd_host
+nand-archive/nand_archive_host
 wiillama/bench_host_fp32
 wiillama/bench_host_q8
 wiillama/chat_host

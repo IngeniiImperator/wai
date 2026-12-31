@@ -1204,6 +1204,7 @@ int main(int argc, char **argv) {
         }
         if (swapped) continue;
         if (start == TILE_TOOLS) { deck_tools_screen(); continue; }
+        if (start == TILE_NAND) { deck_nand_screen(); continue; }
         if (start == TILE_SKETCH) {  // handwriting works like typing: a message in chat, a prompt for stories
             const char *text = deck_sketch_screen();
             if (!text) continue;

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<app version="1">
+  <name>NAND Archive Vault</name>
+  <coder>Syntaxis</coder>
+  <version>0.1.0</version>
+  <release_date>20261231</release_date>
+  <short_description>Copy-only BootMii nand.bin and keys.bin vault for SD and USB</short_description>
+  <long_description>Copies existing BootMii nand.bin and keys.bin into golden/ and dated folders on SD, USB, or both with SHA-256 verification. Console NAND, OTP, and SEEPROM are never read or written.</long_description>
+</app>

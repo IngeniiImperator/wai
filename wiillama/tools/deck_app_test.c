@@ -2,9 +2,9 @@
 // cactus_bridge.py. Only the microphone, local Needle, and libogc are fakes. Screens go to /tmp/deck_app/*.ppm.
 // From the wai directory, with a bridge on 127.0.0.1:4398, its pid in /tmp/deck_br.pid, and 16 kHz mono speech in $WAV:
 //   gcc -std=gnu11 -O1 -g -Wall -Wextra -fsanitize=address,undefined -DDECK_HOST_TEST -Iwiillama/tools/host_stub
-//     -Iwiillama/wii/source -Iwii-mesh-worker/include wiillama/tools/deck_app_test.c
+//     -Iwiillama/wii/source -Inand-archive/source -Iwii-mesh-worker/include wiillama/tools/deck_app_test.c
 //     wiillama/wii/source/{ui,gfx,font_data,deck_tools,deck_media,bridge_client,json_lite}.c
-//     wii-mesh-worker/source/mesh_net.c -lm -lpthread -o /tmp/deck_app_test
+//     nand-archive/source/nand_archive.c wii-mesh-worker/source/mesh_net.c -lm -lpthread -o /tmp/deck_app_test
 //   rm -rf /tmp/deck_card && mkdir -p /tmp/deck_card && cd /tmp/deck_card && /tmp/deck_app_test $WAV $PNG $BMP
 //
 // Copyright (c) 2026 Syntaxis (Wai Project). SPDX-License-Identifier: MIT
@@ -270,6 +270,17 @@ int main(int argc, char **argv) {
     shot("tools_voice");
     printf("  voice card: %.120s\n", body);
     T(heard_buf[0], "tools voice: %s", br.error);
+
+    // NAND vault screen: B cancels confirmation before leaving; A+A archives to both SD and USB
+    mkdir("usb:", 0777);
+    f = fopen("sd:/nand.bin", "wb"); fputs("NAND-DECK-FIXTURE", f); fclose(f);
+    f = fopen("sd:/keys.bin", "wb"); fputs("KEYS-DECK-FIXTURE", f); fclose(f);
+    PLAY(KEY(K_A), KEY(K_B), KEY(K_A), KEY(K_A), KEY(K_B));
+    starved = 0;
+    deck_nand_screen();
+    shot("nand");
+    T(access("sd:/wai/nand-archive/golden/nand.bin", F_OK) == 0 &&
+      access("usb:/wai/nand-archive/golden/nand.bin", F_OK) == 0, "nand vault dual archive");
 
     // the local model answers when the bridge is gone
     if (system("kill $(cat /tmp/deck_br.pid)")) {}

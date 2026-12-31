@@ -63,9 +63,11 @@ export OUTPUT	:=	$(CURDIR)/$(TARGET)
 export NEEDLE_DIR	:=	$(abspath $(CURDIR)/../../cactus/wii-needle/source)
 export MESH_DIR		:=	$(abspath $(CURDIR)/../../wii-mesh-worker)
 export WIIETH_DIR	:=	$(abspath $(CURDIR)/../../wii-eth)
+export NAND_DIR		:=	$(abspath $(CURDIR)/../../nand-archive/source)
 
 export VPATH	:=	$(foreach dir,$(SOURCES),$(CURDIR)/$(dir)) \
-					$(foreach dir,$(DATA),$(CURDIR)/$(dir))
+					$(foreach dir,$(DATA),$(CURDIR)/$(dir)) \
+					$(NAND_DIR)
 
 export DEPSDIR	:=	$(CURDIR)/$(BUILD)
 
@@ -89,7 +91,7 @@ endif
 
 export OFILES_BIN	:=	$(addsuffix .o,$(BINFILES))
 export OFILES_SOURCES := $(CPPFILES:.cpp=.o) $(CFILES:.c=.o) $(sFILES:.s=.o) $(SFILES:.S=.o)
-export OFILES_SHARED := needle.o needle_matmul_ps.o mesh_net.o
+export OFILES_SHARED := needle.o needle_matmul_ps.o mesh_net.o nand_archive.o
 export OFILES := $(OFILES_BIN) $(OFILES_SOURCES) $(OFILES_SHARED)
 
 export HFILES := $(addsuffix .h,$(subst .,_,$(BINFILES)))
@@ -100,7 +102,7 @@ export HFILES := $(addsuffix .h,$(subst .,_,$(BINFILES)))
 export INCLUDE	:=	$(foreach dir,$(INCLUDES), -iquote $(CURDIR)/$(dir)) \
 					$(foreach dir,$(LIBDIRS),-I$(dir)/include) \
 					-I$(CURDIR)/$(BUILD) \
-					-iquote $(NEEDLE_DIR) -I$(MESH_DIR)/include -I$(WIIETH_DIR)/include \
+					-iquote $(NEEDLE_DIR) -iquote $(NAND_DIR) -I$(MESH_DIR)/include -I$(WIIETH_DIR)/include \
 					-I$(LIBOGC_INC)
 
 #---------------------------------------------------------------------------------
@@ -158,6 +160,10 @@ needle_matmul_ps.o: $(NEEDLE_DIR)/matmul_ps.S
 
 mesh_net.o: $(MESH_DIR)/source/mesh_net.c
 	@echo $(notdir $<)
+	$(SILENTCMD)$(CC) -MMD -MP -MF $(DEPSDIR)/$(@:.o=.d) $(CPPFLAGS) $(CFLAGS) -c $< -o $@
+
+nand_archive.o: $(NAND_DIR)/nand_archive.c
+	@echo nand-archive/$(notdir $<)
 	$(SILENTCMD)$(CC) -MMD -MP -MF $(DEPSDIR)/$(@:.o=.d) $(CPPFLAGS) $(CFLAGS) -c $< -o $@
 
 #---------------------------------------------------------------------------------
