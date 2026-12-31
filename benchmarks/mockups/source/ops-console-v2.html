@@ -1,0 +1,569 @@
+<div id="nc-ops-v2">
+  <p class="ov-sr">Three 640 by 480 NC-Deck catalog layouts. Ops Console V2 is selected. Sample SD entries are illustrative. RAM holds only the open item.</p>
+  <div class="ov-tabs" role="tablist" aria-label="Catalog layout">
+    <button type="button" role="tab" id="ov-tab-console" aria-selected="true" aria-controls="ov-pane-console">Ops Console V2</button>
+    <button type="button" role="tab" id="ov-tab-ledger" aria-selected="false" aria-controls="ov-pane-ledger">Ledger strip</button>
+    <button type="button" role="tab" id="ov-tab-dock" aria-selected="false" aria-controls="ov-pane-dock">Record dock</button>
+  </div>
+
+  <section class="ov-pane" id="ov-pane-console" role="tabpanel" aria-labelledby="ov-tab-console">
+    <div class="ov-copy">
+      <h2>Ops Console V2</h2>
+      <p>Same three columns as the first Ops Console: SD tree, open record, live telemetry. V2 adds note files, a full SD catalog, status insight, bridge and voice setup, a vision empty state, and Wiimote-only controls. Author Syntaxis.</p>
+    </div>
+    <div class="ov-bezel">
+      <div class="ov-screen" data-layout="console">
+        <header class="ov-head">
+          <span class="ov-title">OPS V2 // CATALOG</span>
+          <span class="ov-meta">RAM 1 ITEM</span>
+        </header>
+        <div class="ov-ops">
+          <nav class="ov-tree" aria-label="SD tree">
+            <div class="ov-root">SD:/wai</div>
+            <button type="button" class="is-on" data-folder="notes">notes/</button>
+            <button type="button" class="ov-file is-on" data-id="note-1">note-1.md</button>
+            <button type="button" class="ov-file" data-id="groceries">groceries.md</button>
+            <button type="button" class="ov-file" data-id="parcel">parcel.md</button>
+            <button type="button" data-folder="images">images/</button>
+            <button type="button" data-folder="audio">audio/</button>
+            <button type="button" data-folder="status">status/</button>
+            <button type="button" data-folder="bridge">bridge/</button>
+            <button type="button" data-folder="models">models/</button>
+          </nav>
+          <article class="ov-doc" id="ov-console-doc"></article>
+          <aside class="ov-tele" aria-label="Live telemetry">
+            <div><span>MEM1 free</span><b>6.1 MB</b></div>
+            <div><span>MEM2 free</span><b>0.39 MB</b></div>
+            <div><span>Chat</span><b>32M RAM</b></div>
+            <div><span>Needle v1</span><b>MEM1</b></div>
+            <div><span>Bridge</span><b class="bad">OFF</b></div>
+            <div><span>Mic</span><b class="warn">WAV SD</b></div>
+            <div><span>Timer</span><b>idle</b></div>
+            <div><span>Open</span><b id="ov-console-ram">note-1</b></div>
+            <p>Weights stay resident. Inference waits for a prompt. Assets stay on SD.</p>
+          </aside>
+        </div>
+        <footer class="ov-foot">
+          <span>Pointer aim</span>
+          <span>D-pad move</span>
+          <span>A open</span>
+          <span>B deck</span>
+          <span>USB keys optional</span>
+        </footer>
+      </div>
+    </div>
+  </section>
+
+  <section class="ov-pane" id="ov-pane-ledger" role="tabpanel" aria-labelledby="ov-tab-ledger" hidden>
+    <div class="ov-copy">
+      <h2>Ledger strip</h2>
+      <p>Telemetry sits in a top strip so the record can use the full remaining width. The left ledger lists every SD asset in the current collection. Pick this when machine state must stay readable at a glance during the live review.</p>
+    </div>
+    <div class="ov-bezel">
+      <div class="ov-screen" data-layout="ledger">
+        <header class="ov-head">
+          <span class="ov-title">LEDGER // SD:/wai</span>
+          <span class="ov-meta">STRIP HUD</span>
+        </header>
+        <div class="ov-hud" aria-label="Telemetry strip">
+          <span>MEM1 6.1</span>
+          <span>MEM2 0.39</span>
+          <span class="ok">NEEDLE MEM1</span>
+          <span class="bad">BRIDGE OFF</span>
+          <span class="warn">MIC WAV</span>
+          <span>RAM 1 ITEM</span>
+        </div>
+        <div class="ov-ledger">
+          <div class="ov-ledger-left">
+            <div class="ov-cols" role="tablist" aria-label="Collections">
+              <button type="button" class="is-on" data-col="notes">Notes</button>
+              <button type="button" data-col="images">Images</button>
+              <button type="button" data-col="audio">Audio</button>
+              <button type="button" data-col="status">Status</button>
+              <button type="button" data-col="bridge">Bridge</button>
+              <button type="button" data-col="models">Models</button>
+            </div>
+            <div class="ov-ledger-list" id="ov-ledger-list"></div>
+          </div>
+          <article class="ov-doc" id="ov-ledger-doc"></article>
+        </div>
+        <footer class="ov-foot">
+          <span>Left/Right collection</span>
+          <span>Up/Down file</span>
+          <span>A open</span>
+          <span>B deck</span>
+        </footer>
+      </div>
+    </div>
+  </section>
+
+  <section class="ov-pane" id="ov-pane-dock" role="tabpanel" aria-labelledby="ov-tab-dock" hidden>
+    <div class="ov-copy">
+      <h2>Record dock</h2>
+      <p>The open record is the large reading surface. A compact catalog index sits on the right. Telemetry and bridge setup dock along the bottom. Pick this when the live review is mostly reading notes and pictures.</p>
+    </div>
+    <div class="ov-bezel">
+      <div class="ov-screen" data-layout="dock">
+        <header class="ov-head">
+          <span class="ov-title">DOCK // OPEN RECORD</span>
+          <span class="ov-meta" id="ov-dock-ram">RAM note-1</span>
+        </header>
+        <div class="ov-dock">
+          <article class="ov-doc ov-dock-main" id="ov-dock-doc"></article>
+          <nav class="ov-index" aria-label="Catalog index" id="ov-dock-index"></nav>
+        </div>
+        <div class="ov-dock-bar" aria-label="Telemetry and setup">
+          <span>MEM1 6.1 MB</span>
+          <span>MEM2 0.39 MB</span>
+          <span class="ok">Needle MEM1</span>
+          <span class="bad">Bridge off</span>
+          <span>Set [bridge] ip to the LAN host</span>
+          <span>Hold B for voice after the bridge is up</span>
+        </div>
+        <footer class="ov-foot">
+          <span>Pointer picks index</span>
+          <span>A open</span>
+          <span>B deck</span>
+          <span>SD holds the rest</span>
+        </footer>
+      </div>
+    </div>
+  </section>
+</div>
+
+<style>
+#nc-ops-v2 {
+  --void: #07080F;
+  --panel: #0C0F1C;
+  --line: #1B2238;
+  --yellow: #FCEE0A;
+  --cyan: #00F0FF;
+  --green: #00FF9F;
+  --red: #FF003C;
+  --violet: #D977FF;
+  --amber: #FFB000;
+  --fg: #E8F1F5;
+  --muted: #9AABC4;
+  --silver: #D5E1EA;
+  color: var(--fg);
+  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+#nc-ops-v2 .ov-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
+#nc-ops-v2 .ov-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+#nc-ops-v2 .ov-tabs button {
+  appearance: none;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--silver);
+  padding: 8px 12px;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+#nc-ops-v2 .ov-tabs button[aria-selected="true"] {
+  border-color: var(--yellow);
+  color: var(--yellow);
+  background: #14182A;
+}
+#nc-ops-v2 .ov-copy h2 {
+  margin: 0 0 6px;
+  font-size: 18px;
+  font-weight: 500;
+  color: var(--yellow);
+}
+#nc-ops-v2 .ov-copy p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.45;
+  max-width: 74ch;
+}
+#nc-ops-v2 .ov-bezel {
+  background: #05060C;
+  padding: 10px;
+  overflow: auto;
+}
+#nc-ops-v2 .ov-screen {
+  width: 640px;
+  height: 480px;
+  background: var(--void);
+  color: var(--fg);
+  display: flex;
+  flex-direction: column;
+  border: 1px solid #243056;
+  box-sizing: border-box;
+}
+#nc-ops-v2 .ov-head,
+#nc-ops-v2 .ov-foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0 12px;
+  height: 32px;
+  background: #0B1020;
+  border-bottom: 1px solid var(--line);
+  font-size: 11px;
+  letter-spacing: 0.03em;
+  flex: 0 0 32px;
+}
+#nc-ops-v2 .ov-foot {
+  border-bottom: 0;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  gap: 10px;
+  justify-content: flex-start;
+}
+#nc-ops-v2 .ov-title { color: var(--cyan); }
+#nc-ops-v2 .ov-meta { color: var(--yellow); }
+#nc-ops-v2 .ov-ops {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 148px minmax(0, 1fr) 156px;
+  min-height: 0;
+}
+#nc-ops-v2 .ov-tree,
+#nc-ops-v2 .ov-index,
+#nc-ops-v2 .ov-ledger-list {
+  overflow: auto;
+  background: #090C16;
+}
+#nc-ops-v2 .ov-tree { border-right: 1px solid var(--line); }
+#nc-ops-v2 .ov-root {
+  padding: 8px 10px 4px;
+  color: var(--amber);
+  font-size: 11px;
+}
+#nc-ops-v2 .ov-tree button,
+#nc-ops-v2 .ov-ledger-list button,
+#nc-ops-v2 .ov-index button,
+#nc-ops-v2 .ov-cols button {
+  appearance: none;
+  border: 0;
+  border-bottom: 1px solid #12182A;
+  background: transparent;
+  color: var(--silver);
+  text-align: left;
+  width: 100%;
+  padding: 7px 10px;
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
+#nc-ops-v2 .ov-tree button.ov-file { padding-left: 18px; color: var(--muted); }
+#nc-ops-v2 .ov-tree button.is-on,
+#nc-ops-v2 .ov-ledger-list button.is-on,
+#nc-ops-v2 .ov-index button.is-on,
+#nc-ops-v2 .ov-cols button.is-on {
+  background: var(--yellow);
+  color: var(--void);
+}
+#nc-ops-v2 .ov-doc {
+  padding: 10px 12px;
+  overflow: auto;
+  font-size: 12px;
+  line-height: 1.45;
+  min-width: 0;
+}
+#nc-ops-v2 .ov-doc h3 {
+  margin: 0 0 6px;
+  font-size: 13px;
+  color: var(--cyan);
+  font-weight: 500;
+}
+#nc-ops-v2 .ov-doc p { margin: 0 0 8px; color: var(--silver); }
+#nc-ops-v2 .ov-path { color: var(--amber); font-size: 11px; }
+#nc-ops-v2 .ov-kind { color: var(--violet); font-size: 11px; }
+#nc-ops-v2 .ov-empty {
+  border: 1px solid var(--line);
+  background: #0A0E1A;
+  padding: 12px;
+  color: var(--muted);
+}
+#nc-ops-v2 .ov-thumb {
+  height: 88px;
+  margin: 8px 0;
+  background: #12182A;
+  border: 1px solid var(--line);
+  color: var(--muted);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+}
+#nc-ops-v2 .ov-tele {
+  border-left: 1px solid var(--line);
+  background: #090C16;
+  padding: 8px;
+  font-size: 11px;
+  overflow: auto;
+}
+#nc-ops-v2 .ov-tele div {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 5px 0;
+  border-bottom: 1px solid #12182A;
+  color: var(--muted);
+}
+#nc-ops-v2 .ov-tele b { color: var(--green); font-weight: 500; }
+#nc-ops-v2 .ov-tele b.warn, #nc-ops-v2 .warn { color: var(--amber); }
+#nc-ops-v2 .ov-tele b.bad, #nc-ops-v2 .bad { color: var(--red); }
+#nc-ops-v2 .ok { color: var(--green); }
+#nc-ops-v2 .ov-tele p {
+  margin: 8px 0 0;
+  color: var(--amber);
+  line-height: 1.4;
+}
+#nc-ops-v2 .ov-hud {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 6px 12px;
+  background: #090C16;
+  border-bottom: 1px solid var(--line);
+  font-size: 11px;
+  color: var(--muted);
+  flex: 0 0 auto;
+}
+#nc-ops-v2 .ov-ledger {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr);
+  min-height: 0;
+}
+#nc-ops-v2 .ov-ledger-left {
+  display: flex;
+  flex-direction: column;
+  border-right: 1px solid var(--line);
+  min-height: 0;
+}
+#nc-ops-v2 .ov-cols {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  background: #0B1020;
+  border-bottom: 1px solid var(--line);
+}
+#nc-ops-v2 .ov-cols button { text-align: center; padding: 6px 4px; }
+#nc-ops-v2 .ov-ledger-list { flex: 1; }
+#nc-ops-v2 .ov-dock {
+  flex: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 188px;
+  min-height: 0;
+}
+#nc-ops-v2 .ov-index { border-left: 1px solid var(--line); }
+#nc-ops-v2 .ov-index .ov-group {
+  padding: 6px 10px 2px;
+  color: var(--amber);
+  font-size: 10px;
+}
+#nc-ops-v2 .ov-dock-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  padding: 6px 12px;
+  background: #090C16;
+  border-top: 1px solid var(--line);
+  font-size: 11px;
+  color: var(--muted);
+  flex: 0 0 auto;
+}
+#nc-ops-v2 .ov-setup {
+  margin-top: 8px;
+  padding: 8px;
+  border: 1px solid var(--line);
+  background: #0A0E1A;
+  color: var(--silver);
+  font-size: 11px;
+}
+</style>
+
+<script>
+(function () {
+  var root = document.getElementById("nc-ops-v2");
+  var catalog = {
+    notes: [
+      { id: "note-1", title: "note-1.md", path: "SD:/wai/notes/note-1.md", kind: "Note", body: "Buy milk and eggs. Saved from Tools. The file stays on SD until this record is opened." },
+      { id: "groceries", title: "groceries.md", path: "SD:/wai/notes/groceries.md", kind: "Note", body: "Rice, tea, batteries for the Wiimote. Browse with D-pad, open with A. No keyboard required." },
+      { id: "parcel", title: "parcel.md", path: "SD:/wai/notes/parcel.md", kind: "Note", body: "Ask about the picture after Vision reads it. Follow-up stays in chat, the note stays on the card." }
+    ],
+    images: [
+      { id: "scan", title: "scan.png", path: "SD:/wai/images/scan.png", kind: "Image", body: "Preview loads from SD into the open-item buffer. Full pixels stay on the card until A opens this file.", preview: "PNG preview 288 x 216" },
+      { id: "label", title: "label.bmp", path: "SD:/wai/images/label.bmp", kind: "Image", body: "BMP already works on the Vision screen. JPEG would land in this same folder.", preview: "BMP preview 288 x 216" }
+    ],
+    audio: [
+      { id: "clip", title: "clip.wav", path: "SD:/wai/audio/clip.wav", kind: "Audio", body: "Voice fallback when no USB mic is attached. Hold B in chat after the bridge is up, or pick this WAV from Tools." }
+    ],
+    status: [
+      { id: "memory", title: "Memory", path: "console status", kind: "Status", body: "MEM1 free 6.1 MB with Needle v1 resident. MEM2 free 0.39 MB with the 32M chat model loaded. These figures match the earlier Ops Console sample, not a live read." },
+      { id: "storage", title: "Storage", path: "SD:/wai", kind: "Status", body: "Catalog is a directory scan. USB is the fallback root when SD is absent. The library stays on the card." },
+      { id: "resident", title: "Resident models", path: "MEM1 / MEM2", kind: "Status", body: "One chat or story model stays in MEM2. Needle v1 stays in MEM1 when local routing is on. Other .bin files stay on SD until a swap." }
+    ],
+    bridge: [
+      { id: "setup", title: "Bridge setup", path: "SD:/wai/config.ini", kind: "Config", body: "Bridge is off in this sample. Write [bridge] ip for the LAN PC or Jetson. Keep the Wii address as <WII_LAN_IP> in notes. Port 4310." },
+      { id: "voice", title: "Voice path", path: "SD:/wai/audio or USB mic", kind: "Config", body: "USB Audio Class 1 mic, or a WAV in SD:/wai/audio. Hold B in chat after the bridge answers. Needle 3, Whistle, and Mirage run on that host." },
+      { id: "ini", title: "config.ini", path: "SD:/wai/config.ini", kind: "Config", body: "[bridge] ip and port. [needle] layers, tau, local. local=tools loads Needle v1 at boot and runs it on the Tools screen." }
+    ],
+    models: [
+      { id: "minueza", title: "model.bin", path: "SD:/apps/wiillama/model.bin", kind: "Model", body: "Minueza-32M chat weights. Loaded into MEM2 at boot when this file is present. Generation waits for a chat prompt." },
+      { id: "stories", title: "stories15M.bin", path: "SD:/apps/wiillama/stories15M.bin", kind: "Model", body: "Story model. Discovered at boot by a 52-byte header read. Weights enter RAM only if this slot is activated." },
+      { id: "k260", title: "stories260K", path: "built into boot.dol", kind: "Model", body: "Fallback story model inside the DOL. Loaded only when no SD model activates." },
+      { id: "needle", title: "needle_v1_q4.wnl", path: "SD:/wai/models/needle_v1_q4.wnl", kind: "Model", body: "Needle v1 int4. Loaded into MEM1 at boot when [needle] local is tools or always. A tool request starts the ~25 s select." }
+    ]
+  };
+
+  function itemById(id) {
+    var keys = Object.keys(catalog);
+    for (var i = 0; i < keys.length; i++) {
+      var list = catalog[keys[i]];
+      for (var j = 0; j < list.length; j++) if (list[j].id === id) return { folder: keys[i], item: list[j] };
+    }
+    return null;
+  }
+
+  function recordHtml(item, emptyVision) {
+    if (emptyVision) {
+      return "<h3>Vision</h3><p class='ov-path'>SD:/wai/images</p><div class='ov-empty'>No picture is open. RAM holds no pixels. Point at a PNG or BMP, then press A. If the folder is empty, copy a picture to the card and open Images again.</div>";
+    }
+    var extra = item.preview ? "<div class='ov-thumb'>" + item.preview + "</div>" : "";
+    var setup = item.kind === "Config" ? "<div class='ov-setup'>No keyboard needed: D-pad to this record, A to keep it open, B to leave. USB keys remain optional.</div>" : "";
+    return "<h3>" + item.title + "</h3><p class='ov-kind'>" + item.kind + "</p><p class='ov-path'>" + item.path + "</p>" + extra + "<p>" + item.body + "</p><p>Only this record is in RAM. The rest of the catalog stays on SD.</p>" + setup;
+  }
+
+  var consoleDoc = document.getElementById("ov-console-doc");
+  var consoleRam = document.getElementById("ov-console-ram");
+  function markConsole(folder, id) {
+    root.querySelectorAll("[data-layout=console] [data-folder]").forEach(function (b) {
+      b.classList.toggle("is-on", b.getAttribute("data-folder") === folder && !id);
+    });
+    root.querySelectorAll("[data-layout=console] [data-id]").forEach(function (b) {
+      b.classList.toggle("is-on", b.getAttribute("data-id") === id);
+    });
+  }
+  function openConsoleFolder(folder) {
+    markConsole(folder, null);
+    if (folder === "images") {
+      consoleDoc.innerHTML = recordHtml(null, true);
+      consoleRam.textContent = "none";
+      return;
+    }
+    var first = catalog[folder][0];
+    openConsoleItem(first.id);
+  }
+  function openConsoleItem(id) {
+    var hit = itemById(id);
+    if (!hit) return;
+    markConsole(hit.folder, id);
+    consoleDoc.innerHTML = recordHtml(hit.item, false);
+    consoleRam.textContent = hit.item.title.replace(".md", "").replace(".png", "").replace(".bmp", "").replace(".wav", "").replace(".bin", "").replace(".wnl", "");
+  }
+  root.querySelectorAll("[data-layout=console] [data-folder]").forEach(function (btn) {
+    btn.addEventListener("click", function () { openConsoleFolder(btn.getAttribute("data-folder")); });
+  });
+  root.querySelectorAll("[data-layout=console] [data-id]").forEach(function (btn) {
+    btn.addEventListener("click", function () { openConsoleItem(btn.getAttribute("data-id")); });
+  });
+  openConsoleItem("note-1");
+
+  var ledgerCol = "notes";
+  var ledgerList = document.getElementById("ov-ledger-list");
+  var ledgerDoc = document.getElementById("ov-ledger-doc");
+  function fillLedger(col, openId) {
+    ledgerCol = col;
+    root.querySelectorAll("[data-col]").forEach(function (b) {
+      b.classList.toggle("is-on", b.getAttribute("data-col") === col);
+    });
+    ledgerList.innerHTML = "";
+    if (col === "images" && !openId) {
+      ledgerDoc.innerHTML = recordHtml(null, true);
+    }
+    catalog[col].forEach(function (item, i) {
+      var b = document.createElement("button");
+      b.type = "button";
+      b.textContent = item.title;
+      var selected = openId ? item.id === openId : (col !== "images" && i === 0);
+      if (selected) b.classList.add("is-on");
+      b.addEventListener("click", function () {
+        ledgerList.querySelectorAll("button").forEach(function (n) { n.classList.remove("is-on"); });
+        b.classList.add("is-on");
+        ledgerDoc.innerHTML = recordHtml(item, false);
+      });
+      ledgerList.appendChild(b);
+    });
+    if (col !== "images" && !openId) ledgerDoc.innerHTML = recordHtml(catalog[col][0], false);
+    if (openId) {
+      var hit = itemById(openId);
+      if (hit) ledgerDoc.innerHTML = recordHtml(hit.item, false);
+    }
+  }
+  root.querySelectorAll("[data-col]").forEach(function (btn) {
+    btn.addEventListener("click", function () { fillLedger(btn.getAttribute("data-col"), null); });
+  });
+  fillLedger("notes", "note-1");
+
+  var dockDoc = document.getElementById("ov-dock-doc");
+  var dockRam = document.getElementById("ov-dock-ram");
+  var dockIndex = document.getElementById("ov-dock-index");
+  function openDock(id, emptyVision) {
+    dockIndex.querySelectorAll("button").forEach(function (b) {
+      b.classList.toggle("is-on", b.getAttribute("data-id") === id);
+    });
+    if (emptyVision) {
+      dockDoc.innerHTML = recordHtml(null, true);
+      dockRam.textContent = "RAM empty";
+      return;
+    }
+    var hit = itemById(id);
+    if (!hit) return;
+    dockDoc.innerHTML = recordHtml(hit.item, false);
+    dockRam.textContent = "RAM " + hit.item.title;
+  }
+  ["notes", "images", "audio", "status", "bridge", "models"].forEach(function (folder) {
+    var g = document.createElement("div");
+    g.className = "ov-group";
+    g.textContent = folder;
+    dockIndex.appendChild(g);
+    if (folder === "images") {
+      var emptyBtn = document.createElement("button");
+      emptyBtn.type = "button";
+      emptyBtn.setAttribute("data-id", "vision-empty");
+      emptyBtn.textContent = "no picture open";
+      emptyBtn.addEventListener("click", function () { openDock("vision-empty", true); });
+      dockIndex.appendChild(emptyBtn);
+    }
+    catalog[folder].forEach(function (item) {
+      var b = document.createElement("button");
+      b.type = "button";
+      b.setAttribute("data-id", item.id);
+      b.textContent = item.title;
+      b.addEventListener("click", function () { openDock(item.id, false); });
+      dockIndex.appendChild(b);
+    });
+  });
+  openDock("note-1", false);
+
+  root.querySelectorAll("[role=tab]").forEach(function (tab) {
+    tab.addEventListener("click", function () {
+      root.querySelectorAll("[role=tab]").forEach(function (t) {
+        t.setAttribute("aria-selected", t === tab ? "true" : "false");
+      });
+      root.querySelectorAll("[role=tabpanel]").forEach(function (p) {
+        p.hidden = p.getAttribute("aria-labelledby") !== tab.id;
+      });
+    });
+  });
+})();
+</script>

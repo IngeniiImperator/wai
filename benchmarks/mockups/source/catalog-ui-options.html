@@ -1,0 +1,469 @@
+<div id="nc-catalog-opts">
+  <p class="nc-sr">Three NC-Deck catalog layouts for a 640 by 480 Wii screen. Assets stay on SD. RAM holds only the open item.</p>
+  <div class="nc-switch" role="tablist" aria-label="Catalog layout">
+    <button type="button" role="tab" id="tab-cabinet" aria-selected="true" aria-controls="pane-cabinet">Archive cabinet</button>
+    <button type="button" role="tab" id="tab-atlas" aria-selected="false" aria-controls="pane-atlas">Channel atlas</button>
+    <button type="button" role="tab" id="tab-console" aria-selected="false" aria-controls="pane-console">Ops console</button>
+  </div>
+
+  <section class="nc-pane" id="pane-cabinet" role="tabpanel" aria-labelledby="tab-cabinet">
+    <div class="nc-copy">
+      <h2>Archive cabinet</h2>
+      <p>A filing cabinet for SD. Left rail picks a drawer, the middle lists files on the card, the right pane opens one record. Best first build for the live review, because saved notes become visible without a keyboard.</p>
+    </div>
+    <div class="nc-bezel">
+      <div class="nc-screen" data-ui="cabinet">
+        <header class="nc-head">
+          <span class="nc-title">CATALOG // SD:/wai</span>
+          <span class="nc-meta">RAM 1 ITEM</span>
+        </header>
+        <div class="nc-cab">
+          <nav class="nc-rail" aria-label="Drawers">
+            <button type="button" class="is-on" data-drawer="notes">Notes</button>
+            <button type="button" data-drawer="images">Images</button>
+            <button type="button" data-drawer="audio">Audio</button>
+            <button type="button" data-drawer="status">Status</button>
+            <button type="button" data-drawer="bridge">Bridge</button>
+          </nav>
+          <div class="nc-list" id="cab-list"></div>
+          <article class="nc-inspect" id="cab-inspect"></article>
+        </div>
+        <footer class="nc-foot">
+          <span>B Deck</span>
+          <span>A Open</span>
+          <span>+/- Scroll</span>
+          <span>SD holds the library</span>
+        </footer>
+      </div>
+    </div>
+  </section>
+
+  <section class="nc-pane" id="pane-atlas" role="tabpanel" aria-labelledby="tab-atlas" hidden>
+    <div class="nc-copy">
+      <h2>Channel atlas</h2>
+      <p>A second Wii-style home grid. Each tile is a collection on SD, with a count. Open a tile to browse that drawer. Familiar if the current home screen already feels right, slower when you need to jump from a note to a picture.</p>
+    </div>
+    <div class="nc-bezel">
+      <div class="nc-screen" data-ui="atlas">
+        <header class="nc-head">
+          <span class="nc-title">ATLAS // COLLECTIONS</span>
+          <span class="nc-meta">SD:/wai</span>
+        </header>
+        <div class="nc-atlas" id="atlas-grid"></div>
+        <div class="nc-atlas-detail" id="atlas-detail"></div>
+        <footer class="nc-foot">
+          <span>B Deck</span>
+          <span>A Open collection</span>
+          <span>D-pad move</span>
+          <span>Counts read from SD</span>
+        </footer>
+      </div>
+    </div>
+  </section>
+
+  <section class="nc-pane" id="pane-console" role="tabpanel" aria-labelledby="tab-console" hidden>
+    <div class="nc-copy">
+      <h2>Ops console</h2>
+      <p>Three columns: SD tree, the open record, and live machine state. Strongest for breaking information apart. Tightest on 640x480, so labels stay short and the tree shows one folder at a time.</p>
+    </div>
+    <div class="nc-bezel">
+      <div class="nc-screen" data-ui="console">
+        <header class="nc-head">
+          <span class="nc-title">OPS // CATALOG</span>
+          <span class="nc-meta">NEEDLE READY</span>
+        </header>
+        <div class="nc-ops">
+          <nav class="nc-tree" aria-label="SD tree">
+            <button type="button" class="is-on" data-node="notes">notes/</button>
+            <button type="button" data-node="images">images/</button>
+            <button type="button" data-node="audio">audio/</button>
+            <button type="button" data-node="models">models/</button>
+            <button type="button" data-node="config">config.ini</button>
+          </nav>
+          <article class="nc-doc" id="ops-doc"></article>
+          <aside class="nc-tele" aria-label="Machine state">
+            <div><span>MEM1</span><b>6.1 MB</b></div>
+            <div><span>MEM2</span><b>0.39 MB</b></div>
+            <div><span>Needle</span><b>MEM1</b></div>
+            <div><span>Bridge</span><b class="warn">OFF</b></div>
+            <div><span>Mic</span><b>WAV SD</b></div>
+            <div><span>Timer</span><b>idle</b></div>
+            <p>Voice needs SD:/wai/config.ini bridge IP, then a USB mic or a WAV on the card.</p>
+          </aside>
+        </div>
+        <footer class="nc-foot">
+          <span>B Back</span>
+          <span>A Open</span>
+          <span>1 Tree</span>
+          <span>2 Telemetry</span>
+        </footer>
+      </div>
+    </div>
+  </section>
+</div>
+
+<style>
+#nc-catalog-opts {
+  --void: #07080F;
+  --panel: #0C0F1C;
+  --panel2: #13192E;
+  --line: #1B2238;
+  --yellow: #FCEE0A;
+  --cyan: #00F0FF;
+  --green: #00FF9F;
+  --amber: #FFB000;
+  --coral: #FF4D6D;
+  --fg: #E8F1F5;
+  --muted: #9AABC4;
+  --silver: #D5E1EA;
+  color: var(--fg);
+  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+#nc-catalog-opts .nc-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
+#nc-catalog-opts .nc-switch {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+#nc-catalog-opts .nc-switch button {
+  appearance: none;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--silver);
+  padding: 8px 12px;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+#nc-catalog-opts .nc-switch button[aria-selected="true"] {
+  border-color: var(--yellow);
+  color: var(--yellow);
+  background: #14182A;
+}
+#nc-catalog-opts .nc-copy h2 {
+  margin: 0 0 6px;
+  font-size: 18px;
+  font-weight: 500;
+  color: var(--yellow);
+}
+#nc-catalog-opts .nc-copy p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.45;
+  max-width: 72ch;
+}
+#nc-catalog-opts .nc-bezel {
+  background: #05060C;
+  padding: 10px;
+  overflow: auto;
+}
+#nc-catalog-opts .nc-screen {
+  width: 640px;
+  height: 480px;
+  background: var(--void);
+  color: var(--fg);
+  display: flex;
+  flex-direction: column;
+  border: 1px solid #243056;
+  box-sizing: border-box;
+}
+#nc-catalog-opts .nc-head,
+#nc-catalog-opts .nc-foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0 14px;
+  height: 36px;
+  background: #0B1020;
+  border-bottom: 1px solid var(--line);
+  font-size: 12px;
+  letter-spacing: 0.04em;
+}
+#nc-catalog-opts .nc-foot {
+  border-bottom: 0;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  gap: 12px;
+  justify-content: flex-start;
+}
+#nc-catalog-opts .nc-title { color: var(--cyan); }
+#nc-catalog-opts .nc-meta { color: var(--yellow); }
+#nc-catalog-opts .nc-cab {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 108px 196px 1fr;
+  min-height: 0;
+}
+#nc-catalog-opts .nc-rail,
+#nc-catalog-opts .nc-tree {
+  display: flex;
+  flex-direction: column;
+  background: #090C16;
+  border-right: 1px solid var(--line);
+}
+#nc-catalog-opts .nc-rail button,
+#nc-catalog-opts .nc-tree button,
+#nc-catalog-opts .nc-row {
+  appearance: none;
+  border: 0;
+  border-bottom: 1px solid #12182A;
+  background: transparent;
+  color: var(--silver);
+  text-align: left;
+  padding: 10px 10px;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+#nc-catalog-opts .nc-rail button.is-on,
+#nc-catalog-opts .nc-tree button.is-on,
+#nc-catalog-opts .nc-row.is-on {
+  background: var(--yellow);
+  color: var(--void);
+}
+#nc-catalog-opts .nc-list {
+  overflow: auto;
+  background: #080B14;
+  border-right: 1px solid var(--line);
+}
+#nc-catalog-opts .nc-inspect,
+#nc-catalog-opts .nc-doc,
+#nc-catalog-opts .nc-atlas-detail {
+  padding: 12px;
+  overflow: auto;
+  font-size: 12px;
+  line-height: 1.45;
+}
+#nc-catalog-opts .nc-inspect h3,
+#nc-catalog-opts .nc-doc h3,
+#nc-catalog-opts .nc-atlas-detail h3 {
+  margin: 0 0 8px;
+  font-size: 13px;
+  color: var(--cyan);
+  font-weight: 500;
+}
+#nc-catalog-opts .nc-inspect p,
+#nc-catalog-opts .nc-doc p,
+#nc-catalog-opts .nc-atlas-detail p {
+  margin: 0 0 8px;
+  color: var(--silver);
+}
+#nc-catalog-opts .nc-path {
+  color: var(--amber);
+  font-size: 11px;
+}
+#nc-catalog-opts .nc-atlas {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  padding: 12px 14px 8px;
+}
+#nc-catalog-opts .nc-tile {
+  appearance: none;
+  border: 1px solid var(--line);
+  background: #10162B;
+  color: var(--fg);
+  min-height: 92px;
+  padding: 10px;
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+}
+#nc-catalog-opts .nc-tile.is-on {
+  border-color: var(--yellow);
+  box-shadow: inset 0 0 0 1px var(--cyan);
+}
+#nc-catalog-opts .nc-tile b {
+  display: block;
+  color: var(--yellow);
+  font-size: 13px;
+  font-weight: 500;
+  margin-bottom: 6px;
+}
+#nc-catalog-opts .nc-tile span {
+  color: var(--muted);
+  font-size: 11px;
+}
+#nc-catalog-opts .nc-atlas-detail {
+  margin: 0 14px 8px;
+  border: 1px solid var(--line);
+  background: #0A0E1A;
+  min-height: 118px;
+}
+#nc-catalog-opts .nc-ops {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 118px 1fr 168px;
+  min-height: 0;
+}
+#nc-catalog-opts .nc-tele {
+  border-left: 1px solid var(--line);
+  background: #090C16;
+  padding: 10px;
+  font-size: 11px;
+}
+#nc-catalog-opts .nc-tele div {
+  display: flex;
+  justify-content: space-between;
+  padding: 6px 0;
+  border-bottom: 1px solid #12182A;
+  color: var(--muted);
+}
+#nc-catalog-opts .nc-tele b { color: var(--green); font-weight: 500; }
+#nc-catalog-opts .nc-tele b.warn { color: var(--coral); }
+#nc-catalog-opts .nc-tele p {
+  margin: 10px 0 0;
+  color: var(--amber);
+  line-height: 1.4;
+}
+#nc-catalog-opts .nc-thumb {
+  height: 72px;
+  margin: 8px 0;
+  background: #12182A;
+  border: 1px solid var(--line);
+  color: var(--muted);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+}
+</style>
+
+<script>
+(function () {
+  var root = document.getElementById("nc-catalog-opts");
+  var data = {
+    notes: [
+      { id: "note-1.md", title: "note-1", body: "Buy milk and eggs. Saved from Tools, still on SD." },
+      { id: "note-2.md", title: "note-2", body: "Ask about the picture after Vision reads it." },
+      { id: "groceries.md", title: "groceries", body: "Rice, tea, batteries for the Wiimote." }
+    ],
+    images: [
+      { id: "scan.png", title: "scan.png", body: "Preview loads from SD. Full pixels stay on the card until opened." },
+      { id: "label.bmp", title: "label.bmp", body: "BMP already works. JPEG would land in this same drawer." }
+    ],
+    audio: [
+      { id: "clip.wav", title: "clip.wav", body: "Voice fallback when no USB mic is attached. File stays on SD." }
+    ],
+    status: [
+      { id: "memory", title: "Memory", body: "MEM1 free 6.1 MB. MEM2 free 0.39 MB with the 32M chat model loaded." },
+      { id: "storage", title: "Storage", body: "Catalog index is a directory scan of SD:/wai. USB is the fallback root." },
+      { id: "needle", title: "Needle v1", body: "Ready in MEM1. Local tool router, about 25 s per call." }
+    ],
+    bridge: [
+      { id: "why", title: "Bridge off", body: "Set [bridge] ip in SD:/wai/config.ini to the LAN PC or Jetson." },
+      { id: "voice", title: "Voice path", body: "USB Audio Class 1 mic, or a WAV in SD:/wai/audio. Hold B in chat after the bridge is up." }
+    ],
+    models: [
+      { id: "needle", title: "needle_v1_q4.wnl", body: "16.58 MB on SD, loaded into MEM1 at boot." }
+    ],
+    config: [
+      { id: "ini", title: "config.ini", body: "[bridge] ip and port. [needle] layers, tau, local." }
+    ]
+  };
+
+  function fillList(el, items, onPick) {
+    el.innerHTML = "";
+    items.forEach(function (item, i) {
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "nc-row" + (i === 0 ? " is-on" : "");
+      b.textContent = item.title;
+      b.addEventListener("click", function () {
+        Array.prototype.forEach.call(el.querySelectorAll(".nc-row"), function (n) { n.classList.remove("is-on"); });
+        b.classList.add("is-on");
+        onPick(item);
+      });
+      el.appendChild(b);
+    });
+    if (items[0]) onPick(items[0]);
+  }
+
+  function showInspect(el, item, path) {
+    el.innerHTML = "<h3>" + item.title + "</h3><p class='nc-path'>" + path + "/" + item.id + "</p><p>" + item.body + "</p><p>Only this record is in RAM. The rest of the drawer stays on SD.</p>";
+  }
+
+  var cabList = document.getElementById("cab-list");
+  var cabInspect = document.getElementById("cab-inspect");
+  var drawer = "notes";
+  function openDrawer(name) {
+    drawer = name;
+    fillList(cabList, data[name], function (item) {
+      showInspect(cabInspect, item, "SD:/wai/" + (name === "status" || name === "bridge" ? "" : name));
+    });
+  }
+  root.querySelectorAll("[data-drawer]").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      root.querySelectorAll("[data-drawer]").forEach(function (n) { n.classList.remove("is-on"); });
+      btn.classList.add("is-on");
+      openDrawer(btn.getAttribute("data-drawer"));
+    });
+  });
+  openDrawer("notes");
+
+  var tiles = [
+    { key: "notes", name: "NOTES", sub: "3 files on SD" },
+    { key: "images", name: "IMAGES", sub: "2 files on SD" },
+    { key: "audio", name: "AUDIO", sub: "1 WAV on SD" },
+    { key: "status", name: "STATUS", sub: "memory, SD, Needle" },
+    { key: "bridge", name: "BRIDGE", sub: "config and voice" },
+    { key: "models", name: "MODELS", sub: "Needle pack on SD" }
+  ];
+  var grid = document.getElementById("atlas-grid");
+  var atlasDetail = document.getElementById("atlas-detail");
+  function openAtlas(tile) {
+    var items = data[tile.key];
+    atlasDetail.innerHTML = "<h3>" + tile.name + "</h3><p class='nc-path'>SD:/wai/" + tile.key + "</p><p>" + items[0].title + ": " + items[0].body + "</p><p>A opens the first file. The tile count is read from the card, not kept as a RAM library.</p>";
+  }
+  tiles.forEach(function (tile, i) {
+    var b = document.createElement("button");
+    b.type = "button";
+    b.className = "nc-tile" + (i === 0 ? " is-on" : "");
+    b.innerHTML = "<b>" + tile.name + "</b><span>" + tile.sub + "</span>";
+    b.addEventListener("click", function () {
+      grid.querySelectorAll(".nc-tile").forEach(function (n) { n.classList.remove("is-on"); });
+      b.classList.add("is-on");
+      openAtlas(tile);
+    });
+    grid.appendChild(b);
+    if (i === 0) openAtlas(tile);
+  });
+
+  var opsDoc = document.getElementById("ops-doc");
+  function openNode(name) {
+    var items = data[name] || data.notes;
+    var item = items[0];
+    var extra = name === "images" ? "<div class='nc-thumb'>preview from SD, 288 x 216</div>" : "";
+    opsDoc.innerHTML = "<h3>" + item.title + "</h3><p class='nc-path'>SD:/wai/" + name + "</p>" + extra + "<p>" + item.body + "</p>";
+  }
+  root.querySelectorAll("[data-node]").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      root.querySelectorAll("[data-node]").forEach(function (n) { n.classList.remove("is-on"); });
+      btn.classList.add("is-on");
+      openNode(btn.getAttribute("data-node"));
+    });
+  });
+  openNode("notes");
+
+  root.querySelectorAll("[role=tab]").forEach(function (tab) {
+    tab.addEventListener("click", function () {
+      root.querySelectorAll("[role=tab]").forEach(function (t) {
+        t.setAttribute("aria-selected", t === tab ? "true" : "false");
+      });
+      root.querySelectorAll("[role=tabpanel]").forEach(function (p) {
+        p.hidden = p.getAttribute("aria-labelledby") !== tab.id;
+      });
+    });
+  });
+})();
+</script>

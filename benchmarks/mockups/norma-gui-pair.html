@@ -1,0 +1,2457 @@
+<!doctype html><html><head><meta charset='utf-8'><title>norma-gui-pair</title><style>html,body{margin:0;background:#111;color:#eee}</style></head><body><div id="ncd-pair">
+<style>
+#ncd-pair{--v:#07080F;--p:#0E1424;--p2:#151D32;--ln:#2C3B5E;--tx:#E4EEF8;--mu:#9FB0C6;--y:#FCEE0A;--c:#00F0FF;--g:#00FF9F;--r:#FF003C;--rt:#FF6B86;--vi:#D977FF;--am:#FFB000;box-sizing:border-box;max-width:720px;margin:0 auto;padding:12px;background:#0A0D16;color:var(--tx);font:15px/1.35 "JetBrains Mono",ui-monospace,"DejaVu Sans Mono",Menlo,Consolas,monospace;border-radius:10px}
+#ncd-pair *{box-sizing:border-box}
+#ncd-pair [hidden]{display:none!important}
+#ncd-pair button{font:inherit;color:inherit;cursor:pointer;margin:0}
+#ncd-pair .ncd-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+#ncd-pair .ncd-bar{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin:0 0 10px}
+#ncd-pair .ncd-bar .lb{font-size:14px;color:var(--mu);margin-right:6px}
+#ncd-pair .seg{display:inline-flex;align-items:center}
+#ncd-pair .seg button,#ncd-pair .tg{font-size:14px;padding:6px 10px;background:#121a2e;border:1px solid #34456c;color:var(--tx);min-height:34px}
+#ncd-pair .seg button+button{border-left:0}
+#ncd-pair .seg button:first-of-type{border-radius:6px 0 0 6px}
+#ncd-pair .seg button:last-of-type{border-radius:0 6px 6px 0}
+#ncd-pair .tg{border-radius:6px}
+#ncd-pair .seg button[aria-pressed="true"],#ncd-pair .tg[aria-pressed="true"]{background:var(--c);border-color:var(--c);color:var(--v);font-weight:700}
+#ncd-pair button:focus-visible,#ncd-pair [tabindex]:focus-visible{outline:3px solid var(--y);outline-offset:2px}
+#ncd-pair .ncd-fit{position:relative;margin:0 auto;box-shadow:0 0 0 2px #1d2947,0 0 0 8px #05070c;border-radius:2px}
+#ncd-pair .ncd-st{position:absolute;left:0;top:0;width:640px;height:480px;transform-origin:0 0;background:var(--v);overflow:hidden;cursor:none;outline:none;color:var(--tx);font-size:15px;line-height:1.3}
+#ncd-pair .ncd-st:focus-visible{outline:2px solid var(--y);outline-offset:-2px}
+#ncd-pair .g{position:absolute;left:0;top:0;width:640px;height:480px}
+#ncd-pair .ncd-safe{position:absolute;left:24px;top:20px;width:592px;height:440px;border:1px dashed #FF6B86;pointer-events:none;z-index:60}
+#ncd-pair .ncd-ret{position:absolute;left:0;top:0;width:24px;height:24px;border:2px solid var(--vi);border-radius:50%;pointer-events:none;z-index:70}
+#ncd-pair .ncd-ret::after{content:"";position:absolute;left:9px;top:9px;width:4px;height:4px;background:var(--vi);border-radius:50%}
+#ncd-pair .ncd-keys{font-size:14px;color:var(--mu);margin:12px 0 8px}
+#ncd-pair .ncd-lawh{font-size:14px;font-weight:700;margin:14px 0 6px;color:var(--tx)}
+#ncd-pair .ncd-lawlist{display:flex;flex-wrap:wrap;gap:6px}
+#ncd-pair .lawb{font-size:14px;padding:5px 9px;background:#121a2e;border:1px solid #34456c;border-radius:6px;color:var(--tx)}
+#ncd-pair .lawb[aria-pressed="true"]{background:var(--vi);border-color:var(--vi);color:var(--v);font-weight:700}
+#ncd-pair .ncd-lawnote{font-size:14px;min-height:42px;margin:8px 0 4px;color:var(--tx)}
+#ncd-pair .ncd-notapp{font-size:14px;color:var(--mu);margin:4px 0 0}
+#ncd-pair .ncd-data{font-size:14px;color:var(--mu);margin:8px 0 0}
+#ncd-pair .lawhi{outline:2px dashed var(--vi)!important;outline-offset:2px}
+
+#ncd-pair .ln{margin:0;font-size:15px;line-height:20px}
+#ncd-pair .ln.mute,#ncd-pair .mute{color:var(--mu)}
+#ncd-pair .ln.ok{color:var(--g)}
+#ncd-pair .ln.amber,#ncd-pair .amber{color:var(--am)}
+#ncd-pair .ln.red,#ncd-pair .red{color:var(--rt)}
+#ncd-pair .meta{margin:0;font-size:14px;line-height:18px;color:var(--mu)}
+#ncd-pair .ft{margin:0;font-size:19px;line-height:24px;font-weight:700;color:var(--c)}
+#ncd-pair .ft.amber{color:var(--am)}
+#ncd-pair .ft.red{color:var(--rt)}
+#ncd-pair .ft.green{color:var(--g)}
+#ncd-pair .fb{display:flex;flex-direction:column;gap:6px;min-height:0}
+#ncd-pair .ntext{font-size:19px;line-height:25px;overflow-y:auto;max-height:150px;scrollbar-width:thin;scrollbar-color:#34456c transparent}
+#ncd-pair .rlab{margin:2px 0 0;font-size:14px;color:var(--mu);font-weight:700}
+#ncd-pair .res{margin:0;font-size:19px;line-height:25px;color:var(--vi)}
+#ncd-pair .big{margin:0;font-size:32px;line-height:40px;font-weight:700;color:var(--tx);font-variant-numeric:tabular-nums}
+#ncd-pair .big.mute{color:var(--mu)}
+#ncd-pair .big.blink{color:var(--am);animation:ncdb 1s steps(2) infinite}
+@keyframes ncdb{50%{opacity:.3}}
+#ncd-pair .bd{display:inline-block;min-width:20px;height:20px;line-height:20px;margin-left:6px;padding:0 4px;border-radius:5px;background:#2a3858;color:var(--tx);font-size:14px;font-weight:700;text-align:center;font-style:normal}
+#ncd-pair .f.ch .bd{background:var(--v);color:var(--y)}
+#ncd-pair .lp{display:inline-block;width:12px;height:12px;flex:none;margin-right:6px;background:var(--mu);border-radius:50%;vertical-align:-1px}
+#ncd-pair .lp.ok{background:var(--g)}
+#ncd-pair .lp.warn{background:var(--am);border-radius:2px;transform:rotate(45deg) scale(.85)}
+#ncd-pair .lp.bad{background:var(--r);border-radius:2px}
+#ncd-pair .lp.idle{background:transparent;border:2px solid #6b7c96}
+#ncd-pair .f.ch .lp.ok,#ncd-pair .f.vb .lp.ok,#ncd-pair .f.mrow .lp.ok,#ncd-pair .f.nrow .lp.ok,#ncd-pair .f.arow .lp.ok,#ncd-pair .f.ftab .lp.ok{background:#00633f}
+#ncd-pair .f.ch .lp.warn,#ncd-pair .f.vb .lp.warn,#ncd-pair .f.mrow .lp.warn,#ncd-pair .f.nrow .lp.warn,#ncd-pair .f.arow .lp.warn,#ncd-pair .f.ftab .lp.warn{background:#7a4a00}
+#ncd-pair .f.ch .lp.bad,#ncd-pair .f.vb .lp.bad,#ncd-pair .f.mrow .lp.bad,#ncd-pair .f.nrow .lp.bad,#ncd-pair .f.arow .lp.bad,#ncd-pair .f.ftab .lp.bad{background:#8a0020}
+#ncd-pair .f.ch .lp.idle,#ncd-pair .f.vb .lp.idle,#ncd-pair .f.mrow .lp.idle,#ncd-pair .f.nrow .lp.idle,#ncd-pair .f.arow .lp.idle,#ncd-pair .f.ftab .lp.idle{background:transparent;border-color:#3d3a00}
+#ncd-pair .kv{display:flex;align-items:flex-start;min-height:28px;padding-top:4px;font-size:15px;line-height:20px}
+#ncd-pair .kv .k{width:92px;flex:none;color:var(--mu);font-size:14px}
+#ncd-pair .kv .v{min-width:0;overflow-wrap:anywhere}
+#ncd-pair .kv .lp{margin-top:4px}
+#ncd-pair .chain{display:flex;align-items:stretch}
+#ncd-pair .nd{flex:1 1 0;min-width:0;border:2px solid #3c4d70;background:var(--p);padding:3px 2px;text-align:center;line-height:17px}
+#ncd-pair .nd b{display:block;font-size:14px}
+#ncd-pair .nd span{display:block;font-size:14px;color:var(--mu)}
+#ncd-pair .nd.ok{border-color:var(--g)}
+#ncd-pair .nd.ok b{color:var(--g)}
+#ncd-pair .nd.warn{border-color:var(--am)}
+#ncd-pair .nd.warn b{color:var(--am)}
+#ncd-pair .nd.bad{border-color:var(--r);background:#2a0a14}
+#ncd-pair .nd.bad b,#ncd-pair .nd.bad span{color:var(--rt)}
+#ncd-pair .nd.idle{border-style:dashed}
+#ncd-pair .lk{flex:0 0 10px;align-self:center;height:3px;background:#3c4d70}
+#ncd-pair .lk.ok{background:var(--g)}
+#ncd-pair .steps{margin:0;padding-left:22px;font-size:15px;line-height:20px}
+#ncd-pair .bar{height:12px;background:#18223a;border:1px solid #34456c}
+#ncd-pair .bar i{display:block;height:100%;background:var(--c)}
+#ncd-pair .pictop{display:flex;gap:12px;align-items:flex-start}
+#ncd-pair .pic{flex:none;width:144px;height:88px;border:2px solid var(--c);background:repeating-linear-gradient(135deg,#0d1a26 0 10px,#0a121c 10px 20px);display:flex;align-items:flex-end;padding:4px 6px}
+#ncd-pair .pic span{font-size:14px;color:var(--c);font-weight:700}
+#ncd-pair .pside{display:flex;flex-direction:column;gap:2px;min-width:0}
+
+#ncd-pair .ch{height:44px;min-width:44px;padding:0 10px;display:inline-flex;align-items:center;justify-content:center;white-space:nowrap;font-size:14px;font-weight:700;background:var(--p2);border:2px solid var(--ln);color:var(--tx);border-radius:4px}
+#ncd-pair .ch.cy{border-color:var(--c);color:var(--c)}
+#ncd-pair .ch.dng{border-color:var(--am);color:var(--am)}
+#ncd-pair .f.ch,#ncd-pair .f.vb,#ncd-pair .f.kk,#ncd-pair .f.ok-k,#ncd-pair .f.mrow,#ncd-pair .f.nrow,#ncd-pair .f.arow,#ncd-pair .f.ftab,#ncd-pair .f.fchip,#ncd-pair .f.ok-cancel{background:var(--y);border-color:var(--y);color:var(--v)}
+#ncd-pair .f.hd,#ncd-pair .f.sp{outline:3px solid var(--y);outline-offset:-3px;background:#1d1c06}
+#ncd-pair .f.nrow .age,#ncd-pair .f.nrow .ex,#ncd-pair .f.mrow .m2,#ncd-pair .f.vb .vw,#ncd-pair .f.ftab .fc,#ncd-pair .f.fchip span,#ncd-pair .f.arow span{color:#2b2900}
+#ncd-pair .f.arow .red{color:#7a0017}
+#ncd-pair .p{transform:translateY(2px);filter:brightness(1.3)}
+
+#ncd-pair .g1-head{position:absolute;left:24px;top:20px;width:592px;height:28px;display:flex;align-items:center;gap:12px}
+#ncd-pair .brand{font-size:19px;color:var(--c);letter-spacing:1px}
+#ncd-pair .hand{flex:1;min-width:0;text-align:right;font-size:14px;color:var(--vi);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#ncd-pair .tb{flex:none;height:24px;line-height:20px;padding:0 8px;border:2px solid var(--c);color:var(--c);font-size:14px;font-weight:700;background:var(--v)}
+#ncd-pair .tb.warn{border-color:var(--am);color:var(--am)}
+#ncd-pair .tb.done{background:var(--am);border-color:var(--am);color:var(--v);animation:ncdb 1s steps(2) infinite}
+#ncd-pair .g1-sheet{position:absolute;left:24px;top:52px;width:592px;height:226px;padding:8px 12px;background:var(--p);border:2px solid var(--ln);overflow:hidden}
+#ncd-pair .kmode .g1-sheet{height:76px;padding:4px 12px}
+#ncd-pair .g1-line{position:absolute;left:24px;top:284px;width:592px;height:44px;display:flex;align-items:center;gap:8px;padding:0 10px;border:2px solid var(--c);background:#04141a;overflow:hidden}
+#ncd-pair .kmode .g1-line{top:134px}
+#ncd-pair .prompt{flex:none;width:0;height:0;border:8px solid transparent;border-left:12px solid var(--c);border-right:0}
+#ncd-pair .tk{flex:none;padding:2px 8px;border:1px solid #2b7c86;color:var(--c);font-size:15px;font-weight:700}
+#ncd-pair .tk.vv{background:var(--c);color:var(--v);border-color:var(--c)}
+#ncd-pair .ph{color:var(--mu);font-size:15px;white-space:nowrap}
+#ncd-pair .lmsg{margin-left:auto;max-width:330px;text-align:right;font-size:14px;line-height:16px;color:var(--am)}
+#ncd-pair .cu{display:inline-block;flex:none;width:9px;height:18px;background:var(--c);animation:ncdb 1s steps(2) infinite}
+#ncd-pair .cex{font-size:19px;font-weight:700;white-space:pre;color:var(--tx)}
+#ncd-pair .cpv{margin-left:auto;font-size:19px;color:var(--g);font-weight:700}
+#ncd-pair .g1-tray{position:absolute;left:24px;top:334px;width:592px;height:44px;display:flex;gap:4px}
+#ncd-pair .g1-tray .ch{flex:1 1 auto;min-width:0;padding:0 6px}
+#ncd-pair .traynote{margin:0;align-self:center;color:var(--mu);font-size:15px}
+#ncd-pair .g1-keys{position:absolute;left:24px;top:184px;width:592px;height:194px}
+#ncd-pair .g1-verbs{position:absolute;left:24px;top:384px;width:592px;height:44px;display:flex;gap:4px}
+#ncd-pair .vb{flex:1 1 0;min-width:0;height:44px;padding:2px 4px;display:flex;flex-direction:column;align-items:center;justify-content:center;background:var(--p2);border:2px solid var(--ln);border-radius:4px;line-height:15px}
+#ncd-pair .vb.on{border-color:var(--c)}
+#ncd-pair .vt{font-size:14px;font-weight:700;display:flex;align-items:center;white-space:nowrap}
+#ncd-pair .vt .lp{margin-right:5px}
+#ncd-pair .vw{font-size:14px;color:var(--mu);white-space:nowrap}
+#ncd-pair .g1-hint,#ncd-pair .g2-hint{position:absolute;left:24px;top:434px;width:592px;height:26px;display:flex;gap:16px;align-items:center;font-size:14px;color:var(--mu)}
+#ncd-pair .g1-hint .bd,#ncd-pair .g2-hint .bd{margin:0 6px 0 0}
+#ncd-pair .hi{display:inline-flex;align-items:center}
+#ncd-pair .rows{display:flex;flex-direction:column;gap:4px;overflow-y:auto;max-height:164px;scrollbar-width:thin;scrollbar-color:#34456c transparent}
+#ncd-pair .nrow{flex:none;height:36px;display:flex;align-items:center;gap:10px;padding:0 10px;background:var(--p2);border:2px solid var(--ln);text-align:left;border-radius:4px}
+#ncd-pair .nrow b{width:150px;flex:none;color:var(--c);font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#ncd-pair .f.nrow b{color:var(--v)}
+#ncd-pair .nrow .age{width:52px;flex:none;color:var(--mu);font-size:14px}
+#ncd-pair .nrow .ex{flex:1;min-width:0;color:var(--tx);font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#ncd-pair .peek{padding:6px 10px;border:2px dashed #4a3a6a;background:#120d1c;min-height:92px}
+#ncd-pair .pk{display:block;font-size:14px;color:var(--vi)}
+#ncd-pair .pt{margin:4px 0 0;font-size:19px;line-height:24px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;color:var(--tx)}
+#ncd-pair .arow{height:44px;display:flex;align-items:center;gap:6px;padding:0 10px;background:var(--p2);border:2px solid var(--ln);border-radius:4px;text-align:left;font-size:15px;width:100%;margin-top:2px}
+#ncd-pair .stl{margin-top:auto;color:var(--mu);font-size:14px}
+#ncd-pair .g1-sheet>.fb{height:100%}
+
+#ncd-pair .kpad{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+#ncd-pair .kk{height:44px;padding:0;background:var(--p2);border:2px solid var(--ln);border-radius:4px;font-size:19px;font-weight:700;color:var(--tx)}
+#ncd-pair .kk.op{color:var(--c);background:#0a1f27}
+#ncd-pair .kk.fn{color:var(--mu)}
+#ncd-pair .kk.eq{background:var(--c);border-color:var(--c);color:var(--v)}
+#ncd-pair .kk.f,#ncd-pair .kk.op.f,#ncd-pair .kk.fn.f,#ncd-pair .kk.eq.f{background:var(--y);border-color:var(--y);color:var(--v)}
+#ncd-pair .tape{display:flex;flex-direction:column;gap:2px}
+#ncd-pair .tl{margin:0;font-size:15px;line-height:20px;color:var(--mu)}
+#ncd-pair .mrow{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:1px;width:100%;height:52px;padding:0 10px;background:var(--p2);border:2px solid var(--ln);border-radius:4px;text-align:left;line-height:18px}
+#ncd-pair .m1{display:flex;align-items:center;font-size:15px}
+#ncd-pair .m1 b{font-size:15px}
+#ncd-pair .m1 em{margin-left:10px;font-style:normal;font-size:14px;color:var(--g);font-weight:700}
+#ncd-pair .f.mrow .m1 em{color:#004d2c}
+#ncd-pair .m2{font-size:14px;color:var(--mu);padding-left:18px}
+
+#ncd-pair .ncd-osk,#ncd-pair .ncd-chat{position:absolute;left:0;top:0;width:640px;height:480px;background:var(--v);padding:20px 24px;z-index:30}
+#ncd-pair .ncd-chat{z-index:20}
+#ncd-pair .ok-top{display:flex;justify-content:space-between;align-items:center;height:44px}
+#ncd-pair .ok-t{font-size:19px;color:var(--c)}
+#ncd-pair .ok-cancel{width:110px}
+#ncd-pair .ok-field{height:52px;margin:8px 0;padding:0 12px;display:flex;align-items:center;border:2px solid var(--c);background:#04141a;overflow:hidden;white-space:pre}
+#ncd-pair .ok-tx{font-size:19px;font-weight:700}
+#ncd-pair .ok-msg{font-size:15px;color:var(--am)}
+#ncd-pair .ok-grid{display:grid;grid-template-columns:repeat(10,1fr);gap:6px}
+#ncd-pair .ok-k{height:44px;padding:0;background:var(--p2);border:2px solid var(--ln);border-radius:4px;font-size:19px;font-weight:700;color:var(--tx)}
+#ncd-pair .ok-fn{font-size:14px}
+#ncd-pair .ok-go{border-color:var(--c);color:var(--c)}
+#ncd-pair .ok-note{margin:10px 0 0;font-size:14px;color:var(--mu)}
+#ncd-pair .ch-top{display:flex;justify-content:space-between;height:28px;align-items:center}
+#ncd-pair .ch-top b{font-size:19px;color:var(--c)}
+#ncd-pair .ch-top span{font-size:14px;color:var(--vi)}
+#ncd-pair .ch-box{height:300px;margin:8px 0;padding:10px;border:2px solid var(--ln);background:var(--p);display:flex;flex-direction:column;gap:8px;overflow:hidden}
+#ncd-pair .cx{padding:6px 10px;border:2px solid var(--c);background:#04141a;display:flex;flex-direction:column;gap:2px}
+#ncd-pair .cx b{font-size:14px;color:var(--c)}
+#ncd-pair .cx span{font-size:15px}
+#ncd-pair .cm{margin:0;font-size:19px;line-height:25px}
+#ncd-pair .dots{display:flex;gap:6px}
+#ncd-pair .dots i{width:10px;height:10px;border-radius:50%;background:var(--vi);animation:ncdb 1s steps(2) infinite}
+#ncd-pair .dots i:nth-child(2){animation-delay:.2s}
+#ncd-pair .dots i:nth-child(3){animation-delay:.4s}
+#ncd-pair .ch-btns{display:flex;gap:8px}
+#ncd-pair .ch-btns .ch{flex:1}
+#ncd-pair .ch-note{margin:10px 0 0;font-size:14px;color:var(--mu)}
+
+#ncd-pair .g2 .tb{position:absolute;right:24px;top:22px}
+#ncd-pair .dots5{position:absolute;left:24px;top:27px;display:flex;gap:5px}
+#ncd-pair .dm{display:block;width:12px;height:12px;border:2px solid #6b7c96;border-radius:50%}
+#ncd-pair .dm.ok{background:var(--g);border-color:var(--g)}
+#ncd-pair .dm.warn{background:var(--am);border-color:var(--am);border-radius:2px}
+#ncd-pair .dm.cur{outline:2px solid var(--c);outline-offset:2px}
+#ncd-pair .sp{position:absolute;left:120px;width:400px;height:48px;display:flex;justify-content:center;background:transparent;border:0;color:var(--tx)}
+#ncd-pair .sp.tp{top:0;align-items:flex-end;padding-bottom:4px}
+#ncd-pair .sp.bt{top:432px;align-items:flex-start;padding-top:4px}
+#ncd-pair .si{display:inline-flex;align-items:center;height:24px;font-size:14px;font-weight:700;gap:2px;color:var(--mu)}
+#ncd-pair .tri{display:inline-block;width:0;height:0;border:solid transparent;margin-right:8px}
+#ncd-pair .tri.up{border-width:0 8px 12px 8px;border-bottom-color:var(--c)}
+#ncd-pair .tri.down{border-width:12px 8px 0 8px;border-top-color:var(--c)}
+#ncd-pair .tri.left{border-width:10px 14px 10px 0;border-right-color:var(--c);margin:0 0 8px}
+#ncd-pair .tri.right{border-width:10px 0 10px 14px;border-left-color:var(--c);margin:0 0 8px}
+#ncd-pair .hd{position:absolute;top:52px;height:374px;width:112px;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#090d18;border:0;color:var(--tx);gap:2px}
+#ncd-pair .hd.l{left:0;padding-left:24px;padding-right:4px;border-right:2px solid var(--ln)}
+#ncd-pair .hd.r{left:528px;padding-right:24px;padding-left:4px;border-left:2px solid var(--ln)}
+#ncd-pair .hn{font-size:14px;font-weight:700;word-break:break-all;text-align:center}
+#ncd-pair .hs{font-size:14px;color:var(--mu)}
+#ncd-pair .hd.only .hn{color:var(--mu)}
+#ncd-pair .cd{position:absolute;left:120px;top:52px;width:400px;height:374px;display:flex;flex-direction:column;background:var(--p);border:2px solid var(--ln);outline:none}
+#ncd-pair .cd.work{border-color:var(--c)}
+#ncd-pair .cd.f{outline:3px solid var(--y);outline-offset:1px}
+#ncd-pair .cd-t{flex:none;height:28px;display:flex;justify-content:space-between;align-items:center;padding:0 10px;background:#121a2e;border-bottom:2px solid var(--ln);font-size:14px;color:var(--c)}
+#ncd-pair .t-amber .cd-t,#ncd-pair .cd.t-amber .cd-t{color:var(--am)}
+#ncd-pair .cd.t-red .cd-t{color:var(--rt)}
+#ncd-pair .cd.t-green .cd-t{color:var(--g)}
+#ncd-pair .cnt{color:var(--mu)}
+#ncd-pair .cd-b{flex:1;min-height:0;padding:8px 10px;overflow-y:auto;scrollbar-width:thin;scrollbar-color:#34456c transparent;display:flex;flex-direction:column;gap:8px}
+#ncd-pair .cd-b>.fb{flex:none}
+#ncd-pair .cgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+#ncd-pair .cgrid .ch{padding:0 4px}
+#ncd-pair .cd-f{flex:none;height:52px;padding:4px 8px;display:flex;gap:6px;align-items:center;border-top:2px solid var(--ln);background:#0a1020}
+#ncd-pair .cd-f .ch{flex:1 1 auto;min-width:0;padding:0 6px}
+#ncd-pair .lgs{display:flex;width:100%;justify-content:space-between}
+#ncd-pair .lg{height:44px;padding:0 6px;display:inline-flex;align-items:center;background:transparent;border:0;font-size:14px;font-weight:700;color:var(--tx)}
+#ncd-pair .lg .bd{margin:0 6px 0 0}
+#ncd-pair .ftag{margin:0;padding:3px 8px;font-size:14px;border:1px solid var(--vi);color:var(--vi)}
+#ncd-pair .calcb{gap:6px}
+#ncd-pair .cdisp{min-height:52px;padding:4px 8px;background:#04141a;border:2px solid #2b7c86}
+#ncd-pair .cex2{display:flex;align-items:center;gap:4px;height:26px;font-size:19px;font-weight:700;white-space:pre}
+#ncd-pair .cpv2{min-height:20px;font-size:14px;line-height:18px;color:var(--g)}
+#ncd-pair .cpv2.red{color:var(--rt)}
+#ncd-pair .cd-b .kpad{gap:5px}
+#ncd-pair .fan-h{position:absolute;left:120px;top:24px;width:400px;height:24px;text-align:center;font-size:15px;font-weight:700;color:var(--c)}
+#ncd-pair .ftabs{position:absolute;left:24px;top:56px;width:592px;height:44px;display:flex;gap:6px}
+#ncd-pair .ftab{flex:1 1 0;min-width:0;height:44px;display:flex;align-items:center;justify-content:center;gap:0;padding:0 4px;background:var(--p2);border:2px solid var(--ln);border-radius:4px;font-size:14px;font-weight:700;color:var(--tx)}
+#ncd-pair .ftab.here{border-color:var(--c)}
+#ncd-pair .ftab.peeked{border-bottom:5px solid var(--c)}
+#ncd-pair .fc{margin-left:6px;color:var(--mu);font-weight:400}
+#ncd-pair .fgrid{position:absolute;left:24px;top:108px;width:592px;height:318px;overflow-y:auto;display:grid;grid-template-columns:1fr 1fr;gap:6px;align-content:start;scrollbar-width:thin;scrollbar-color:#34456c transparent}
+#ncd-pair .fchip{height:44px;display:flex;align-items:center;justify-content:space-between;padding:0 10px;background:var(--p2);border:2px solid var(--ln);border-radius:4px;font-size:14px;color:var(--tx);text-align:left}
+#ncd-pair .fchip.here{border-color:var(--c)}
+#ncd-pair .fchip span{color:var(--mu)}
+#ncd-pair .fpeek{position:absolute;left:24px;top:56px;width:592px;height:96px}
+#ncd-pair .wgrid{position:absolute;left:24px;top:164px;width:592px;display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+@media (prefers-reduced-motion:reduce){#ncd-pair *{animation:none!important;transition:none!important}}
+</style>
+<p class="ncd-sr">Two playable interface concepts for the Wii deck, each drawn at 640 by 480. Choose Interface 1 or 2, click the screen, then use the arrow keys as the D-pad, Enter as A, and Escape or Backspace as B.</p>
+<div class="ncd-bar" role="group" aria-label="Preview options">
+<div class="seg" role="group" aria-label="Interface"><span class="lb">Interface</span><button type="button" data-g="1" aria-pressed="true">1 Intent Line</button><button type="button" data-g="2" aria-pressed="false">2 Crossdeck</button></div>
+<div class="seg" role="group" aria-label="Sample deck"><span class="lb">Sample deck</span><button type="button" data-e="setup" aria-pressed="true">Needs setup</button><button type="button" data-e="ready" aria-pressed="false">Ready</button></div>
+<div class="seg" role="group" aria-label="Controller"><span class="lb">Controller</span><button type="button" data-p="wii" aria-pressed="true">Wiimote</button><button type="button" data-p="gc" aria-pressed="false">GameCube</button></div>
+<button type="button" class="tg" data-safe aria-pressed="false">Safe area</button>
+</div>
+<div class="ncd-fit"><div class="ncd-st" tabindex="0" role="group" aria-label="Wii screen, 640 by 480 pixels">
+<section class="g g1" aria-label="Interface 1, Intent Line"></section>
+<section class="g g2" aria-label="Interface 2, Crossdeck" hidden></section>
+<div class="ncd-safe" hidden></div>
+<div class="ncd-chat" role="dialog" aria-label="Chat" hidden></div>
+<div class="ncd-osk" role="dialog" aria-label="On-screen keyboard" hidden></div>
+<div class="ncd-ret" hidden></div>
+</div></div>
+<p class="ncd-keys"></p>
+<p class="ncd-lawh">Norma UX laws used in this interface (pick one to outline where it shows)</p>
+<div class="ncd-lawlist"></div>
+<p class="ncd-lawnote" aria-live="polite">Pick a law to see where it shows up on the screen.</p>
+<p class="ncd-notapp"></p>
+<p class="ncd-data">About the sample data: every note, picture, recording, delay and link time on these screens is made up for the mockup. Model speeds, model memory sizes and the MEM1 figure come from benchmark lines in the Wai README, the 402 KiB MEM2 figure comes from the brief, and none of it was measured here. TEMP stays n/a because hw_status.c reports no usable CPU sensor on the Wii. The bridge address is always shown as &lt;WII_BRIDGE_IP&gt;.</p>
+<script>
+(function () {
+'use strict';
+var root = document.getElementById('ncd-pair');
+var fit = root.querySelector('.ncd-fit');
+var st = root.querySelector('.ncd-st');
+var G1 = st.querySelector('.g1');
+var G2 = st.querySelector('.g2');
+var oskEl = st.querySelector('.ncd-osk');
+var chatEl = st.querySelector('.ncd-chat');
+var ret = st.querySelector('.ncd-ret');
+var safeEl = st.querySelector('.ncd-safe');
+var lawBox = root.querySelector('.ncd-lawlist');
+var scale = 1;
+var guiNo = 1;
+var envName = 'setup';
+var padName = 'wii';
+var focusEl = null;
+var overlay = null;
+var gui = null;
+var sim = null;
+var timer = null;
+var lawSel = '';
+var activeModel = 'm32';
+var hand = {label: 'nothing', text: ''};
+var S = {};
+function resetS() {
+  S = {how: false, pic: {}, heard: null, msg: '', tmin: 10, tedit: false, confirm: null};
+}
+resetS();
+
+function h(tag, cls, text, attrs) {
+  var e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text !== undefined && text !== null && text !== '') e.textContent = text;
+  if (attrs) {
+    for (var k in attrs) {
+      if (Object.prototype.hasOwnProperty.call(attrs, k)) e.setAttribute(k, attrs[k]);
+    }
+  }
+  return e;
+}
+function clr(n) { while (n.firstChild) n.removeChild(n.firstChild); return n; }
+function two(n) { return (n < 10 ? '0' : '') + n; }
+function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+function lw(e, laws) { e.setAttribute('data-laws', laws); return e; }
+function q(k) { return String(k).replace(/["\\]/g, '\\$&'); }
+function trunc(s, n) {
+  if (s.length <= n) return s;
+  var c = s.slice(0, n - 3);
+  var i = c.lastIndexOf(' ');
+  if (i > n * 0.6) c = c.slice(0, i);
+  return c + '...';
+}
+function lab(b) {
+  var w = padName === 'wii';
+  if (b === 'plus') return w ? '+' : 'X';
+  if (b === 'minus') return w ? '-' : 'Y';
+  if (b === 'two') return w ? '2' : 'Z';
+  if (b === 'a') return 'A';
+  if (b === 'b') return 'B';
+  return b;
+}
+function badge(b) { return h('b', 'bd', lab(b)); }
+function setHand(label, text) { hand = {label: label, text: text}; }
+
+var NOTES = [
+  {s: 'parcel', m: 130, t: 'Parcel 4417 is waiting at the front desk. Photo of the label goes in SD:/wai/images. Ask about it after LOOK reads it.'},
+  {s: 'groceries', m: 300, t: 'Rice, tea, batteries for the Wiimote, oat milk. Eggs only if the shop has the big box.'},
+  {s: 'bridge-pc', m: 1500, t: 'Start cactus_bridge.py on the PC before HEAR or LOOK. It listens on port 4310. Keep the PC awake.'},
+  {s: 'pasta', m: 1700, t: 'Boil 10 min, rest 2 min. Salt the water. Sauce is in the blue jar.'},
+  {s: 'movies', m: 4400, t: 'Movie night list: Alien, Heat, Ronin, Paprika. Vote on Friday.'},
+  {s: 'birthday', m: 5900, t: 'Gift ideas for Sam: tea set, notebook, headphones. Card is in the drawer.'},
+  {s: 'wifi', m: 8700, t: 'Router label is on the side of the box. Guest network is for the Wii.'},
+  {s: 'note-1', m: 12900, t: 'Buy milk and eggs.'}
+];
+var ENVS = {
+  setup: {ip: false, up: false, rtt: 0, mic: false, imgs: [], wavs: []},
+  ready: {
+    ip: true, up: true, rtt: 14, mic: true,
+    imgs: [
+      {n: 'scan.png', d: 'PNG 640x480 | 212 KB', ocr: 'PARCEL 4417 / FRONT DESK / HOLD UNTIL FRIDAY', desc: 'A brown box with a white shipping label. The label reads PARCEL 4417.'},
+      {n: 'label.bmp', d: 'BMP 320x240 | 230 KB', ocr: 'TEA SET / FRAGILE / THIS SIDE UP', desc: 'A small gift box with a red fragile sticker on the lid.'},
+      {n: 'receipt.png', d: 'PNG 480x640 | 96 KB', ocr: 'OAT MILK 3.10 / TEA 4.20 / TOTAL 12.40', desc: 'A shop receipt with five lines and a total at the bottom.'}
+    ],
+    wavs: [
+      {n: 'clip.wav', d: '3.2 s', say: 'what is twelve times seven'},
+      {n: 'memo.wav', d: '4.8 s', say: 'remember to buy batteries'}
+    ]
+  }
+};
+var MODELS = {
+  m32: {l: 'Minueza 32M', mode: 'chat', where: 'SD', mem: 42.01, d: 'chat | SD | 4.6 tok/s', rd: 'is read from SD'},
+  m15: {l: 'Stories 15M', mode: 'story', where: 'USB', mem: 19.82, d: 'story | USB | 6.8 tok/s', rd: 'is read from USB'},
+  m260: {l: 'Stories 260K', mode: 'story', where: 'built in', mem: 0.9, d: 'story | built in | 231 tok/s', rd: 'is built in, so no file is read'}
+};
+var MODEL_IDS = ['m32', 'm15', 'm260'];
+hand = {label: 'note parcel', text: NOTES[0].t};
+
+function E() { return ENVS[envName]; }
+function noteIdx(s) { for (var i = 0; i < NOTES.length; i++) { if (NOTES[i].s === s) return i; } return -1; }
+function noteBy(s) { var i = noteIdx(s); return i < 0 ? null : NOTES[i]; }
+function ageText(m) { return m < 1 ? 'now' : m < 60 ? m + ' min' : m < 1440 ? Math.round(m / 60) + ' h' : Math.round(m / 1440) + ' d'; }
+function agoText(m) { return m < 1 ? 'saved just now' : ageText(m) + ' ago'; }
+function autoStem(text) {
+  var w = text.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim().split(' ').filter(Boolean).slice(0, 3);
+  var base = (w.join('-') || 'note').slice(0, 14).replace(/-+$/, '');
+  var s = base;
+  var i = 2;
+  while (noteBy(s)) { s = base + '-' + i; i++; }
+  return s;
+}
+function addNote(stem, text) { NOTES.unshift({s: stem, m: 0, t: text.slice(0, 8192)}); }
+function promote(n) { NOTES.splice(NOTES.indexOf(n), 1); NOTES.unshift(n); }
+function mem2Kib() { return 402 + Math.round((42.01 - MODELS[activeModel].mem) * 1024); }
+function fmtMem2() { var k = mem2Kib(); return k < 1024 ? k + ' KiB' : (k / 1024).toFixed(1) + ' MiB'; }
+var STOP = 'this that with from after before about goes into your have will when only need them then than some what were been over they also each very just more most the and for are was but not you all any can had her his how its may our out own say she too use who why yes yet has big'.split(' ');
+function wordChips() {
+  var cnt = {};
+  var order = [];
+  NOTES.forEach(function (n) {
+    var seen = {};
+    (n.t.toLowerCase().match(/[a-z]+/g) || []).forEach(function (w) {
+      if (w.length < 3 || w.length > 8 || STOP.indexOf(w) >= 0 || seen[w]) return;
+      seen[w] = 1;
+      if (!cnt[w]) { cnt[w] = 0; order.push(w); }
+      cnt[w]++;
+    });
+  });
+  order.sort(function (a, b) { return cnt[b] - cnt[a] || order.indexOf(a) - order.indexOf(b); });
+  return order.slice(0, 6);
+}
+function hitsFor(w) {
+  return NOTES.filter(function (n) { return n.t.toLowerCase().indexOf(w) >= 0; });
+}
+
+function voiceNodes() {
+  var e = E();
+  var src = e.mic || e.wavs.length;
+  return [
+    {t: 'SOURCE', s: src ? 'ok' : 'warn', w: e.mic ? 'mic' : (e.wavs.length ? 'wav' : 'none')},
+    {t: 'CONFIG', s: e.ip ? 'ok' : 'bad', w: e.ip ? 'ip set' : 'no ip'},
+    {t: 'LINK', s: e.ip ? (e.up ? 'ok' : 'bad') : 'idle', w: e.ip ? (e.up ? e.rtt + ' ms' : 'down') : 'wait'},
+    {t: 'WHISTLE', s: e.up ? 'ok' : 'idle', w: e.up ? 'ready' : 'wait'},
+    {t: 'TEXT', s: e.up && src ? 'ok' : 'idle', w: e.up && src ? 'to chat' : 'wait'}
+  ];
+}
+function picNodes() {
+  var e = E();
+  return [
+    {t: 'FILES', s: e.imgs.length ? 'ok' : 'warn', w: e.imgs.length ? String(e.imgs.length) : 'none'},
+    {t: 'CONFIG', s: e.ip ? 'ok' : 'bad', w: e.ip ? 'ip set' : 'no ip'},
+    {t: 'LINK', s: e.ip ? (e.up ? 'ok' : 'bad') : 'idle', w: e.ip ? (e.up ? e.rtt + ' ms' : 'down') : 'wait'},
+    {t: 'MIRAGE', s: e.up ? 'ok' : 'idle', w: e.up ? 'ready' : 'wait'},
+    {t: 'TEXT', s: e.up && e.imgs.length ? 'ok' : 'idle', w: e.up && e.imgs.length ? 'to chat' : 'wait'}
+  ];
+}
+function bridgeNodes() {
+  var e = E();
+  return [
+    {t: 'CONFIG', s: e.ip ? 'ok' : 'bad', w: e.ip ? 'ip set' : 'no ip'},
+    {t: 'LINK', s: e.ip ? (e.up ? 'ok' : 'bad') : 'idle', w: e.ip ? (e.up ? e.rtt + ' ms' : 'down') : 'wait'},
+    {t: 'HOST', s: e.up ? 'ok' : 'idle', w: e.up ? 'answers' : 'wait'}
+  ];
+}
+function voiceCause() {
+  var e = E();
+  if (!e.ip) return 'The bridge is off: SD:/wai/config.ini has no [bridge] ip.';
+  if (!e.up) return 'The bridge address is set, but nothing answered. Start the bridge on that PC.';
+  if (!e.mic && !e.wavs.length) return 'There is no USB microphone and no WAV file in SD:/wai/audio.';
+  return '';
+}
+function voiceOk() { return voiceCause() === ''; }
+function voiceShort() {
+  var e = E();
+  if (!e.ip) return 'Voice is blocked: no bridge address.';
+  if (!e.up) return 'Voice is blocked: the bridge does not answer.';
+  return 'Voice has no microphone or WAV file.';
+}
+function bridgeLine() {
+  var e = E();
+  if (e.up) return 'online | ' + e.rtt + ' ms';
+  return e.ip ? 'no reply' : 'off: no [bridge] ip';
+}
+function statusData() {
+  var e = E();
+  var m = MODELS[activeModel];
+  return [
+    {k: 'MODEL', v: m.l + ' ' + m.mode + ' | 60 fps', s: 'ok'},
+    {k: 'MEMORY', v: 'MEM1 6.1 MB | MEM2 ' + fmtMem2() + ' free', s: 'ok'},
+    {k: 'BRIDGE', v: bridgeLine(), s: e.up ? 'ok' : 'bad'},
+    {k: 'NETWORK', v: 'Wi-Fi up', s: 'ok'},
+    {k: 'STORAGE', v: 'SD ok | ' + NOTES.length + ' notes | ' + e.imgs.length + ' pics | ' + e.wavs.length + ' wav', s: 'ok'},
+    {k: 'TEMP', v: 'n/a (no CPU sensor)', s: 'idle'}
+  ];
+}
+function checkBridgeText() {
+  var e = E();
+  if (!e.ip) return 'Still off: no [bridge] ip in config.ini.';
+  if (!e.up) return 'No reply from <WII_BRIDGE_IP>:4310.';
+  return 'Bridge answered in ' + e.rtt + ' ms.';
+}
+var BR_STEPS = [
+  'Add to SD:/wai/config.ini: [bridge] ip = <WII_BRIDGE_IP>',
+  'Start the bridge on that PC (port 4310).',
+  'Press CHECK AGAIN.'
+];
+var SRC_STEPS = [
+  'Plug in a USB microphone, or copy a WAV file (5 s max) into SD:/wai/audio.',
+  'Press CHECK AGAIN.'
+];
+var PIC_STEPS = [
+  'Copy PNG or BMP files into SD:/wai/images.',
+  'Keep each file at 1 MB and 2048 px or less.',
+  'Press CHECK AGAIN.'
+];
+
+var NUMW = {zero: 0, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12, thirteen: 13, fourteen: 14, fifteen: 15, sixteen: 16, seventeen: 17, eighteen: 18, nineteen: 19, twenty: 20, thirty: 30, forty: 40, fifty: 50, sixty: 60, seventy: 70, eighty: 80, ninety: 90};
+function wordsToExpr(s) {
+  var w = s.toLowerCase().replace(/[^a-z0-9.\s]/g, ' ').split(/\s+/).filter(Boolean);
+  var out = [];
+  var num = null;
+  function flush() { if (num !== null) { out.push(String(num)); num = null; } }
+  for (var i = 0; i < w.length; i++) {
+    var t = w[i];
+    if (Object.prototype.hasOwnProperty.call(NUMW, t)) { num = (num === null ? 0 : num) + NUMW[t]; }
+    else if (t === 'hundred') { num = (num === null ? 1 : num) * 100; }
+    else if (t === 'plus') { flush(); out.push('+'); }
+    else if (t === 'minus') { flush(); out.push('-'); }
+    else if (t === 'times') { flush(); out.push('x'); }
+    else if (t === 'over') { flush(); out.push('/'); }
+    else if (t === 'divided') { flush(); out.push('/'); if (w[i + 1] === 'by') i++; }
+    else if (t === 'what' || t === 'is' || t === 'whats') { continue; }
+    else { flush(); out.push(t); }
+  }
+  flush();
+  return out.join(' ');
+}
+function lex(s) {
+  var t = [];
+  var i = 0;
+  var m;
+  while (i < s.length) {
+    var c = s.charAt(i);
+    if (/\s/.test(c)) { i++; continue; }
+    m = /^(\d+\.?\d*|\.\d+)/.exec(s.slice(i));
+    if (m) { t.push({n: parseFloat(m[0])}); i += m[0].length; continue; }
+    if (s.slice(i, i + 4) === 'sqrt') { t.push({f: 'sqrt'}); i += 4; continue; }
+    if (c === '%') {
+      m = /^%\s*of\b/.exec(s.slice(i));
+      if (!m) throw 'bad';
+      t.push({o: 'pct'});
+      i += m[0].length;
+      continue;
+    }
+    if ('+-x*/^()'.indexOf(c) >= 0) { t.push({o: c === '*' ? 'x' : c}); i++; continue; }
+    throw 'bad';
+  }
+  return t;
+}
+function evalTokens(t) {
+  var p = 0;
+  var depth = 0;
+  function peek() { return t[p]; }
+  function expr() {
+    var v = term();
+    while (peek() && (peek().o === '+' || peek().o === '-')) {
+      var o = t[p++].o;
+      var r = term();
+      v = o === '+' ? v + r : v - r;
+    }
+    return v;
+  }
+  function term() {
+    var v = power();
+    while (peek() && (peek().o === 'x' || peek().o === '/' || peek().o === 'pct')) {
+      var o = t[p++].o;
+      var r = power();
+      if (o === 'x') v = v * r;
+      else if (o === '/') { if (r === 0) throw 'div0'; v = v / r; }
+      else v = v * r / 100;
+    }
+    return v;
+  }
+  function power() {
+    var b = unary();
+    if (peek() && peek().o === '^') { p++; return Math.pow(b, power()); }
+    return b;
+  }
+  function unary() {
+    var x = peek();
+    if (x && x.o === '-') { p++; return -unary(); }
+    if (x && x.f === 'sqrt') { p++; var v = unary(); if (v < 0) throw 'noreal'; return Math.sqrt(v); }
+    return primary();
+  }
+  function primary() {
+    var x = t[p++];
+    if (!x) throw 'bad';
+    if (x.n !== undefined) return x.n;
+    if (x.o === '(') {
+      if (++depth > 6) throw 'deep';
+      var v = expr();
+      if (!t[p] || t[p].o !== ')') throw 'bad';
+      p++;
+      depth--;
+      return v;
+    }
+    throw 'bad';
+  }
+  var v = expr();
+  if (p !== t.length) throw 'bad';
+  return v;
+}
+var CERR = {
+  bad: "I can't read that calculation.",
+  div0: "I can't divide by zero.",
+  noreal: 'That has no real answer.',
+  big: 'That number is too big.',
+  deep: 'There are too many nested parts.'
+};
+function fmtNum(v) {
+  if (!isFinite(v) || Math.abs(v) > 1e15) throw 'big';
+  if (Math.floor(v) === v) return String(v);
+  return String(parseFloat(v.toPrecision(12)));
+}
+function calcEval(s) {
+  try {
+    var src = /[a-z]{3,}/.test(s.replace(/sqrt/g, '')) ? wordsToExpr(s) : s;
+    var v = evalTokens(lex(src));
+    return {ok: true, s: fmtNum(v), src: src};
+  } catch (x) {
+    return {ok: false, err: CERR[x] || CERR.bad};
+  }
+}
+var C = {expr: '', fresh: false, tape: [], err: ''};
+var OPS = {'+': 1, '-': 1, 'x': 1, '/': 1, '^': 1};
+var REOP = / [+\-x\/^] $/;
+function calcEquals() {
+  if (!C.expr.trim() || C.fresh) return;
+  var r = calcEval(C.expr);
+  if (!r.ok) { C.err = r.err; return; }
+  C.tape.push({e: C.expr, r: r.s});
+  if (C.tape.length > 12) C.tape.shift();
+  setHand('result ' + r.s, C.expr + ' = ' + r.s);
+  C.expr = r.s;
+  C.fresh = true;
+}
+function calcKey(k) {
+  C.err = '';
+  if (k === '=') { calcEquals(); return; }
+  if (k === 'CLR') { C.expr = ''; C.fresh = false; return; }
+  if (k === 'DEL') {
+    if (C.fresh) { C.expr = ''; C.fresh = false; return; }
+    var e0 = C.expr;
+    if (/ % of $/.test(e0)) C.expr = e0.slice(0, -6);
+    else if (REOP.test(e0)) C.expr = e0.slice(0, -3);
+    else if (/sqrt $/.test(e0)) C.expr = e0.slice(0, -5);
+    else C.expr = e0.slice(0, -1);
+    return;
+  }
+  var isOp = !!OPS[k];
+  if (C.fresh) {
+    if (!isOp && k !== '% of') C.expr = '';
+    C.fresh = false;
+  }
+  var e = C.expr;
+  if (isOp) {
+    if (k === '-' && (e === '' || /\($/.test(e) || REOP.test(e))) { C.expr = e + '-'; return; }
+    if (e === '') return;
+    if (REOP.test(e)) { C.expr = e.slice(0, -3) + ' ' + k + ' '; return; }
+    C.expr = e + ' ' + k + ' ';
+    return;
+  }
+  if (k === '% of') { if (e !== '' && !/ % of $/.test(e)) C.expr = e + ' % of '; return; }
+  if (k === 'sqrt') { C.expr = e + 'sqrt '; return; }
+  if (k === '.') {
+    if (/\d*\.\d*$/.test(e)) return;
+    C.expr = e + (/[\d)]$/.test(e) ? '.' : '0.');
+    return;
+  }
+  C.expr = e + k;
+}
+function calcPreview() {
+  if (!C.expr || C.fresh) return '';
+  if (!/[+\-x\/^]|sqrt|% of/.test(C.expr.replace(/^-/, ''))) return '';
+  var r = calcEval(C.expr);
+  return r.ok ? '= ' + r.s : '';
+}
+function exprShow(s) { return s.length > 30 ? '...' + s.slice(-27) : s; }
+function calcSet(expr) { C.expr = expr; C.fresh = false; C.err = ''; calcEquals(); }
+
+function tLeft() { return timer ? Math.max(0, Math.ceil((timer.end - Date.now()) / 1000)) : 0; }
+function clock(s) {
+  var m = Math.floor(s / 60);
+  var r = s % 60;
+  if (m >= 60) return Math.floor(m / 60) + ':' + two(m % 60) + ':' + two(r);
+  return two(m) + ':' + two(r);
+}
+function minLabel(m) { return m === 60 ? '1 hour' : m + ' min'; }
+function startTimer(min) {
+  timer = {end: Date.now() + min * 60000, total: min * 60, label: minLabel(min), done: false};
+  paintLive();
+}
+function cancelTimer() { timer = null; paintLive(); }
+function addTimer(min) {
+  if (!timer) return;
+  var left = Math.max(0, timer.end - Date.now());
+  timer.end = Date.now() + left + min * 60000;
+  timer.total = Math.ceil(left / 1000) + min * 60;
+  timer.done = false;
+  paintLive();
+}
+function timerCheck() {
+  if (timer && !timer.done && Date.now() >= timer.end) {
+    timer.done = true;
+    return true;
+  }
+  return false;
+}
+function paintLive() {
+  var i;
+  var n = st.querySelectorAll('.tb');
+  for (i = 0; i < n.length; i++) {
+    var b = n[i];
+    if (!timer) { b.hidden = true; continue; }
+    b.hidden = false;
+    b.textContent = timer.done ? 'TIME UP' : clock(tLeft());
+    b.className = 'tb' + (timer.done ? ' done' : (tLeft() <= 60 ? ' warn' : ''));
+  }
+  n = st.querySelectorAll('[data-live="tl"]');
+  for (i = 0; i < n.length; i++) n[i].textContent = timer ? (timer.done ? 'TIME UP' : clock(tLeft())) : '';
+  n = st.querySelectorAll('[data-live="tbar"]');
+  for (i = 0; i < n.length; i++) n[i].style.width = timer ? Math.round(clamp(timer.done ? 0 : tLeft() / timer.total, 0, 1) * 100) + '%' : '0%';
+  n = st.querySelectorAll('[data-live="tw"]');
+  for (i = 0; i < n.length; i++) n[i].textContent = timer ? (timer.done ? 'time up' : clock(tLeft())) : 'idle';
+  n = st.querySelectorAll('[data-live="sim"]');
+  for (i = 0; i < n.length; i++) n[i].textContent = simSecs() + ' s';
+  n = st.querySelectorAll('[data-live="simbar"]');
+  for (i = 0; i < n.length; i++) n[i].style.width = Math.round(simFrac() * 100) + '%';
+}
+function simSecs() { return sim ? ((Date.now() - sim.t0) / 1000).toFixed(1) : '0.0'; }
+function simFrac() { return sim ? clamp((Date.now() - sim.t0) / sim.ms, 0, 1) : 0; }
+function simulate(kind, ms, done, arg) {
+  if (sim) return false;
+  sim = {kind: kind, t0: Date.now(), ms: ms, arg: arg};
+  gui.render();
+  var me = sim;
+  var iv = setInterval(function () {
+    if (sim !== me) {
+      clearInterval(iv);
+      return;
+    }
+    if (Date.now() - me.t0 >= ms) {
+      clearInterval(iv);
+      sim = null;
+      done(me);
+      gui.render(null);
+    } else {
+      paintLive();
+    }
+  }, 150);
+  return true;
+}
+function ln(text, cls) { return h('p', 'ln' + (cls ? ' ' + cls : ''), text); }
+function lampEl(s) { return h('i', 'lp ' + s); }
+function kv(k, v, s) {
+  var r = h('div', 'kv');
+  r.appendChild(lampEl(s || 'idle'));
+  r.appendChild(h('b', 'k', k));
+  r.appendChild(h('span', 'v' + (s === 'bad' ? ' red' : ''), v));
+  return r;
+}
+function chainEl(nodes) {
+  var c = lw(h('div', 'chain'), 'L14');
+  nodes.forEach(function (n, i) {
+    if (i) c.appendChild(h('i', 'lk' + (nodes[i - 1].s === 'ok' ? ' ok' : '')));
+    var d = h('div', 'nd ' + n.s);
+    if (n.s === 'bad') lw(d, 'L7');
+    d.appendChild(h('b', null, n.t));
+    d.appendChild(h('span', null, n.w));
+    c.appendChild(d);
+  });
+  return c;
+}
+function stepsEl(arr) {
+  var o = lw(h('ol', 'steps'), 'L10');
+  arr.forEach(function (t) { o.appendChild(h('li', null, t)); });
+  return o;
+}
+function barEl(frac, live) {
+  var b = lw(h('div', 'bar'), 'L17');
+  var i = h('i', null, '', live ? {'data-live': live} : null);
+  i.style.width = Math.round(clamp(frac, 0, 1) * 100) + '%';
+  b.appendChild(i);
+  return b;
+}
+function simLine(prefix) {
+  var p = h('p', 'ln');
+  p.appendChild(document.createTextNode(prefix + ' '));
+  p.appendChild(h('b', null, simSecs() + ' s', {'data-live': 'sim'}));
+  return p;
+}
+function picEl(name) {
+  var p = h('div', 'pic');
+  p.appendChild(h('span', null, name));
+  return p;
+}
+function btnEl(sp, pre) {
+  var b = h('button', 'ch' + (sp.c ? ' ' + sp.c : ''), '', {type: 'button', 'data-nav': '1', 'data-act': sp.a, 'data-k': (pre || 'b') + ':' + sp.a + (sp.x !== undefined ? ':' + sp.x : '')});
+  b.appendChild(document.createTextNode(sp.l));
+  if (sp.bd) b.appendChild(badge(sp.bd));
+  if (sp.x !== undefined) b.setAttribute('data-x', sp.x);
+  if (sp.pk) b.setAttribute('data-peek', sp.pk);
+  if (sp.laws) lw(b, sp.laws);
+  return b;
+}
+function stateLamp(s) { return s === 'ok' ? 'ok' : s === 'bad' ? 'bad' : s === 'warn' ? 'warn' : 'idle'; }
+
+function faceNote(s) {
+  var n = noteBy(s);
+  var b = h('div', 'fb');
+  if (S.msg) b.appendChild(ln(S.msg, 'ok'));
+  b.appendChild(h('p', 'meta', 'SD:/wai/notes/' + n.s + '.md | ' + agoText(n.m) + ' | ' + n.t.length + ' B'));
+  var t = lw(h('div', 'ntext', n.t), 'L5');
+  t.setAttribute('data-scroll', '1');
+  b.appendChild(t);
+  setHand('note ' + n.s, n.t);
+  return {t: n.s, tone: 'cy', body: b, ctrl: [{l: 'ASK ABOUT IT', a: 'ask', bd: 'two', c: 'cy', laws: 'L8'}, {l: 'ADD LINE', a: 'addline', x: n.s}]};
+}
+function faceNew() {
+  var b = h('div', 'fb');
+  b.appendChild(h('h3', 'ft cy', 'Write a note'));
+  b.appendChild(ln('It is saved in SD:/wai/notes. The name comes from your first words.'));
+  b.appendChild(ln('Letters and digits are on the pad, so no keyboard is needed.'));
+  return {t: 'NEW NOTE', tone: 'cy', body: b, ctrl: [{l: 'WRITE', a: 'newnote', c: 'cy'}]};
+}
+function facePicEmpty() {
+  var b = h('div', 'fb');
+  b.appendChild(h('h3', 'ft amber', 'No pictures yet'));
+  b.appendChild(ln('SD:/wai/images has no PNG or BMP files.'));
+  if (S.how) {
+    b.appendChild(stepsEl(PIC_STEPS));
+  } else {
+    b.appendChild(ln('Preview works offline. READ TEXT and DESCRIBE need the bridge.'));
+    b.appendChild(chainEl(picNodes()));
+  }
+  if (S.msg) b.appendChild(ln(S.msg, 'amber'));
+  return {t: 'PICTURES', tone: 'amber', body: b, ctrl: [{l: 'CHECK AGAIN', a: 'checkimg', c: 'cy'}, {l: S.how ? 'BACK' : 'HOW TO ADD', a: 'how'}, {l: 'REMIND ME', a: 'remind'}]};
+}
+function imgBy(name) {
+  var l = E().imgs;
+  for (var i = 0; i < l.length; i++) { if (l[i].n === name) return l[i]; }
+  return null;
+}
+function facePic(name) {
+  var im = imgBy(name);
+  var res = S.pic[name];
+  var b = h('div', 'fb');
+  var top = h('div', 'pictop');
+  top.appendChild(picEl(name));
+  var side = h('div', 'pside');
+  side.appendChild(h('h3', 'ft cy', name));
+  side.appendChild(h('p', 'meta', im.d));
+  side.appendChild(h('p', 'meta', 'Preview works offline.'));
+  top.appendChild(side);
+  b.appendChild(top);
+  var ctrl;
+  if (sim && sim.kind === 'pic') {
+    b.appendChild(simLine('Mirage is working on ' + name + ':'));
+    b.appendChild(barEl(simFrac(), 'simbar'));
+    ctrl = [];
+  } else if (res) {
+    b.appendChild(h('p', 'rlab', res.mode === 'ocr' ? 'TEXT IN THE PICTURE' : 'DESCRIPTION'));
+    b.appendChild(lw(h('p', 'res', res.text), 'L13'));
+    ctrl = [{l: 'SAVE NOTE', a: 'savepic', x: name, c: 'cy'}, {l: 'ASK ABOUT IT', a: 'ask', bd: 'two'}, {l: 'AGAIN', a: 'picreset', x: name}];
+    setHand('picture ' + name, res.text);
+    return {t: name, tone: 'cy', body: b, ctrl: ctrl};
+  } else {
+    if (S.msg) b.appendChild(ln(S.msg, 'amber'));
+    ctrl = [{l: 'READ TEXT', a: 'readtext', x: name, c: 'cy'}, {l: 'DESCRIBE', a: 'describe', x: name}, {l: 'ASK ABOUT IT', a: 'ask', bd: 'two'}];
+  }
+  setHand('picture ' + name, name + ' ' + im.d);
+  return {t: name, tone: 'cy', body: b, ctrl: ctrl};
+}
+function heardBody(r) {
+  var b = h('div', 'fb');
+  b.appendChild(h('h3', 'ft cy', 'Heard'));
+  b.appendChild(h('p', 'meta', 'Source: ' + r.src));
+  b.appendChild(lw(h('p', 'res', '"' + r.text + '"'), 'L13'));
+  return b;
+}
+function heardCtrl() {
+  return [{l: 'ASK ABOUT IT', a: 'ask', bd: 'two', c: 'cy'}, {l: 'SAVE NOTE', a: 'saveheard'}, {l: 'AGAIN', a: 'heardreset'}];
+}
+function faceHear() {
+  var e = E();
+  var b = h('div', 'fb');
+  if (sim && sim.kind === 'rec') {
+    b.appendChild(h('h3', 'ft cy', 'Listening'));
+    b.appendChild(ln('Speak now. It stops by itself after 5 s.'));
+    b.appendChild(simLine('Recording:'));
+    b.appendChild(barEl(simFrac(), 'simbar'));
+    return {t: 'HEAR', tone: 'cy', body: b, ctrl: []};
+  }
+  if (sim && sim.kind === 'wav') {
+    b.appendChild(h('h3', 'ft cy', 'Listening to ' + sim.arg));
+    b.appendChild(simLine('Whistle is turning it into text:'));
+    b.appendChild(barEl(simFrac(), 'simbar'));
+    return {t: 'HEAR', tone: 'cy', body: b, ctrl: []};
+  }
+  if (S.heard) {
+    setHand('heard text', S.heard.text);
+    return {t: 'HEARD', tone: 'cy', body: heardBody(S.heard), ctrl: heardCtrl()};
+  }
+  var cause = voiceCause();
+  if (cause) {
+    b.appendChild(h('h3', 'ft red', 'Voice is blocked'));
+    b.appendChild(ln(cause));
+    b.appendChild(chainEl(voiceNodes()));
+    b.appendChild(stepsEl(!e.ip || !e.up ? BR_STEPS : SRC_STEPS));
+    if (S.msg) b.appendChild(ln(S.msg, 'amber'));
+    return {t: 'VOICE', tone: 'red', body: b, ctrl: [{l: 'CHECK AGAIN', a: 'checkbr', c: 'cy'}, {l: 'TYPE INSTEAD', a: 'typeinstead'}]};
+  }
+  b.appendChild(h('h3', 'ft green', 'Voice is ready'));
+  b.appendChild(ln('Press RECORD and speak (5 s max), or pick a WAV file.'));
+  b.appendChild(chainEl(voiceNodes()));
+  b.appendChild(ln('USB microphone found. Bridge answered in ' + e.rtt + ' ms.', 'mute'));
+  return {t: 'VOICE', tone: 'green', body: b, ctrl: [{l: 'RECORD', a: 'rec', c: 'cy'}]};
+}
+function faceWav(name) {
+  var w = null;
+  E().wavs.forEach(function (x) { if (x.n === name) w = x; });
+  var b = h('div', 'fb');
+  if (sim && sim.kind === 'wav' && sim.arg === name) {
+    b.appendChild(h('h3', 'ft cy', name));
+    b.appendChild(simLine('Whistle is turning it into text:'));
+    b.appendChild(barEl(simFrac(), 'simbar'));
+    return {t: name, tone: 'cy', body: b, ctrl: []};
+  }
+  if (S.heard && S.heard.src === name) {
+    setHand('heard text', S.heard.text);
+    return {t: name, tone: 'cy', body: heardBody(S.heard), ctrl: heardCtrl()};
+  }
+  b.appendChild(h('h3', 'ft cy', name));
+  b.appendChild(h('p', 'meta', 'SD:/wai/audio/' + name + ' | ' + w.d));
+  b.appendChild(ln('Whistle turns it into text on the bridge.'));
+  b.appendChild(ln('Max 5 s per file.', 'mute'));
+  setHand('audio ' + name, name + ' ' + w.d);
+  return {t: name, tone: 'cy', body: b, ctrl: [{l: 'TO TEXT', a: 'wav', x: name, c: 'cy'}]};
+}
+function faceTimer() {
+  var b = h('div', 'fb');
+  if (timer) {
+    var done = timer.done;
+    b.appendChild(h('h3', 'ft ' + (done ? 'amber' : 'cy'), done ? 'Time is up' : 'Timer running (' + timer.label + ')'));
+    var big = h('p', 'big' + (done ? ' blink' : ''), done ? 'TIME UP' : clock(tLeft()), {'data-live': 'tl'});
+    b.appendChild(lw(big, 'L11'));
+    b.appendChild(barEl(done ? 0 : tLeft() / timer.total, 'tbar'));
+    setHand('timer', done ? 'The timer finished.' : 'Timer: ' + clock(tLeft()) + ' left.');
+    return {t: 'TIMER', tone: done ? 'amber' : 'cy', body: b, grid: false, ctrl: done ? [{l: 'OK', a: 'tok', c: 'cy'}, {l: '+5 MIN', a: 'tadd', x: '5'}] : [{l: '+1 MIN', a: 'tadd', x: '1'}, {l: '+5 MIN', a: 'tadd', x: '5'}, {l: 'CANCEL', a: 'tcancel', c: 'dng'}]};
+  }
+  if (S.tedit) {
+    b.appendChild(h('h3', 'ft cy', 'Custom time'));
+    b.appendChild(h('p', 'big', S.tmin + ' min'));
+    b.appendChild(ln('Use -5 -1 +1 +5, or the minus and plus buttons for 1 min.'));
+    return {t: 'TIMER', tone: 'cy', body: b, grid: true, ctrl: [{l: '-5', a: 'tstep', x: '-5'}, {l: '-1', a: 'tstep', x: '-1', bd: 'minus'}, {l: '+1', a: 'tstep', x: '1', bd: 'plus'}, {l: '+5', a: 'tstep', x: '5'}, {l: 'START', a: 'tgo', c: 'cy'}]};
+  }
+  b.appendChild(h('h3', 'ft cy', 'Start a timer'));
+  b.appendChild(ln('Pick how long. A plain number means minutes.'));
+  b.appendChild(h('p', 'big mute', '00:00'));
+  setHand('timer', 'No timer is running.');
+  return {t: 'TIMER', tone: 'cy', body: b, grid: true, ctrl: [{l: '1 min', a: 'tstart', x: '1'}, {l: '5 min', a: 'tstart', x: '5'}, {l: '10 min', a: 'tstart', x: '10'}, {l: '15 min', a: 'tstart', x: '15'}, {l: '30 min', a: 'tstart', x: '30'}, {l: '1 hour', a: 'tstart', x: '60'}, {l: 'CUSTOM', a: 'tedit'}]};
+}
+function faceStatus() {
+  var b = h('div', 'fb');
+  statusData().forEach(function (r) { b.appendChild(kv(r.k, r.v, r.s)); });
+  if (S.msg) b.appendChild(ln(S.msg, E().up ? 'ok' : 'amber'));
+  setHand('deck status', MODELS[activeModel].l + ', MEM2 ' + fmtMem2() + ' free, bridge ' + bridgeLine() + '.');
+  return {t: 'STATUS', tone: 'cy', body: b, ctrl: [{l: 'BRIDGE', a: 'tobridge'}, {l: 'MODELS', a: 'tomodels'}, {l: 'CHECK AGAIN', a: 'checkbr', c: 'cy'}]};
+}
+function faceBridge() {
+  var e = E();
+  var b = h('div', 'fb');
+  b.appendChild(h('h3', 'ft ' + (e.up ? 'green' : 'red'), e.up ? 'Bridge is online' : 'Bridge is off'));
+  b.appendChild(ln(e.up ? 'HEAR and LOOK text are ready. Answered in ' + e.rtt + ' ms.' : (e.ip ? 'The address is set but nothing answered.' : 'SD:/wai/config.ini has no [bridge] ip.')));
+  b.appendChild(chainEl(bridgeNodes()));
+  if (!e.up) b.appendChild(stepsEl(BR_STEPS));
+  else b.appendChild(h('p', 'meta', '[bridge] ip = <WII_BRIDGE_IP> | port = 4310'));
+  if (S.msg) b.appendChild(ln(S.msg, e.up ? 'ok' : 'amber'));
+  setHand('bridge', 'Bridge is ' + bridgeLine() + '.');
+  return {t: 'BRIDGE', tone: e.up ? 'green' : 'red', body: b, ctrl: [{l: 'CHECK AGAIN', a: 'checkbr', c: 'cy'}]};
+}
+function memAfter(id) { return Math.round(402 + (42.01 - MODELS[id].mem) * 1024); }
+function fmtKib(k) { return k < 1024 ? k + ' KiB' : (k / 1024).toFixed(1) + ' MiB'; }
+function faceModels() {
+  var b = h('div', 'fb');
+  if (sim && sim.kind === 'load') {
+    var lm = MODELS[sim.arg];
+    b.appendChild(h('h3', 'ft cy', 'Loading ' + lm.l));
+    b.appendChild(simLine('Chat is paused. Elapsed:'));
+    b.appendChild(barEl(simFrac(), 'simbar'));
+    return {t: 'MODELS', tone: 'cy', body: b, ctrl: []};
+  }
+  if (S.confirm) {
+    var m = MODELS[S.confirm];
+    b.appendChild(h('h3', 'ft cy', 'Load ' + m.l + '?'));
+    b.appendChild(ln('It ' + m.rd + '. MEM2 free afterwards: about ' + fmtKib(memAfter(S.confirm)) + '.'));
+    b.appendChild(ln('Chat pauses while it loads. Your notes are not touched.'));
+    return {t: 'MODELS', tone: 'cy', body: b, ctrl: [{l: 'LOAD', a: 'mload', x: S.confirm, c: 'cy'}, {l: 'CANCEL', a: 'mcancel'}]};
+  }
+  b.appendChild(h('h3', 'ft cy', 'Models'));
+  MODEL_IDS.forEach(function (id, i) {
+    var m2 = MODELS[id];
+    var on = id === activeModel;
+    var r = h('button', 'mrow' + (on ? ' on' : ''), '', {type: 'button', 'data-nav': '1', 'data-act': 'model', 'data-x': id, 'data-k': 'm:' + id});
+    if (i === 0) r.setAttribute('data-first', '1');
+    var l1 = h('span', 'm1');
+    l1.appendChild(lampEl(on ? 'ok' : 'idle'));
+    l1.appendChild(h('b', null, m2.l));
+    if (on) l1.appendChild(h('em', null, 'ACTIVE'));
+    r.appendChild(l1);
+    r.appendChild(h('span', 'm2', m2.d + ' | ' + m2.mem.toFixed(1) + ' MiB'));
+    b.appendChild(r);
+  });
+  if (S.msg) b.appendChild(ln(S.msg, 'ok'));
+  setHand('models', 'Active model: ' + MODELS[activeModel].l + '.');
+  return {t: 'MODELS', tone: 'cy', body: b, ctrl: []};
+}
+
+var KEYS = [['7', '8', '9', '/', '(', ')'], ['4', '5', '6', 'x', '^', 'sqrt'], ['1', '2', '3', '-', '% of', 'DEL'], ['0', '.', '=', '=', '+', 'CLR']];
+function keypadEl() {
+  var g = lw(h('div', 'kpad'), 'L2 L3');
+  KEYS.forEach(function (row, ri) {
+    row.forEach(function (k, ci) {
+      if (ri === 3 && ci === 3) return;
+      var b = h('button', 'kk' + (k === '=' ? ' eq' : (OPS[k] ? ' op' : (k === 'DEL' || k === 'CLR' ? ' fn' : ''))), k, {type: 'button', 'data-nav': '1', 'data-act': 'ckey', 'data-x': k, 'data-k': 'k:' + k});
+      if (k === '7') b.setAttribute('data-first', '1');
+      if (k === '=') b.style.gridColumn = 'span 2';
+      g.appendChild(b);
+    });
+  });
+  return g;
+}
+function tapeEl(n) {
+  var t = h('div', 'tape');
+  var l = C.tape.slice(-n);
+  if (!l.length) { t.appendChild(h('p', 'ln mute', 'Finished sums collect here. Shortcut buttons are listed below.')); return t; }
+  l.forEach(function (x) { t.appendChild(h('p', 'tl', x.e + ' = ' + x.r)); });
+  return t;
+}
+
+function curKey() { return focusEl && focusEl.getAttribute ? focusEl.getAttribute('data-k') : null; }
+function scopeEl() {
+  if (overlay) return overlay.el;
+  return guiNo === 1 ? G1 : G2;
+}
+function navList() {
+  var all = scopeEl().querySelectorAll('[data-nav]');
+  var out = [];
+  for (var i = 0; i < all.length; i++) {
+    var e = all[i];
+    if (e.disabled || e.getClientRects().length === 0) continue;
+    out.push(e);
+  }
+  return out;
+}
+function rectOf(e) {
+  var r = e.getBoundingClientRect();
+  var s = st.getBoundingClientRect();
+  var o = {l: (r.left - s.left) / scale, t: (r.top - s.top) / scale, r: (r.right - s.left) / scale, b: (r.bottom - s.top) / scale};
+  o.cx = (o.l + o.r) / 2;
+  o.cy = (o.t + o.b) / 2;
+  return o;
+}
+function pickDir(dir) {
+  var from = focusEl;
+  var list = navList();
+  if (!from || list.indexOf(from) < 0) return list[0] || null;
+  var f = rectOf(from);
+  var horiz = dir === 'left' || dir === 'right';
+  var best = null;
+  var bs = 1e9;
+  var best2 = null;
+  var bs2 = 1e9;
+  for (var i = 0; i < list.length; i++) {
+    var c = list[i];
+    if (c === from || c.contains(from) || from.contains(c)) continue;
+    var r = rectOf(c);
+    var d;
+    var gp;
+    var orth;
+    var off;
+    if (horiz) {
+      d = dir === 'right' ? r.cx - f.cx : f.cx - r.cx;
+      gp = dir === 'right' ? Math.max(0, r.l - f.r) : Math.max(0, f.l - r.r);
+      orth = Math.min(f.b, r.b) - Math.max(f.t, r.t);
+      off = Math.abs(r.cy - f.cy);
+    } else {
+      d = dir === 'down' ? r.cy - f.cy : f.cy - r.cy;
+      gp = dir === 'down' ? Math.max(0, r.t - f.b) : Math.max(0, f.t - r.b);
+      orth = Math.min(f.r, r.r) - Math.max(f.l, r.l);
+      off = Math.abs(r.cx - f.cx);
+    }
+    if (d <= 1) continue;
+    var prim = gp + d * 0.25;
+    if (orth > 0) {
+      var s1 = prim + off * 0.15 - Math.min(orth, 120) * 0.3;
+      if (s1 < bs) { bs = s1; best = c; }
+    }
+    var s2 = prim + (orth > 0 ? 0 : -orth) * 3 + off * 0.2;
+    if (s2 < bs2) { bs2 = s2; best2 = c; }
+  }
+  return best || best2;
+}
+function ensureVis(e) {
+  var p = e.parentNode;
+  while (p && p !== st) {
+    if (p.hasAttribute && p.hasAttribute('data-scroll')) {
+      var pr = p.getBoundingClientRect();
+      var er = e.getBoundingClientRect();
+      var s = scale || 1;
+      if (er.top < pr.top) p.scrollTop -= (pr.top - er.top) / s + 4;
+      else if (er.bottom > pr.bottom) p.scrollTop += (er.bottom - pr.bottom) / s + 4;
+      return;
+    }
+    p = p.parentNode;
+  }
+}
+var noFocus = true;
+function setF(e, quiet) {
+  if (focusEl && focusEl !== e) focusEl.classList.remove('f');
+  focusEl = e;
+  if (!e) return;
+  e.classList.add('f');
+  if (!noFocus) {
+    try { e.focus({preventScroll: true}); } catch (x) { e.focus(); }
+  }
+  ensureVis(e);
+  if (overlay && overlay.el.contains(e)) overlay.lastK = e.getAttribute('data-k');
+  if (!quiet) {
+    var g = overlay || gui;
+    if (g && g.onFocus) g.onFocus(e);
+  }
+}
+function restore(scope, fk, prefer) {
+  if (overlay) return;
+  focusEl = null;
+  var t = null;
+  if (fk) t = scope.querySelector('[data-k="' + q(fk) + '"]');
+  if (!t && prefer) t = scope.querySelector(prefer);
+  if (!t) t = scope.querySelector('[data-nav]');
+  if (t) setF(t, true);
+}
+function moveDir(dir) {
+  var t = pickDir(dir);
+  if (t && t !== focusEl) setF(t);
+}
+function activate(e) {
+  if (!e || e.disabled) return;
+  e.classList.add('p');
+  setTimeout(function () { e.classList.remove('p'); }, 130);
+  (overlay || gui).act(e);
+}
+function press(b) {
+  var g = overlay || gui;
+  if (b === 'up' || b === 'down' || b === 'left' || b === 'right') {
+    if (!(g.dpad && g.dpad(b))) moveDir(b);
+    return;
+  }
+  g.btn(b);
+}
+function scrollSheet(dir) {
+  var s = scopeEl().querySelector('[data-scroll]');
+  if (s) s.scrollTop += dir * 90;
+}
+
+function setInert(on) { try { (guiNo === 1 ? G1 : G2).inert = on; } catch (x) { } }
+function showOverlay(o, sel) {
+  o.parent = overlay;
+  o.fk = curKey();
+  if (overlay) overlay.el.inert = true; else setInert(true);
+  o.el.hidden = false;
+  overlay = o;
+  setF(o.el.querySelector(sel), true);
+}
+function hideOverlay(o) {
+  o.el.hidden = true;
+  clr(o.el);
+  overlay = o.parent;
+  o.parent = null;
+  if (overlay) {
+    overlay.el.inert = false;
+    var t = overlay.el.querySelector('[data-k="' + q(overlay.lastK || '') + '"]') || overlay.el.querySelector('[data-nav]');
+    focusEl = null;
+    setF(t, true);
+  } else {
+    setInert(false);
+    gui.render(o.fk);
+  }
+}
+
+var OSK_ROWS = ['1234567890', 'qwertyuiop', "asdfghjkl'", 'zxcvbnm,.?'];
+var oskState = null;
+function oskPaint() {
+  var o = oskState;
+  clr(o.field);
+  if (o.msg) { o.field.appendChild(h('span', 'ok-msg', o.msg)); return; }
+  var t = o.text.length > 40 ? '...' + o.text.slice(-37) : o.text;
+  o.field.appendChild(h('span', 'ok-tx', t));
+  o.field.appendChild(h('i', 'cu'));
+}
+function oskBuild() {
+  clr(oskEl);
+  var top = h('div', 'ok-top');
+  top.appendChild(h('b', 'ok-t', oskState.title));
+  top.appendChild(h('button', 'ok-cancel ch', 'CANCEL', {type: 'button', 'data-nav': '1', 'data-act': 'ocancel', 'data-k': 'o:cancel'}));
+  oskEl.appendChild(top);
+  oskState.field = lw(h('div', 'ok-field'), 'L8');
+  oskEl.appendChild(oskState.field);
+  var g = lw(h('div', 'ok-grid'), 'L2 L3');
+  OSK_ROWS.forEach(function (r) {
+    r.split('').forEach(function (c) {
+      g.appendChild(h('button', 'ok-k', c, {type: 'button', 'data-nav': '1', 'data-act': 'okey', 'data-c': c, 'data-k': 'o:' + c}));
+    });
+  });
+  [['DEL', 2], ['SPACE', 4], ['CLR', 2], [oskState.ok, 2, 'GO']].forEach(function (x) {
+    var key = x[2] || x[0];
+    var b = h('button', 'ok-k ok-fn' + (x[2] ? ' ok-go' : ''), x[0], {type: 'button', 'data-nav': '1', 'data-act': 'okey', 'data-c': key, 'data-k': 'o:' + key});
+    b.style.gridColumn = 'span ' + x[1];
+    g.appendChild(b);
+  });
+  oskEl.appendChild(g);
+  oskEl.appendChild(h('p', 'ok-note', 'B deletes a letter. B on an empty field closes. Digits are on the top row.'));
+  oskPaint();
+}
+function openOsk(o) {
+  oskState = {title: o.title, text: o.init || '', ok: o.ok || 'SAVE', cb: o.cb, msg: ''};
+  oskBuild();
+  oskH.lastK = null;
+  showOverlay(oskH, '[data-k="o:q"]');
+}
+function oskKey(c) {
+  var o = oskState;
+  if (c === 'GO') {
+    var t = o.text.replace(/\s+/g, ' ').trim();
+    if (!t) {
+      o.msg = 'Type at least one word first.';
+      oskPaint();
+      setTimeout(function () { if (oskState === o) { o.msg = ''; oskPaint(); } }, 1800);
+      return;
+    }
+    var cb = o.cb;
+    oskState = null;
+    hideOverlay(oskH);
+    cb(t);
+    return;
+  }
+  if (c === 'DEL') o.text = o.text.slice(0, -1);
+  else if (c === 'CLR') o.text = '';
+  else if (c === 'SPACE') o.text += ' ';
+  else if (o.text.length < 120) o.text += c;
+  o.msg = '';
+  oskPaint();
+}
+function flashKey(k) {
+  var e = st.querySelector('[data-k="' + q(k) + '"]');
+  if (!e) return;
+  e.classList.add('p');
+  setTimeout(function () { e.classList.remove('p'); }, 130);
+}
+var oskH = {
+  el: oskEl,
+  dpad: function () { return false; },
+  btn: function (b) {
+    if (b === 'a') { if (focusEl) activate(focusEl); return; }
+    if (b === 'b') {
+      if (oskState.text) { oskKey('DEL'); flashKey('o:DEL'); } else { oskState = null; hideOverlay(oskH); }
+    }
+  },
+  act: function (e) {
+    var a = e.getAttribute('data-act');
+    if (a === 'ocancel') { oskState = null; hideOverlay(oskH); return; }
+    if (a === 'okey') oskKey(e.getAttribute('data-c'));
+  }
+};
+
+var chatState = null;
+function chatPaint() {
+  var c = chatState;
+  clr(c.box);
+  var ctx = lw(h('div', 'cx'), 'L8');
+  ctx.appendChild(h('b', null, 'ATTACHED: ' + c.info.label));
+  ctx.appendChild(h('span', null, c.info.text ? trunc(c.info.text, 110) : 'Nothing is attached.'));
+  c.box.appendChild(ctx);
+  c.msgs.forEach(function (m) { c.box.appendChild(h('p', 'cm', m)); });
+  if (c.msgs.length) {
+    var d = h('div', 'dots');
+    d.appendChild(h('i')); d.appendChild(h('i')); d.appendChild(h('i'));
+    c.box.appendChild(d);
+    c.box.appendChild(h('p', 'ln mute', 'Sent. Llami is thinking.'));
+  } else {
+    c.box.appendChild(h('p', 'ln' + (c.notice ? ' amber' : ''), c.notice || 'Say or type your question. The attachment goes with it.'));
+  }
+  clr(c.btns);
+  var vok = voiceOk();
+  c.btns.appendChild(h('button', 'ch ' + (vok ? 'cy' : 'dng'), vok ? 'SAY' : 'SAY (blocked)', {type: 'button', 'data-nav': '1', 'data-act': 'csay', 'data-k': 'c:say'}));
+  c.btns.appendChild(h('button', 'ch cy', 'TYPE', {type: 'button', 'data-nav': '1', 'data-act': 'ctype', 'data-k': 'c:type'}));
+  if (c.fix) c.btns.appendChild(h('button', 'ch', 'FIX VOICE', {type: 'button', 'data-nav': '1', 'data-act': 'cfix', 'data-k': 'c:fix'}));
+  c.btns.appendChild(h('button', 'ch', 'BACK', {type: 'button', 'data-nav': '1', 'data-act': 'cback', 'data-k': 'c:back'}));
+}
+function openChat(info) {
+  chatState = {info: info, msgs: [], notice: '', fix: false};
+  clr(chatEl);
+  var top = h('div', 'ch-top');
+  top.appendChild(h('b', null, 'CHAT'));
+  top.appendChild(h('span', null, 'Llami | ' + MODELS[activeModel].l));
+  chatEl.appendChild(top);
+  chatState.box = h('div', 'ch-box');
+  chatEl.appendChild(chatState.box);
+  chatState.btns = h('div', 'ch-btns');
+  chatEl.appendChild(chatState.btns);
+  chatEl.appendChild(h('p', 'ch-note', 'B goes back to where you were.'));
+  chatPaint();
+  chatH.lastK = 'c:type';
+  showOverlay(chatH, '[data-k="c:type"]');
+}
+function chatClose(toVoice) {
+  chatState = null;
+  hideOverlay(chatH);
+  if (toVoice) gui.show({k: 'hear'});
+}
+var chatH = {
+  el: chatEl,
+  dpad: function () { return false; },
+  btn: function (b) {
+    if (b === 'a') { if (focusEl) activate(focusEl); return; }
+    if (b === 'b') chatClose(false);
+  },
+  act: function (e) {
+    var a = e.getAttribute('data-act');
+    if (a === 'cback') { chatClose(false); return; }
+    if (a === 'cfix') { chatClose(true); return; }
+    if (a === 'ctype') {
+      openOsk({title: 'ASK LLAMI', ok: 'SEND', cb: function (t) {
+        chatState.msgs.push('You: ' + t);
+        chatState.fix = false;
+        chatState.notice = '';
+        chatPaint();
+        setF(chatEl.querySelector('[data-k="c:back"]'), true);
+      }});
+      return;
+    }
+    if (a === 'csay') {
+      if (!voiceOk()) {
+        chatState.notice = voiceShort();
+        chatState.fix = true;
+        chatPaint();
+        setF(chatEl.querySelector('[data-k="c:fix"]'), true);
+        return;
+      }
+      chatState.msgs.push('You (spoken): what is twelve times seven');
+      chatState.notice = '';
+      chatPaint();
+      setF(chatEl.querySelector('[data-k="c:back"]'), true);
+    }
+  }
+};
+
+function common(a, x) {
+  if (sim && a !== 'noop') return true;
+  var e = E();
+  switch (a) {
+    case 'noop': return true;
+    case 'ask': openChat(hand); return true;
+    case 'ckey':
+      calcKey(x);
+      if (x === '=') gui.onCalcEq && gui.onCalcEq();
+      gui.render();
+      return true;
+    case 'addline':
+      openOsk({title: 'ADD LINE TO ' + x, ok: 'ADD', cb: function (t) {
+        var n = noteBy(x);
+        n.t = (n.t + ' ' + t).slice(0, 8192);
+        n.m = 0;
+        promote(n);
+        gui.show({k: 'note', s: x, msg: 'Line added to ' + x + '.'});
+      }});
+      return true;
+    case 'newnote':
+      openOsk({title: 'NEW NOTE', ok: 'SAVE', cb: function (t) {
+        var s = autoStem(t);
+        addNote(s, t);
+        gui.show({k: 'note', s: s, msg: 'Saved as ' + s + '. It is the newest note.'});
+      }});
+      return true;
+    case 'checkbr':
+      S.msg = checkBridgeText();
+      gui.render();
+      return true;
+    case 'checkimg':
+      S.msg = e.imgs.length ? 'Found ' + e.imgs.length + ' pictures.' : 'Still empty: no PNG or BMP in SD:/wai/images.';
+      gui.render();
+      return true;
+    case 'how':
+      S.how = !S.how;
+      gui.render();
+      return true;
+    case 'remind':
+      var rs = autoStem('add pictures');
+      addNote(rs, 'Add PNG or BMP files to SD:/wai/images. Keep each one at 1 MB and 2048 px or less.');
+      gui.show({k: 'note', s: rs, msg: 'Saved as ' + rs + '. Find it under NOTES.'});
+      return true;
+    case 'readtext':
+    case 'describe':
+      if (!e.up) { S.msg = 'The bridge is off, so this cannot run yet.'; gui.render(); return true; }
+      simulate('pic', 1500, function () {
+        var im = imgBy(x);
+        S.pic[x] = a === 'readtext' ? {mode: 'ocr', text: im.ocr} : {mode: 'desc', text: im.desc};
+      }, x);
+      return true;
+    case 'picreset':
+      delete S.pic[x];
+      gui.render();
+      return true;
+    case 'savepic':
+      var sp = S.pic[x];
+      var ss = autoStem(sp.text);
+      addNote(ss, sp.text);
+      gui.show({k: 'note', s: ss, msg: 'Saved as ' + ss + '. Find it under NOTES.'});
+      return true;
+    case 'rec':
+      simulate('rec', 3000, function () { S.heard = {src: 'USB microphone', text: 'remember to buy batteries'}; });
+      return true;
+    case 'wav':
+      simulate('wav', 1400, function () {
+        var w = null;
+        e.wavs.forEach(function (v) { if (v.n === x) w = v; });
+        S.heard = {src: x, text: w.say};
+      }, x);
+      return true;
+    case 'heardreset':
+      S.heard = null;
+      gui.render();
+      return true;
+    case 'saveheard':
+      var hs = autoStem(S.heard.text);
+      addNote(hs, S.heard.text);
+      S.heard = null;
+      gui.show({k: 'note', s: hs, msg: 'Saved as ' + hs + '. Find it under NOTES.'});
+      return true;
+    case 'typeinstead':
+      openChat({label: 'nothing', text: ''});
+      return true;
+    case 'tstart':
+      startTimer(+x);
+      gui.onTimer && gui.onTimer(+x);
+      gui.render();
+      return true;
+    case 'tedit':
+      S.tedit = true;
+      S.tmin = 10;
+      gui.render(null);
+      return true;
+    case 'tstep':
+      S.tmin = clamp(S.tmin + (+x), 1, 1440);
+      gui.render();
+      return true;
+    case 'tgo':
+      startTimer(S.tmin);
+      S.tedit = false;
+      gui.onTimer && gui.onTimer(S.tmin);
+      gui.render(null);
+      return true;
+    case 'tadd':
+      addTimer(+x);
+      gui.render();
+      return true;
+    case 'tcancel':
+    case 'tok':
+      cancelTimer();
+      gui.render(null);
+      return true;
+    case 'model':
+      S.confirm = x;
+      gui.render(null);
+      return true;
+    case 'mcancel':
+      S.confirm = null;
+      gui.render(null);
+      return true;
+    case 'mload':
+      var id = x;
+      simulate('load', 2400, function () {
+        activeModel = id;
+        S.confirm = null;
+        S.msg = 'Loaded ' + MODELS[id].l + '.';
+      }, id);
+      return true;
+  }
+  return false;
+}
+var G1o = (function () {
+  var ROOT = {k: 'root'};
+  var V = ROOT;
+  var recents = [];
+  var VERBS = [['note', 'NOTE'], ['look', 'LOOK'], ['hear', 'HEAR'], ['calc', 'CALC'], ['timer', 'TIMER'], ['deck', 'DECK'], ['ask', 'ASK']];
+  var VIEWVERB = {note: 'note', read: 'note', all: 'note', find: 'note', hits: 'note', look: 'look', pic: 'look', hear: 'hear', calc: 'calc', timer: 'timer', deck: 'deck', bridge: 'deck', models: 'deck'};
+
+  function seedRecents() {
+    recents = envName === 'ready'
+      ? [{l: 'read parcel', t: 'note', s: 'parcel'}, {l: 'look scan.png', t: 'pic', n: 'scan.png'}, {l: '12 x 7', t: 'calc', e: '12 x 7'}, {l: 'timer 10', t: 'timer', m: 10}]
+      : [{l: 'read parcel', t: 'note', s: 'parcel'}, {l: '12 x 7', t: 'calc', e: '12 x 7'}, {l: 'timer 10', t: 'timer', m: 10}, {l: 'status', t: 'deck'}];
+  }
+  function pushRecent(r) {
+    recents = recents.filter(function (x) { return x.l !== r.l; });
+    recents.unshift(r);
+    recents = recents.slice(0, 4);
+  }
+  function vstate(id) {
+    var e = E();
+    if (id === 'note') return {s: 'ok', w: NOTES.length + ' notes'};
+    if (id === 'look') return e.imgs.length ? {s: 'ok', w: e.imgs.length + ' pics'} : {s: 'warn', w: 'none'};
+    if (id === 'hear') return voiceOk() ? {s: 'ok', w: 'ready'} : {s: 'warn', w: 'blocked'};
+    if (id === 'calc') return {s: 'ok', w: 'ready'};
+    if (id === 'timer') return timer ? {s: timer.done ? 'warn' : 'ok', w: timer.done ? 'time up' : clock(tLeft())} : {s: 'idle', w: 'idle'};
+    if (id === 'deck') return e.up ? {s: 'ok', w: 'ok'} : {s: 'warn', w: '1 issue'};
+    return {s: 'ok', w: MODELS[activeModel].l.split(' ')[1]};
+  }
+
+  function go(v) {
+    V.fk = curKey();
+    v.from = v.from || V;
+    V = v;
+    S.msg = v.msg || '';
+    S.how = false;
+    S.confirm = null;
+    S.heard = null;
+    S.tedit = false;
+    if (v.k === 'read') pushRecent({l: 'read ' + v.s, t: 'note', s: v.s});
+    if (v.k === 'deck') pushRecent({l: 'status', t: 'deck'});
+    if (v.k === 'pic') pushRecent({l: 'look ' + v.n, t: 'pic', n: v.n});
+    render(null);
+  }
+  function back() {
+    if (sim || !V.from) return;
+    var p = V.from;
+    V = p;
+    S.msg = '';
+    S.how = false;
+    S.confirm = null;
+    S.heard = null;
+    S.tedit = false;
+    render(p.fk);
+  }
+  function noteBase() {
+    var v = V;
+    while (v && v.k !== 'note' && v !== ROOT) v = v.from;
+    return v && v !== ROOT ? v : {k: 'note', from: ROOT};
+  }
+  function verb(id) {
+    if (id === 'ask') { openChat(hand); return; }
+    if (V.k === id) return;
+    go({k: id, from: ROOT});
+  }
+
+  function noteRows(list, first) {
+    var box = h('div', 'rows');
+    box.setAttribute('data-scroll', '1');
+    list.forEach(function (n, i) {
+      var r = h('button', 'nrow', '', {type: 'button', 'data-nav': '1', 'data-act': 'read', 'data-x': n.s, 'data-k': 'n:' + n.s});
+      if (i === 0 && first) r.setAttribute('data-first', '1');
+      r.appendChild(h('b', null, n.s));
+      r.appendChild(h('span', 'age', ageText(n.m)));
+      r.appendChild(h('span', 'ex', trunc(n.t, 42)));
+      box.appendChild(r);
+    });
+    return box;
+  }
+  function peekBox(text) {
+    var p = lw(h('div', 'peek'), 'L6 L8');
+    p.appendChild(h('b', 'pk', 'PEEK'));
+    p.appendChild(h('p', 'pt', text || ''));
+    return p;
+  }
+  function fillPeek(box, pk) {
+    clr(box);
+    var i = pk.indexOf(':');
+    var kind = pk.slice(0, i);
+    var key = pk.slice(i + 1);
+    if (kind === 'note') {
+      var n = noteBy(key);
+      box.appendChild(h('b', 'pk', 'PEEK ' + n.s + ' | ' + agoText(n.m)));
+      box.appendChild(h('p', 'pt', n.t));
+    } else if (kind === 'word') {
+      var hs = hitsFor(key);
+      box.appendChild(h('b', 'pk', 'PEEK ' + hs.length + (hs.length === 1 ? ' note mentions ' : ' notes mention ') + key));
+      box.appendChild(h('p', 'pt', hs.map(function (x) { return x.s; }).join(', ')));
+    } else if (kind === 'pic') {
+      var im = imgBy(key);
+      box.appendChild(h('b', 'pk', 'PEEK ' + key + ' | ' + im.d));
+      box.appendChild(h('p', 'pt', 'Press A to open it. Preview works offline.'));
+    }
+  }
+  function attention() {
+    var e = E();
+    var rows = [];
+    if (timer) rows.push({s: timer.done ? 'warn' : 'ok', t: timer.done ? 'TIME UP: the timer finished.' : 'Timer is running.', to: 'timer'});
+    if (!e.up) rows.push({s: 'bad', t: e.ip ? 'The bridge does not answer. HEAR and LOOK text wait.' : 'Bridge is off. HEAR and LOOK text need it.', to: 'bridge'});
+    if (!e.imgs.length) rows.push({s: 'warn', t: 'No pictures in SD:/wai/images.', to: 'look'});
+    if (!e.mic && !e.wavs.length) rows.push({s: 'warn', t: 'No microphone or WAV file for HEAR.', to: 'hear'});
+    return rows;
+  }
+
+  function build() {
+    var e = E();
+    var sheet = h('div', 'fb');
+    var toks = [];
+    var tray = [];
+    var f;
+    var keys = false;
+    var trayNote = '';
+    var hint = [['a', 'PICK'], ['two', 'ASK'], ['b', 'BACK']];
+    if (V.k === 'root') {
+      var rows = attention();
+      sheet.appendChild(h('h3', 'ft ' + (rows.length ? 'amber' : 'green'), rows.length ? 'NEEDS YOU' : 'ALL CLEAR'));
+      rows.slice(0, 3).forEach(function (r, i) {
+        var b = h('button', 'arow', '', {type: 'button', 'data-nav': '1', 'data-act': 'attn', 'data-x': r.to, 'data-k': 'a:' + r.to});
+        b.appendChild(lampEl(r.s));
+        b.appendChild(h('span', r.s === 'bad' ? 'red' : '', r.t));
+        sheet.appendChild(lw(b, r.s === 'bad' ? 'L7 L5' : 'L5'));
+      });
+      if (!rows.length) sheet.appendChild(ln('Bridge answered in ' + e.rtt + ' ms. Microphone, pictures and audio are ready.', 'ok'));
+      sheet.appendChild(lw(ln(MODELS[activeModel].l + ' | MEM2 ' + fmtMem2() + ' free | ' + NOTES.length + ' notes', 'stl'), 'L4'));
+      recents.forEach(function (r, i) { tray.push({l: r.l, a: 'rc', x: String(i), c: i === 0 ? 'cy' : ''}); });
+      hint = [['a', 'RUN'], ['two', 'ASK']];
+    } else if (V.k === 'note') {
+      toks = ['NOTE'];
+      sheet.appendChild(h('h3', 'ft cy', 'NOTES'));
+      sheet.appendChild(ln(NOTES.length + ' saved, newest first. Move over a name to peek.'));
+      sheet.appendChild(peekBox(''));
+      NOTES.slice(0, 3).forEach(function (n) { tray.push({l: trunc(n.s, 9), a: 'read', x: n.s, pk: 'note:' + n.s, laws: 'L9'}); });
+      tray[0].c = 'cy';
+      tray.push({l: 'ALL', a: 'all'}, {l: 'NEW', a: 'newnote'}, {l: 'FIND', a: 'find'});
+    } else if (V.k === 'read') {
+      f = faceNote(V.s);
+      toks = ['NOTE', 'read', V.s];
+      sheet = f.body;
+      tray = f.ctrl.concat([{l: 'ALL', a: 'all'}]);
+      hint = [['a', 'PICK'], ['plus', 'DOWN'], ['minus', 'UP'], ['two', 'ASK'], ['b', 'BACK']];
+    } else if (V.k === 'all') {
+      toks = ['NOTE', 'all'];
+      sheet.appendChild(h('h3', 'ft cy', 'ALL NOTES (' + NOTES.length + ')'));
+      sheet.appendChild(noteRows(NOTES, true));
+      tray = [{l: 'NEW', a: 'newnote', c: 'cy'}, {l: 'FIND', a: 'find'}];
+      hint = [['a', 'OPEN'], ['plus', 'DOWN'], ['minus', 'UP'], ['b', 'BACK']];
+    } else if (V.k === 'find') {
+      toks = ['NOTE', 'find', '_'];
+      sheet.appendChild(h('h3', 'ft cy', 'FIND A WORD'));
+      sheet.appendChild(ln('Words come from your notes, so no typing is needed.'));
+      sheet.appendChild(peekBox(''));
+      wordChips().slice(0, 5).forEach(function (w, i) { tray.push({l: w, a: 'hits', x: w, pk: 'word:' + w, c: i === 0 ? 'cy' : ''}); });
+      tray.push({l: 'TYPE IT', a: 'typefind'});
+    } else if (V.k === 'hits') {
+      var hs = hitsFor(V.w);
+      toks = ['NOTE', 'find', V.w];
+      sheet.appendChild(h('h3', 'ft cy', hs.length + (hs.length === 1 ? ' note mentions ' : ' notes mention ') + V.w));
+      if (hs.length) sheet.appendChild(noteRows(hs, true));
+      else sheet.appendChild(ln('No note has that word. Try another word or open ALL.', 'amber'));
+      tray = [{l: 'WORDS', a: 'find', c: 'cy'}, {l: 'ALL', a: 'all'}];
+    } else if (V.k === 'calc') {
+      keys = true;
+      toks = [];
+      sheet.appendChild(tapeEl(2));
+      if (C.err) sheet.appendChild(ln(C.err + ' Press DEL to fix it.', 'red'));
+      hint = [['a', 'KEY'], ['plus', '+'], ['minus', '-'], ['two', '='], ['b', 'BACK']];
+    } else if (V.k === 'timer') {
+      f = faceTimer();
+      toks = ['TIMER'];
+      if (timer) toks.push(timer.label);
+      else if (S.tedit) toks.push('custom', S.tmin + ' min');
+      sheet = f.body;
+      tray = f.ctrl;
+      if (S.tedit) hint = [['a', 'PICK'], ['plus', '+1'], ['minus', '-1'], ['b', 'BACK']];
+    } else if (V.k === 'look') {
+      toks = ['LOOK'];
+      if (!e.imgs.length) {
+        f = facePicEmpty();
+        sheet = f.body;
+        tray = f.ctrl;
+      } else {
+        sheet.appendChild(h('h3', 'ft cy', 'PICTURES (' + e.imgs.length + ')'));
+        sheet.appendChild(ln('SD:/wai/images | preview works offline.'));
+        sheet.appendChild(peekBox(''));
+        e.imgs.forEach(function (im, i) { tray.push({l: trunc(im.n, 11), a: 'pic', x: im.n, pk: 'pic:' + im.n, c: i === 0 ? 'cy' : ''}); });
+      }
+    } else if (V.k === 'pic') {
+      f = facePic(V.n);
+      toks = ['LOOK', V.n];
+      if (S.pic[V.n]) toks.push(S.pic[V.n].mode === 'ocr' ? 'read text' : 'describe');
+      sheet = f.body;
+      tray = f.ctrl;
+    } else if (V.k === 'hear') {
+      f = faceHear();
+      toks = ['HEAR'];
+      if (S.heard) toks.push(S.heard.src);
+      sheet = f.body;
+      tray = f.ctrl.slice();
+      if (voiceOk() && !S.heard && !sim) E().wavs.forEach(function (w) { tray.push({l: w.n, a: 'wav', x: w.n}); });
+    } else if (V.k === 'deck') {
+      f = faceStatus();
+      toks = ['DECK', 'status'];
+      sheet = f.body;
+      tray = f.ctrl;
+    } else if (V.k === 'bridge') {
+      f = faceBridge();
+      toks = ['DECK', 'bridge'];
+      sheet = f.body;
+      tray = f.ctrl;
+    } else if (V.k === 'models') {
+      f = faceModels();
+      toks = ['DECK', 'models'];
+      if (S.confirm) toks.push(MODELS[S.confirm].l);
+      sheet = f.body;
+      tray = f.ctrl;
+      if (!tray.length && !sim) trayNote = 'Pick a model above. Nothing loads until you confirm.';
+    }
+    return {sheet: sheet, toks: toks, tray: tray, keys: keys, trayNote: trayNote, hint: hint};
+  }
+
+  function headEl() {
+    var hd = h('div', 'g1-head');
+    hd.appendChild(h('b', 'brand', 'NC-DECK'));
+    hd.appendChild(lw(h('span', 'hand', 'IN HAND: ' + trunc(hand.label, 24)), 'L8'));
+    hd.appendChild(h('span', 'tb', '', {hidden: ''}));
+    return hd;
+  }
+  function lineEl(b, msg) {
+    var l = lw(h('div', 'g1-line'), 'L11 L12');
+    l.appendChild(h('i', 'prompt'));
+    if (b.keys) {
+      l.appendChild(h('span', 'cex', exprShow(C.expr)));
+      l.appendChild(h('i', 'cu'));
+      var pv = calcPreview();
+      if (pv) l.appendChild(h('span', 'cpv', pv));
+      return l;
+    }
+    if (!b.toks.length) {
+      l.appendChild(h('span', 'ph', 'say it: pick a verb below, or run a recent phrase'));
+    } else {
+      b.toks.forEach(function (t, i) { l.appendChild(h('span', 'tk' + (i === 0 ? ' vv' : ''), t)); });
+      l.appendChild(h('i', 'cu'));
+    }
+    if (msg) l.appendChild(h('span', 'lmsg', msg));
+    return l;
+  }
+  function trayEl(b) {
+    var t = lw(h('div', 'g1-tray'), 'L1 L9');
+    if (b.trayNote) { t.appendChild(h('p', 'traynote', b.trayNote)); return t; }
+    b.tray.forEach(function (sp, i) {
+      var c = btnEl(sp, 'b');
+      if (i === 0) c.setAttribute('data-first', '1');
+      t.appendChild(c);
+    });
+    return t;
+  }
+  function verbsEl() {
+    var box = lw(h('div', 'g1-verbs'), 'L1 L2 L4');
+    var cur = VIEWVERB[V.k] || '';
+    VERBS.forEach(function (v) {
+      var s = vstate(v[0]);
+      var b = h('button', 'vb' + (cur === v[0] ? ' on' : ''), '', {type: 'button', 'data-nav': '1', 'data-act': 'verb', 'data-x': v[0], 'data-k': 'v:' + v[0]});
+      var top = h('span', 'vt');
+      top.appendChild(lampEl(s.s));
+      top.appendChild(document.createTextNode(v[1]));
+      b.appendChild(top);
+      b.appendChild(h('span', 'vw', s.w, v[0] === 'timer' ? {'data-live': 'tw'} : null));
+      box.appendChild(b);
+    });
+    return box;
+  }
+  function hintEl(items) {
+    var hn = h('div', 'g1-hint');
+    items.forEach(function (x) {
+      var s = h('span', 'hi');
+      s.appendChild(badge(x[0]));
+      s.appendChild(document.createTextNode(x[1]));
+      hn.appendChild(s);
+    });
+    return hn;
+  }
+
+  function render(fk) {
+    if (fk === undefined) fk = curKey();
+    var msg = S.msg;
+    S.msg = '';
+    var b = build();
+    S.msg = msg;
+    clr(G1);
+    G1.className = 'g g1' + (b.keys ? ' kmode' : '');
+    G1.appendChild(headEl());
+    var sheet = h('div', 'g1-sheet');
+    sheet.appendChild(b.sheet);
+    G1.appendChild(sheet);
+    G1.appendChild(lineEl(b, msg));
+    if (b.keys) {
+      var kp = keypadEl();
+      kp.className += ' g1-keys';
+      G1.appendChild(kp);
+    } else {
+      G1.appendChild(trayEl(b));
+    }
+    G1.appendChild(verbsEl());
+    G1.appendChild(hintEl(b.hint));
+    paintLive();
+    restore(G1, fk, '[data-first]');
+    var f0 = focusEl;
+    if (f0 && f0.getAttribute('data-peek')) { var pb = G1.querySelector('.peek'); if (pb) fillPeek(pb, f0.getAttribute('data-peek')); }
+  }
+
+  function runRecent(r) {
+    if (r.t === 'note') go({k: 'read', s: r.s});
+    else if (r.t === 'calc') { calcSet(r.e); go({k: 'calc', from: ROOT}); }
+    else if (r.t === 'timer') { startTimer(r.m); go({k: 'timer'}); }
+    else if (r.t === 'deck') go({k: 'deck'});
+    else if (r.t === 'pic') go({k: 'pic', n: r.n});
+  }
+
+  return {
+    render: render,
+    reset: function () { V = ROOT; ROOT.fk = null; seedRecents(); },
+    show: function (t) {
+      if (t.k === 'note') go({k: 'read', s: t.s, msg: t.msg, from: V.k === 'read' ? V.from : {k: 'note', from: ROOT}});
+      else go({k: t.k, from: ROOT});
+    },
+    onCalcEq: function () {
+      var t = C.tape[C.tape.length - 1];
+      if (t && C.fresh) pushRecent({l: t.e, t: 'calc', e: t.e});
+    },
+    onTimer: function (m) { pushRecent({l: 'timer ' + m, t: 'timer', m: m}); },
+    onFocus: function (e) {
+      var pk = e.getAttribute('data-peek');
+      var box = G1.querySelector('.peek');
+      if (pk && box) fillPeek(box, pk);
+    },
+    act: function (e) {
+      var a = e.getAttribute('data-act');
+      var x = e.getAttribute('data-x');
+      if (common(a, x)) return;
+      if (a === 'verb') verb(x);
+      else if (a === 'attn') go({k: x});
+      else if (a === 'rc') runRecent(recents[+x]);
+      else if (a === 'read') go({k: 'read', s: x});
+      else if (a === 'all') go({k: 'all', from: noteBase()});
+      else if (a === 'find') go({k: 'find', from: noteBase()});
+      else if (a === 'hits') go({k: 'hits', w: x});
+      else if (a === 'typefind') openOsk({title: 'FIND WORDS', ok: 'FIND', cb: function (t) { go({k: 'hits', w: t.toLowerCase().split(' ')[0]}); }});
+      else if (a === 'pic') go({k: 'pic', n: x});
+      else if (a === 'tobridge') go({k: 'bridge'});
+      else if (a === 'tomodels') go({k: 'models'});
+    },
+    btn: function (b) {
+      if (b === 'a') { if (focusEl) activate(focusEl); else render(null); return; }
+      if (b === 'b') {
+        if (V.k === 'models' && S.confirm) { S.confirm = null; render(null); return; }
+        back();
+        return;
+      }
+      if (V.k === 'calc') {
+        if (b === 'plus') common('ckey', '+');
+        else if (b === 'minus') common('ckey', '-');
+        else if (b === 'two') common('ckey', '=');
+        return;
+      }
+      if (V.k === 'timer' && S.tedit && !timer) {
+        if (b === 'plus') common('tstep', '1');
+        else if (b === 'minus') common('tstep', '-1');
+        return;
+      }
+      if (b === 'two') { openChat(hand); return; }
+      if (b === 'plus') scrollSheet(1);
+      else if (b === 'minus') scrollSheet(-1);
+    },
+    timerLive: function () { return V.k === 'timer'; }
+  };
+})();
+var G2o = (function () {
+  var DOMS = [['notes', 'NOTES'], ['images', 'IMAGES'], ['audio', 'AUDIO'], ['tools', 'TOOLS'], ['deck', 'DECK']];
+  var D = {dom: 0, idx: [0, 0, 0, 0, 0], mode: 'browse', filter: null, fanDom: 0};
+
+  function cards(d) {
+    var e = E();
+    var c;
+    if (d === 0) {
+      var list = D.filter ? NOTES.filter(function (n) { return D.filter.list.indexOf(n.s) >= 0; }) : NOTES;
+      c = list.map(function (n) { return {k: 'note', s: n.s, nm: n.s, sub: ageText(n.m)}; });
+      if (!D.filter) c.push({k: 'new', nm: 'NEW NOTE', sub: ''});
+      return c;
+    }
+    if (d === 1) return e.imgs.length ? e.imgs.map(function (i) { return {k: 'pic', n: i.n, nm: i.n, sub: ''}; }) : [{k: 'picempty', nm: 'PICTURES', sub: 'empty'}];
+    if (d === 2) return [{k: 'voice', nm: 'VOICE', sub: voiceOk() ? 'ready' : 'blocked'}].concat(e.wavs.map(function (w) { return {k: 'wav', n: w.n, nm: w.n, sub: w.d}; }));
+    if (d === 3) return [{k: 'calc', nm: 'CALC', sub: ''}, {k: 'timer', nm: 'TIMER', sub: timer ? 'running' : ''}];
+    return [{k: 'status', nm: 'STATUS', sub: ''}, {k: 'bridge', nm: 'BRIDGE', sub: e.up ? 'online' : 'off'}, {k: 'models', nm: 'MODELS', sub: ''}];
+  }
+  function cur() {
+    var l = cards(D.dom);
+    D.idx[D.dom] = clamp(D.idx[D.dom], 0, l.length - 1);
+    return {list: l, i: D.idx[D.dom], c: l[D.idx[D.dom]]};
+  }
+  function domState(d) {
+    var e = E();
+    if (d === 1) return e.imgs.length ? 'ok' : 'warn';
+    if (d === 2) return voiceOk() ? 'ok' : 'warn';
+    if (d === 3) return timer ? (timer.done ? 'warn' : 'ok') : 'idle';
+    if (d === 4) return e.up ? 'ok' : 'warn';
+    return 'ok';
+  }
+  function faceCalcCard() {
+    var b = h('div', 'fb calcb');
+    var d = lw(h('div', 'cdisp'), 'L16');
+    var ex = h('div', 'cex2');
+    ex.appendChild(h('span', null, exprShow(C.expr) || '0'));
+    ex.appendChild(h('i', 'cu'));
+    d.appendChild(ex);
+    var pv = C.err ? C.err + ' Press DEL to fix it.' : (calcPreview() || (C.expr ? '' : 'Keys: + - x / ^ sqrt % of ( )'));
+    d.appendChild(h('div', 'cpv2' + (C.err ? ' red' : ''), pv));
+    b.appendChild(d);
+    b.appendChild(keypadEl());
+    return {t: 'CALC', tone: 'cy', body: b, ctrl: [], keys: true};
+  }
+  function faceOf(c) {
+    switch (c.k) {
+      case 'note': return faceNote(c.s);
+      case 'new': return faceNew();
+      case 'picempty': return facePicEmpty();
+      case 'pic': return facePic(c.n);
+      case 'voice': return faceHear();
+      case 'wav': return faceWav(c.n);
+      case 'calc': return faceCalcCard();
+      case 'timer': return faceTimer();
+      case 'status': return faceStatus();
+      case 'bridge': return faceBridge();
+      default: return faceModels();
+    }
+  }
+  function resetT() {
+    S.msg = '';
+    S.how = false;
+    S.confirm = null;
+    S.heard = null;
+    S.tedit = false;
+  }
+  function flip(dir) {
+    var l = cards(D.dom);
+    D.idx[D.dom] = (D.idx[D.dom] + dir + l.length) % l.length;
+    D.mode = 'browse';
+    resetT();
+    render('card');
+  }
+  function hop(dir) {
+    D.dom = (D.dom + dir + DOMS.length) % DOMS.length;
+    D.mode = 'browse';
+    resetT();
+    render('card');
+  }
+  function legend(items) {
+    var box = h('div', 'lgs');
+    items.forEach(function (x) {
+      var b = h('button', 'lg', '', {type: 'button', 'data-act': x[2], tabindex: '-1'});
+      b.appendChild(badge(x[0]));
+      b.appendChild(document.createTextNode(x[1]));
+      box.appendChild(b);
+    });
+    return box;
+  }
+  function footEl(f) {
+    var ft = h('div', 'cd-f');
+    if (D.mode === 'work' && f.ctrl.length && !f.grid) {
+      f.ctrl.forEach(function (sp, i) {
+        var c = btnEl(sp, 'b');
+        if (i === 0) c.setAttribute('data-first', '1');
+        ft.appendChild(c);
+      });
+    } else if (D.mode === 'work') {
+      ft.appendChild(legend([['b', 'BACK', 'back']]));
+    } else {
+      ft.appendChild(legend([['a', 'WORK', 'grab'], ['two', 'ASK', 'ask'], ['plus', 'FIND', 'find'], ['minus', 'FAN', 'fan']]));
+    }
+    return ft;
+  }
+  function cardEl(f, cc) {
+    var work = D.mode === 'work';
+    var cd = lw(h('div', 'cd t-' + f.tone + (work ? ' work' : ''), '', {role: 'group', 'aria-label': DOMS[D.dom][1] + ' ' + f.t}), 'L12 L14');
+    var tb = h('div', 'cd-t');
+    tb.appendChild(h('b', null, DOMS[D.dom][1] + ' | ' + trunc(f.t, 24)));
+    tb.appendChild(h('span', 'cnt', work ? 'B BACK' : (cc.i + 1) + '/' + cc.list.length));
+    cd.appendChild(tb);
+    var body = h('div', 'cd-b');
+    body.setAttribute('data-scroll', '1');
+    if (D.filter && D.dom === 0) body.appendChild(lw(h('p', 'ftag', 'FILTER: ' + D.filter.w + ' (' + D.filter.list.length + '). B clears it.'), 'L13'));
+    body.appendChild(f.body);
+    if (f.grid) {
+      var g = h('div', 'cgrid');
+      f.ctrl.forEach(function (sp, i) {
+        var c = btnEl(sp, 'b');
+        if (i === 0) c.setAttribute('data-first', '1');
+        g.appendChild(c);
+      });
+      body.appendChild(g);
+    }
+    cd.appendChild(body);
+    if (!f.keys) cd.appendChild(footEl(f));
+    if (!work) {
+      var all = cd.querySelectorAll('[data-nav]');
+      for (var i = 0; i < all.length; i++) {
+        all[i].removeAttribute('data-nav');
+        all[i].setAttribute('tabindex', '-1');
+      }
+      cd.setAttribute('data-nav', '1');
+      cd.setAttribute('data-act', 'grab');
+      cd.setAttribute('data-k', 'card');
+      cd.setAttribute('tabindex', '0');
+    }
+    return cd;
+  }
+  function handleEl(side, c, only) {
+    var nav = D.mode === 'browse';
+    var b = h('button', 'hd ' + side + (only ? ' only' : ''), '', {type: 'button', 'data-act': 'flip', 'data-x': side === 'l' ? '-1' : '1', 'data-k': 'h:' + side});
+    if (nav) b.setAttribute('data-nav', '1'); else b.setAttribute('tabindex', '-1');
+    b.appendChild(h('i', 'tri ' + (side === 'l' ? 'left' : 'right')));
+    b.appendChild(h('span', 'hn', only ? 'only card' : trunc(c.nm, 9)));
+    if (!only && c.sub) b.appendChild(h('span', 'hs', trunc(c.sub, 9)));
+    return b;
+  }
+  function stripEl(side, dom) {
+    var nav = D.mode === 'browse';
+    var b = h('button', 'sp ' + side, '', {type: 'button', 'data-act': 'hop', 'data-x': side === 'tp' ? '-1' : '1', 'data-k': 's:' + side});
+    if (nav) b.setAttribute('data-nav', '1'); else b.setAttribute('tabindex', '-1');
+    var inner = h('span', 'si');
+    inner.appendChild(h('i', 'tri ' + (side === 'tp' ? 'up' : 'down')));
+    inner.appendChild(lampEl(domState(dom)));
+    inner.appendChild(document.createTextNode(DOMS[dom][1]));
+    b.appendChild(inner);
+    return b;
+  }
+  function dotsEl() {
+    var d = lw(h('div', 'dots5', '', {'aria-hidden': 'true'}), 'L11 L13');
+    DOMS.forEach(function (x, i) { d.appendChild(h('i', 'dm ' + domState(i) + (i === D.dom ? ' cur' : ''))); });
+    return d;
+  }
+  function chrome() {
+    G2.appendChild(dotsEl());
+    G2.appendChild(h('span', 'tb', '', {hidden: ''}));
+    paintLive();
+  }
+
+  function renderFan(fk) {
+    G2.appendChild(h('div', 'fan-h', 'FAN: every card, by domain'));
+    chrome();
+    var tabs = lw(h('div', 'ftabs'), 'L1 L5 L14');
+    DOMS.forEach(function (d, i) {
+      var n = cards(i).length;
+      var b = h('button', 'ftab' + (i === D.dom ? ' here' : ''), '', {type: 'button', 'data-nav': '1', 'data-act': 'fdom', 'data-x': String(i), 'data-fdom': String(i), 'data-k': 'f:d' + i});
+      b.appendChild(lampEl(domState(i)));
+      b.appendChild(document.createTextNode(d[1]));
+      b.appendChild(h('span', 'fc', String(n)));
+      tabs.appendChild(b);
+    });
+    G2.appendChild(tabs);
+    var grid = h('div', 'fgrid');
+    grid.setAttribute('data-scroll', '1');
+    G2.appendChild(grid);
+    D.fanDom = D.fanDom === undefined ? D.dom : D.fanDom;
+    fillFan();
+    var hn = h('div', 'g2-hint');
+    [['a', 'JUMP'], ['b', 'CLOSE'], ['minus', 'CLOSE']].forEach(function (x) {
+      var s = h('span', 'hi');
+      s.appendChild(badge(x[0]));
+      s.appendChild(document.createTextNode(x[1]));
+      hn.appendChild(s);
+    });
+    G2.appendChild(hn);
+    restore(G2, fk, '[data-k="f:d' + D.dom + '"]');
+  }
+  function fillFan() {
+    var grid = G2.querySelector('.fgrid');
+    if (!grid) return;
+    clr(grid);
+    var l = cards(D.fanDom);
+    l.forEach(function (c, i) {
+      var b = h('button', 'fchip' + (D.fanDom === D.dom && i === D.idx[D.dom] ? ' here' : ''), '', {type: 'button', 'data-nav': '1', 'data-act': 'jump', 'data-x': String(i), 'data-dom': String(D.fanDom), 'data-k': 'f:c' + i});
+      b.appendChild(h('b', null, trunc(c.nm, 14)));
+      if (c.sub) b.appendChild(h('span', null, trunc(c.sub, 8)));
+      grid.appendChild(b);
+    });
+    var tabs = G2.querySelectorAll('.ftab');
+    for (var i = 0; i < tabs.length; i++) tabs[i].classList.toggle('peeked', i === D.fanDom);
+  }
+  function renderFind(fk) {
+    G2.appendChild(h('div', 'fan-h', 'FIND IN NOTES'));
+    chrome();
+    var p = lw(h('div', 'peek fpeek'), 'L6 L8');
+    p.appendChild(h('b', 'pk', 'Pick a word from your notes. Nothing to type.'));
+    p.appendChild(h('p', 'pt', ''));
+    G2.appendChild(p);
+    var g = lw(h('div', 'wgrid'), 'L1 L15');
+    wordChips().slice(0, 5).forEach(function (w, i) {
+      var b = btnEl({l: w, a: 'fword', x: w, pk: 'word:' + w, c: i === 0 ? 'cy' : ''}, 'w');
+      if (i === 0) b.setAttribute('data-first', '1');
+      g.appendChild(b);
+    });
+    g.appendChild(btnEl({l: 'TYPE IT', a: 'typefind'}, 'w'));
+    if (D.filter) g.appendChild(btnEl({l: 'CLEAR FILTER', a: 'fclear'}, 'w'));
+    G2.appendChild(g);
+    var hn = h('div', 'g2-hint');
+    [['a', 'PICK'], ['b', 'CLOSE'], ['plus', 'CLOSE']].forEach(function (x) {
+      var s = h('span', 'hi');
+      s.appendChild(badge(x[0]));
+      s.appendChild(document.createTextNode(x[1]));
+      hn.appendChild(s);
+    });
+    G2.appendChild(hn);
+    restore(G2, fk, '[data-first]');
+    if (focusEl && focusEl.getAttribute('data-peek')) peekWord(focusEl.getAttribute('data-peek').slice(5));
+  }
+  function peekWord(w) {
+    var p = G2.querySelector('.fpeek');
+    if (!p) return;
+    var hs = hitsFor(w);
+    p.firstChild.textContent = 'PEEK ' + hs.length + (hs.length === 1 ? ' note mentions ' : ' notes mention ') + w;
+    p.lastChild.textContent = hs.map(function (x) { return x.s; }).join(', ');
+  }
+
+  function render(fk) {
+    if (fk === undefined) fk = curKey();
+    clr(G2);
+    G2.className = 'g g2 m-' + D.mode;
+    if (D.mode === 'fan') { renderFan(fk); return; }
+    if (D.mode === 'find') { renderFind(fk); return; }
+    var cc = cur();
+    var f = faceOf(cc.c);
+    var n = cc.list.length;
+    var lc = cc.list[(cc.i - 1 + n) % n];
+    var rc = cc.list[(cc.i + 1) % n];
+    G2.appendChild(stripEl('tp', (D.dom + DOMS.length - 1) % DOMS.length));
+    G2.appendChild(handleEl('l', lc, n === 1));
+    G2.appendChild(cardEl(f, cc));
+    G2.appendChild(handleEl('r', rc, n === 1));
+    G2.appendChild(stripEl('bt', (D.dom + 1) % DOMS.length));
+    chrome();
+    restore(G2, fk, D.mode === 'browse' ? '[data-k="card"]' : '[data-first]');
+  }
+  function openFan() {
+    D.mode = 'fan';
+    D.fanDom = D.dom;
+    render(null);
+  }
+  function openFind() {
+    D.mode = 'find';
+    render(null);
+  }
+  function back() {
+    if (sim) return;
+    if (D.mode === 'work') {
+      if (S.confirm) { S.confirm = null; render(null); return; }
+      D.mode = 'browse';
+      resetT();
+      render('card');
+      return;
+    }
+    if (D.mode === 'fan' || D.mode === 'find') { D.mode = 'browse'; render('card'); return; }
+    if (D.filter) { D.filter = null; D.idx[0] = 0; resetT(); render('card'); }
+  }
+  function applyFilter(w) {
+    var hs = hitsFor(w);
+    if (!hs.length) { D.mode = 'browse'; D.dom = 0; S.msg = 'No note has the word ' + w + '.'; render('card'); return; }
+    D.filter = {w: w, list: hs.map(function (n) { return n.s; })};
+    D.dom = 0;
+    D.idx[0] = 0;
+    D.mode = 'browse';
+    resetT();
+    render('card');
+  }
+
+  return {
+    render: render,
+    reset: function () { D = {dom: 0, idx: [0, 0, 0, 0, 0], mode: 'browse', filter: null, fanDom: 0}; },
+    show: function (t) {
+      D.filter = null;
+      D.mode = 'browse';
+      var msg = t.msg || '';
+      if (t.k === 'note') { D.dom = 0; D.idx[0] = Math.max(0, noteIdx(t.s)); }
+      else if (t.k === 'hear') { D.dom = 2; D.idx[2] = 0; }
+      else if (t.k === 'look') { D.dom = 1; D.idx[1] = 0; }
+      else if (t.k === 'calc') { D.dom = 3; D.idx[3] = 0; }
+      else if (t.k === 'timer') { D.dom = 3; D.idx[3] = 1; }
+      else if (t.k === 'deck') { D.dom = 4; D.idx[4] = 0; }
+      else if (t.k === 'bridge') { D.dom = 4; D.idx[4] = 1; }
+      else if (t.k === 'models') { D.dom = 4; D.idx[4] = 2; }
+      resetT();
+      S.msg = msg;
+      render('card');
+    },
+    onFocus: function (e) {
+      if (D.mode === 'fan' && e.hasAttribute('data-fdom')) {
+        var d = +e.getAttribute('data-fdom');
+        if (d !== D.fanDom) { D.fanDom = d; fillFan(); }
+      }
+      if (D.mode === 'find') {
+        var pk = e.getAttribute('data-peek');
+        if (pk) peekWord(pk.slice(5));
+      }
+    },
+    dpad: function (b) {
+      if (D.mode !== 'browse') return false;
+      if (b === 'left') flip(-1);
+      else if (b === 'right') flip(1);
+      else if (b === 'up') hop(-1);
+      else hop(1);
+      return true;
+    },
+    act: function (e) {
+      var a = e.getAttribute('data-act');
+      var x = e.getAttribute('data-x');
+      if (common(a, x)) return;
+      if (a === 'grab') { D.mode = 'work'; render(null); }
+      else if (a === 'back') back();
+      else if (a === 'flip') flip(+x);
+      else if (a === 'hop') hop(+x);
+      else if (a === 'fan') openFan();
+      else if (a === 'find') openFind();
+      else if (a === 'fdom') { D.dom = +x; D.mode = 'browse'; resetT(); render('card'); }
+      else if (a === 'jump') { D.dom = +e.getAttribute('data-dom'); D.idx[D.dom] = +x; D.mode = 'browse'; resetT(); render('card'); }
+      else if (a === 'fword') applyFilter(x);
+      else if (a === 'fclear') { D.filter = null; D.mode = 'browse'; render('card'); }
+      else if (a === 'typefind') {
+        D.mode = 'browse';
+        openOsk({title: 'FIND WORDS', ok: 'FIND', cb: function (t) { applyFilter(t.toLowerCase().split(' ')[0]); }});
+      }
+      else if (a === 'tobridge') { D.idx[4] = 1; resetT(); render(null); }
+      else if (a === 'tomodels') { D.idx[4] = 2; resetT(); render(null); }
+    },
+    btn: function (b) {
+      if (b === 'a') { if (focusEl) activate(focusEl); else render(null); return; }
+      if (b === 'b') { back(); return; }
+      var m = D.mode;
+      if (m === 'browse') {
+        if (b === 'minus') openFan();
+        else if (b === 'plus') openFind();
+        else if (b === 'two') openChat(hand);
+        return;
+      }
+      if (m === 'fan') { if (b === 'minus') back(); return; }
+      if (m === 'find') { if (b === 'plus') back(); return; }
+      var c = cur().c;
+      if (c.k === 'calc') {
+        if (b === 'plus') common('ckey', '+');
+        else if (b === 'minus') common('ckey', '-');
+        else if (b === 'two') common('ckey', '=');
+        return;
+      }
+      if (c.k === 'timer' && S.tedit && !timer) {
+        if (b === 'plus') common('tstep', '1');
+        else if (b === 'minus') common('tstep', '-1');
+        return;
+      }
+      if (b === 'two') { openChat(hand); return; }
+      if (b === 'plus') scrollSheet(1);
+      else if (b === 'minus') scrollSheet(-1);
+    }
+  };
+})();
+var LAWS = {
+  1: [
+    ['L1', 'UX-001 Hick', 'Seven verbs on the bottom row, at most six chips in the tray in this sample, and the long note list waits behind ALL. The first chip is the likeliest one.'],
+    ['L2', 'UX-002 Fitts', 'Keys, chips and verbs are 44 px tall or more. The one exception is a note list row, 36 px tall and 554 px wide. The risky CANCEL is last in its row.'],
+    ['L3', 'UX-003 Jakob', 'The keypad and the on-screen keyboard keep the grids people already know. Recent phrases behave like a shell history.'],
+    ['L4', 'UX-004 Proximity', 'A verb and its state word are one unit. Follow-up chips sit directly under the result they act on.'],
+    ['L5', 'UX-005 Miller', 'Home lists at most three needs. Status is six grouped rows, not a wall of numbers.'],
+    ['L6', 'UX-006 Doherty', 'Moving over a chip peeks at once, a press flashes in 130 ms, and long waits show a bar with a seconds counter.'],
+    ['L7', 'UX-007 Von Restorff', 'Red is kept for what is blocked: the heading and the one broken link. Amber means it needs you. Yellow means focus and nothing else.'],
+    ['L8', 'UX-008 Target distance', 'The thing in hand is named in the header and ASK takes it along. Feedback lands on the phrase line next to the control you used.'],
+    ['L9', 'UX-009 Serial position', 'The likeliest chip is first, NEW and FIND close the row, and the destructive CANCEL is last.'],
+    ['L10', 'UX-010 Peak-End', 'Blocked screens end in numbered fixes plus an alternative, never a bare error.'],
+    ['L11', 'UX-011 Zeigarnik', 'A running timer stays in the header, and the phrase line shows the unfinished phrase.'],
+    ['L12', 'UX-012 Pragnanz', 'Every screen uses the same stack: header, sheet, phrase line, tray, verbs.'],
+    ['L13', 'UX-013 Similarity', 'One color, one meaning: green ready, amber needs you, red blocked, cyan is the active path, violet is what is in hand or peeked.'],
+    ['L14', 'UX-014 Connectedness', 'The chain joins its steps with connectors that turn green when that link holds.'],
+    ['L15', 'UX-015 Tesler', 'The app absorbs work: notes are named from your first words and find-words come from your notes.'],
+    ['L16', 'UX-016 Postel', 'Lenient in: a repeated operator is replaced, a leading point becomes 0., and sqrt and % of need no brackets. Strict out: errors are one plain sentence.'],
+    ['L17', 'UX-017 Parkinson', 'Waits show a bar and elapsed seconds. There are no artificial deadlines.']
+  ],
+  2: [
+    ['L1', 'UX-001 Hick', 'One card at a time, five domains, and Fan groups every card by domain instead of one long list.'],
+    ['L2', 'UX-002 Fitts', 'The side handles and edge strips run to the screen edge, so the pointer cannot overshoot them. Keys are 44 px tall.'],
+    ['L3', 'UX-003 Jakob', 'Flipping cards is photo-gallery behavior. The keypad and the on-screen keyboard keep their usual grids.'],
+    ['L4', 'UX-004 Proximity', 'Each neighbor is named on the edge that leads to it. The card verbs sit inside the card footer.'],
+    ['L5', 'UX-005 Miller', 'Five domains, and a counter such as 3/9 on every card.'],
+    ['L6', 'UX-006 Doherty', 'A flip swaps the card in one frame. Presses flash, and long waits show a bar with seconds.'],
+    ['L7', 'UX-007 Von Restorff', 'Red is kept for what is blocked on a card: the heading and the one broken link. Yellow means focus only.'],
+    ['L8', 'UX-008 Target distance', 'Key 2 asks from any card, and the card in hand is the attachment.'],
+    ['L9', 'UX-009 Serial position', 'Newest note first and NEW NOTE last in the ring, so both ends are easy to reach.'],
+    ['L10', 'UX-010 Peak-End', 'Blocked cards end in numbered fixes plus an alternative. A saved note lands on its own card with its path.'],
+    ['L11', 'UX-011 Zeigarnik', 'The domain dots and the corner timer keep unfinished business visible: amber means it needs you.'],
+    ['L12', 'UX-012 Pragnanz', 'One card frame holds one thing, and every card uses the same frame.'],
+    ['L13', 'UX-013 Similarity', 'Dots, edge strips and lamps share one color code for state.'],
+    ['L14', 'UX-014 Connectedness', 'The card border encloses exactly one object, and the chain joins its steps.'],
+    ['L15', 'UX-015 Tesler', 'Find uses words taken from your notes, and note names are made from your first words.'],
+    ['L16', 'UX-016 Postel', 'Lenient in: a repeated operator is replaced, a leading point becomes 0., and sqrt and % of need no brackets. Strict out: errors say what to press.'],
+    ['L17', 'UX-017 Parkinson', 'Waits show a bar and elapsed seconds. There are no artificial deadlines.']
+  ]
+};
+var NOTAPP = {
+  1: 'Not applied: UX-018 Occam is a tiebreaker only (one phrase grammar for every tool). UX-019 Pareto is an assumption here: the recent-phrases row guesses that a few actions repeat, and no usage data exists, so Norma says to measure first.',
+  2: 'Not applied: UX-018 Occam is a tiebreaker only. UX-019 Pareto is an assumption: nothing says which cards are used most, so the deck is ordered by recency, not by measured use.'
+};
+
+function lawPaint() {
+  var old = st.querySelectorAll('.lawhi');
+  var i;
+  for (i = 0; i < old.length; i++) old[i].classList.remove('lawhi');
+  var note = root.querySelector('.ncd-lawnote');
+  if (!lawSel) return;
+  var hit = st.querySelectorAll('[data-laws~="' + lawSel + '"]');
+  for (i = 0; i < hit.length; i++) {
+    if (hit[i].getClientRects().length) hit[i].classList.add('lawhi');
+  }
+  var row = null;
+  LAWS[guiNo].forEach(function (r) { if (r[0] === lawSel) row = r; });
+  if (note && row) {
+    note.textContent = row[1] + ': ' + row[2] + (st.querySelectorAll('.lawhi').length ? '' : ' (This is a behavior of the whole screen, so nothing single is outlined right now.)');
+  }
+}
+function buildLaws() {
+  clr(lawBox);
+  LAWS[guiNo].forEach(function (r) {
+    var b = h('button', 'lawb', r[1], {type: 'button', 'data-l': r[0], 'aria-pressed': lawSel === r[0] ? 'true' : 'false'});
+    lawBox.appendChild(b);
+  });
+  root.querySelector('.ncd-notapp').textContent = NOTAPP[guiNo];
+  lawPaint();
+}
+
+function closeOverlays() {
+  var guard = 0;
+  while (overlay && guard++ < 4) {
+    var o = overlay;
+    if (o === oskH) oskState = null;
+    if (o === chatH) chatState = null;
+    o.el.hidden = true;
+    clr(o.el);
+    overlay = o.parent;
+    o.parent = null;
+    if (overlay) overlay.el.inert = false;
+  }
+  setInert(false);
+  G1.inert = false;
+  G2.inert = false;
+}
+function setGui(n) {
+  closeOverlays();
+  guiNo = n;
+  G1.hidden = n !== 1;
+  G2.hidden = n !== 2;
+  gui = n === 1 ? G1o : G2o;
+  focusEl = null;
+  var bs = root.querySelectorAll('[data-g]');
+  for (var i = 0; i < bs.length; i++) bs[i].setAttribute('aria-pressed', bs[i].getAttribute('data-g') === String(n) ? 'true' : 'false');
+  buildLaws();
+  gui.render(null);
+}
+function setEnv(n) {
+  closeOverlays();
+  envName = n;
+  resetS();
+  sim = null;
+  timer = null;
+  activeModel = 'm32';
+  C.expr = '';
+  C.fresh = false;
+  C.err = '';
+  C.tape = [];
+  setHand('note parcel', NOTES[noteIdx('parcel') < 0 ? 0 : noteIdx('parcel')].t);
+  G1o.reset();
+  G2o.reset();
+  var bs = root.querySelectorAll('[data-e]');
+  for (var i = 0; i < bs.length; i++) bs[i].setAttribute('aria-pressed', bs[i].getAttribute('data-e') === n ? 'true' : 'false');
+  focusEl = null;
+  paintLive();
+  gui.render(null);
+}
+function setPad(n) {
+  padName = n;
+  var bs = root.querySelectorAll('[data-p]');
+  for (var i = 0; i < bs.length; i++) bs[i].setAttribute('aria-pressed', bs[i].getAttribute('data-p') === n ? 'true' : 'false');
+  var kh = root.querySelector('.ncd-keys');
+  kh.textContent = n === 'wii'
+    ? 'Click the screen first. Arrow keys are the D-pad, Enter is A, Escape or Backspace is B, and the keys + - 2 act as the Wiimote buttons. The mouse is the IR pointer.'
+    : 'Click the screen first. Arrow keys are the D-pad, Enter is A, Escape or Backspace is B, and the keys + - 2 act as the GameCube X, Y and Z buttons. The mouse is the pointer.';
+  gui.render();
+}
+function applyScale() {
+  var w = root.clientWidth || 640;
+  scale = Math.min(1, w / 640);
+  st.style.transform = 'scale(' + scale + ')';
+  fit.style.width = Math.round(640 * scale) + 'px';
+  fit.style.height = Math.round(480 * scale) + 'px';
+}
+
+var KEYMAP = {ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', Enter: 'a', Escape: 'b', Backspace: 'b', '+': 'plus', '=': 'plus', '-': 'minus', '_': 'minus', '2': 'two'};
+var lastX = -1;
+var lastY = -1;
+
+root.addEventListener('keydown', function (ev) {
+  if (ev.target !== st && !st.contains(ev.target)) return;
+  if (ev.ctrlKey || ev.metaKey || ev.altKey) return;
+  var b = KEYMAP[ev.key];
+  if (!b) return;
+  ev.preventDefault();
+  if (ev.repeat) return;
+  noFocus = false;
+  press(b);
+});
+root.addEventListener('pointerdown', function () { noFocus = false; });
+st.addEventListener('click', function (ev) {
+  var t = ev.target.closest ? ev.target.closest('[data-act]') : null;
+  if (!t || !st.contains(t)) return;
+  if (!scopeEl().contains(t)) return;
+  if (t.hasAttribute('data-nav')) setF(t);
+  activate(t);
+});
+st.addEventListener('mousemove', function (ev) {
+  var r = st.getBoundingClientRect();
+  ret.style.transform = 'translate(' + Math.round((ev.clientX - r.left) / scale - 12) + 'px,' + Math.round((ev.clientY - r.top) / scale - 12) + 'px)';
+  ret.hidden = false;
+  if (ev.clientX === lastX && ev.clientY === lastY) return;
+  lastX = ev.clientX;
+  lastY = ev.clientY;
+  var t = ev.target.closest ? ev.target.closest('[data-nav]') : null;
+  if (t && t !== focusEl && scopeEl().contains(t)) setF(t);
+});
+st.addEventListener('mouseleave', function () { ret.hidden = true; });
+st.addEventListener('focusin', function (ev) {
+  var t = ev.target;
+  if (t !== focusEl && t.hasAttribute && t.hasAttribute('data-nav') && scopeEl().contains(t)) {
+    if (focusEl) focusEl.classList.remove('f');
+    focusEl = t;
+    t.classList.add('f');
+  }
+});
+
+root.addEventListener('click', function (ev) {
+  var b = ev.target.closest ? ev.target.closest('button') : null;
+  if (!b || st.contains(b)) return;
+  if (b.hasAttribute('data-g')) setGui(+b.getAttribute('data-g'));
+  else if (b.hasAttribute('data-e')) setEnv(b.getAttribute('data-e'));
+  else if (b.hasAttribute('data-p')) setPad(b.getAttribute('data-p'));
+  else if (b.hasAttribute('data-safe')) {
+    var on = safeEl.hidden;
+    safeEl.hidden = !on;
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  } else if (b.hasAttribute('data-l')) {
+    var id = b.getAttribute('data-l');
+    lawSel = lawSel === id ? '' : id;
+    var all = lawBox.querySelectorAll('button');
+    for (var i = 0; i < all.length; i++) all[i].setAttribute('aria-pressed', all[i].getAttribute('data-l') === lawSel ? 'true' : 'false');
+    if (!lawSel) root.querySelector('.ncd-lawnote').textContent = 'Pick a law to see where it shows up on the screen.';
+    lawPaint();
+  }
+});
+
+if (typeof MutationObserver !== 'undefined') {
+  var mo = new MutationObserver(function () { if (lawSel) lawPaint(); });
+  mo.observe(st, {childList: true, subtree: true});
+}
+if (typeof ResizeObserver !== 'undefined') new ResizeObserver(applyScale).observe(root);
+else window.addEventListener('resize', applyScale);
+
+setInterval(function () {
+  var changed = timerCheck();
+  paintLive();
+  if (changed && gui && !overlay && !sim) gui.render();
+}, 500);
+
+G1o.reset();
+G2o.reset();
+applyScale();
+setGui(1);
+setPad('wii');
+})();
+</script>
+</div>
+</body></html>

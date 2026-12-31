@@ -1,0 +1,490 @@
+<!doctype html><html><head><meta charset='utf-8'><title>norma-catalog-guis</title><style>html,body{margin:0;background:#111;color:#eee}</style></head><body><div id="ncg-pair">
+<style>
+#ncg-pair{--desk:light-dark(#8c8c8c,#2e2e2e);--face:light-dark(#c6c6c6,#5c5c5c);--hi:light-dark(#f0f0f0,#8a8a8a);--lo:light-dark(#5a5a5a,#1e1e1e);--paper:light-dark(#f3f3ee,#2a2a2a);--ink:light-dark(#111,#f2f2f2);--mute:light-dark(#333,#d0d0d0);--title:#101010;--titlefg:#f4f4f4;--sel:#101010;--selfg:#f4f4f4;--line:light-dark(#3a3a3a,#111);--ok:light-dark(#0a3d16,#b6e0be);--bad:light-dark(#6e1010,#f0b0b0);--warn:light-dark(#5a3c00,#efd08a);--room:light-dark(#d8d8d2,#4a4a4a);box-sizing:border-box;max-width:760px;margin:0 auto;padding:8px 0 4px;color:var(--ink);font:16px/1.3 "Helvetica Neue",Helvetica,Arial,sans-serif}
+#ncg-pair *{box-sizing:border-box}
+#ncg-pair [hidden]{display:none!important}
+#ncg-pair button{font:inherit;color:inherit;cursor:pointer;margin:0}
+#ncg-pair .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+#ncg-pair .bar{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin:0 0 10px}
+#ncg-pair .lb{font-size:15px;color:var(--mute)}
+#ncg-pair .seg{display:inline-flex}
+#ncg-pair .seg button,#ncg-pair .tog{min-height:36px;padding:6px 12px;border:2px solid var(--line);background:var(--face);color:var(--ink)}
+#ncg-pair .seg button+button{border-left:0}
+#ncg-pair .seg button[aria-pressed="true"],#ncg-pair .tog[aria-pressed="true"]{background:var(--sel);color:var(--selfg);border-color:var(--sel)}
+#ncg-pair button:focus-visible,#ncg-pair .st:focus-visible{outline:3px solid #1a4a9a;outline-offset:2px}
+#ncg-pair .fit{position:relative;margin:0 auto;width:100%;max-width:640px;background:var(--desk);border:2px solid var(--line)}
+#ncg-pair .st{position:relative;width:640px;height:480px;transform-origin:0 0;background:var(--desk);overflow:hidden;color:var(--ink);outline:none}
+#ncg-pair .win{position:absolute;left:8px;top:8px;width:624px;height:464px;background:var(--face);border:2px solid var(--line);box-shadow:inset 1px 1px 0 var(--hi),inset -1px -1px 0 var(--lo)}
+#ncg-pair .tb{height:26px;background:var(--title);color:var(--titlefg);display:flex;align-items:center;padding:0 8px;gap:8px}
+#ncg-pair .tb b{font-weight:700;font-size:15px;flex:1}
+#ncg-pair .tb span{font-size:14px}
+#ncg-pair .mb{height:22px;display:flex;align-items:center;gap:14px;padding:0 10px;background:var(--face);border-bottom:2px solid var(--line);font-size:14px}
+#ncg-pair .body{position:absolute;left:2px;right:2px;top:50px;bottom:28px;background:var(--paper);overflow:hidden;display:flex;flex-direction:column}
+#ncg-pair .ft{position:absolute;left:2px;right:2px;bottom:2px;height:24px;display:flex;align-items:center;gap:14px;padding:0 8px;background:var(--face);border-top:2px solid var(--line);font-size:14px}
+#ncg-pair .row{display:flex;align-items:center;width:100%;flex:1;min-height:88px;border:0;border-bottom:2px solid var(--line);background:var(--paper);text-align:left;padding:10px 12px;gap:12px}
+#ncg-pair .row .k{flex:none;width:118px;font-weight:700;font-size:18px}
+#ncg-pair .row .a{flex:1;min-width:0}
+#ncg-pair .row .a strong{display:block;font-size:17px;font-weight:700}
+#ncg-pair .row .a span{display:block;font-size:15px;color:var(--mute);margin-top:2px}
+#ncg-pair .row.on{background:var(--sel);color:var(--selfg)}
+#ncg-pair .row.on .a span{color:#d8d8d8}
+#ncg-pair .row.block{outline:3px solid #8a1010;outline-offset:-3px}
+#ncg-pair .row.block.on{outline-color:#f0b0b0}
+#ncg-pair .hd{padding:8px 12px 6px;border-bottom:2px solid var(--line);background:var(--face)}
+#ncg-pair .hd h2{margin:0;font-size:20px;font-weight:700;line-height:1.2}
+#ncg-pair .hd p{margin:2px 0 0;font-size:15px;color:var(--mute)}
+#ncg-pair .list{display:flex;flex-direction:column;flex:1}
+#ncg-pair .item{display:flex;align-items:center;min-height:56px;width:100%;border:0;border-bottom:2px solid var(--line);background:var(--paper);text-align:left;padding:8px 12px;gap:10px}
+#ncg-pair .item .n{flex:1;min-width:0}
+#ncg-pair .item .n strong{display:block;font-size:17px}
+#ncg-pair .item .n span{display:block;font-size:14px;color:var(--mute)}
+#ncg-pair .item.on{background:var(--sel);color:var(--selfg)}
+#ncg-pair .item.on .n span{color:#d8d8d8}
+#ncg-pair .sheet{padding:10px 14px;height:100%;overflow:hidden}
+#ncg-pair .sheet h3{margin:0 0 4px;font-size:20px}
+#ncg-pair .path{margin:0 0 8px;font-size:15px;font-family:ui-monospace,Menlo,Consolas,monospace}
+#ncg-pair .sheet p{margin:0 0 8px;font-size:17px;line-height:1.35}
+#ncg-pair .kv{display:grid;grid-template-columns:140px 1fr;gap:0;border:2px solid var(--line);margin:0 12px 8px}
+#ncg-pair .kv div{display:contents}
+#ncg-pair .kv span,#ncg-pair .kv b{padding:4px 8px;border-bottom:1px solid var(--line);font-size:15px;font-weight:400}
+#ncg-pair .kv b{font-weight:700;text-align:right}
+#ncg-pair .kv .bad{color:var(--bad)}
+#ncg-pair .empty{margin:12px;padding:14px;border:2px solid var(--line);background:var(--face)}
+#ncg-pair .empty strong{display:block;font-size:18px;margin-bottom:6px}
+#ncg-pair .empty p{margin:0 0 6px;font-size:16px}
+#ncg-pair .plan{position:relative;height:100%}
+#ncg-pair .rm{position:absolute;border:2px solid var(--line);background:var(--room);padding:8px 10px;text-align:left;box-shadow:inset 1px 1px 0 var(--hi),inset -1px -1px 0 var(--lo)}
+#ncg-pair .rm strong{display:block;font-size:16px;font-weight:700}
+#ncg-pair .rm span{display:block;font-size:14px;margin-top:2px}
+#ncg-pair .rm.on{background:var(--sel);color:var(--selfg)}
+#ncg-pair .rm.on span{color:#d8d8d8}
+#ncg-pair .rm.block{outline:3px solid #8a1010;outline-offset:-3px}
+#ncg-pair .rm.block.on{outline-color:#f0b0b0}
+#ncg-pair .lamps{position:absolute;left:8px;right:8px;bottom:6px;height:44px;display:flex;gap:6px}
+#ncg-pair .lamp{flex:1;border:2px solid var(--line);background:var(--face);padding:4px 6px;font-size:13px;text-align:left}
+#ncg-pair .lamp b{display:block;font-size:14px}
+#ncg-pair .lamp.on{background:var(--sel);color:var(--selfg)}
+#ncg-pair .lamp.bad b{color:var(--bad)}
+#ncg-pair .lamp.on.bad b{color:#f0b0b0}
+#ncg-pair .preview{margin:8px 12px;height:148px;border:2px solid var(--line);background:repeating-linear-gradient(135deg,#cfcfc8 0 12px,#c4c4bc 12px 24px);display:flex;align-items:flex-end;padding:8px}
+#ncg-pair .preview span{background:var(--paper);padding:2px 6px;font-size:15px;border:1px solid var(--line)}
+#ncg-pair .note{margin:10px 0 0;font-size:14px;color:var(--mute)}
+#ncg-pair .keys{margin:8px 0 0;font-size:14px;color:var(--mute)}
+@media (prefers-reduced-motion:reduce){#ncg-pair *{animation:none!important;transition:none!important}}
+</style>
+<p class="sr">Two NC-Deck catalog GUIs on a 640 by 480 Wii screen. Switch between Answer Desk and Card Plan. Open a note, inspect status, browse pictures, and read why Voice is blocked. Sample entries are illustrative. Author Syntaxis.</p>
+<div class="bar" role="group" aria-label="Catalog GUI">
+<span class="lb">GUI</span>
+<div class="seg" role="group" aria-label="Choose GUI">
+<button type="button" data-g="desk" aria-pressed="true">Answer Desk</button>
+<button type="button" data-g="plan" aria-pressed="false">Card Plan</button>
+</div>
+<span class="lb">Pictures</span>
+<div class="seg" role="group" aria-label="Sample pictures folder">
+<button type="button" data-p="on" aria-pressed="true">Two files</button>
+<button type="button" data-p="off" aria-pressed="false">Folder empty</button>
+</div>
+</div>
+<div class="fit">
+<div class="st" tabindex="0" role="application" aria-label="Wii screen, 640 by 480">
+<div class="win">
+<div class="tb"><b id="ncg-title">Answer Desk</b><span>Syntaxis</span><span id="ncg-ram">RAM none</span></div>
+<div class="mb"><span>SD:/wai</span><span>USB overflow</span><span>GC not a catalog</span></div>
+<div class="body" id="ncg-body"></div>
+<div class="ft"><span>Pointer aim</span><span>D-pad move</span><span>A open</span><span>B back</span><span>No keyboard needed</span></div>
+</div>
+</div>
+</div>
+<p class="keys">Click the screen, then use arrow keys as the D-pad, Enter as A, and Escape or Backspace as B. Pointer clicks work on every row and room.</p>
+<p class="note">Sample catalog entries are illustrative. Bridge address is shown as &lt;WII_LAN_IP&gt;. Assets stay on SD. RAM holds only the open item.</p>
+<script>
+(function () {
+'use strict';
+var root = document.getElementById('ncg-pair');
+var fit = root.querySelector('.fit');
+var st = root.querySelector('.st');
+var body = document.getElementById('ncg-body');
+var titleEl = document.getElementById('ncg-title');
+var ramEl = document.getElementById('ncg-ram');
+var notes = [
+  {id: 'groceries', file: 'groceries.md', when: 'Last saved', line: 'milk, eggs, bread', body: 'milk, eggs, bread. Check the fridge before the shop. Saved from the deck with no keyboard.'},
+  {id: 'parcel', file: 'parcel.md', when: 'Earlier', line: 'Look in the porch box', body: 'Look in the porch box. The courier left the parcel there this morning.'},
+  {id: 'selftest', file: 'selftest.md', when: 'Self test', line: 'hello from the Wii', body: 'hello from the Wii. This note proves SD:/wai/notes can be written and found again.'}
+];
+var pics = [
+  {id: 'porch', file: 'porch.bmp', line: 'Front porch, daylight', body: 'A BMP on SD:/wai/images. Preview loads this one file into RAM. Read text and Describe still need the bridge.'},
+  {id: 'label', file: 'label.png', line: 'Parcel label, close crop', body: 'A PNG on SD:/wai/images. The catalog lists the name from the card. RAM holds only the open picture.'}
+];
+var gui = 'desk';
+var picsOn = true;
+var screen = 'home';
+var sel = 0;
+var openId = '';
+var scale = 1;
+
+function picsNow() { return picsOn ? pics : []; }
+function fitScale() {
+  var w = fit.clientWidth || 640;
+  scale = Math.min(1, w / 640);
+  st.style.transform = 'scale(' + scale + ')';
+  fit.style.height = Math.round(480 * scale) + 'px';
+}
+function el(tag, cls, text) {
+  var n = document.createElement(tag);
+  if (cls) n.className = cls;
+  if (text) n.textContent = text;
+  return n;
+}
+function btn(cls, on) {
+  var n = document.createElement('button');
+  n.type = 'button';
+  n.className = cls + (on ? ' on' : '');
+  return n;
+}
+function setRam(v) { ramEl.textContent = v; }
+function picCountText() {
+  var n = picsNow().length;
+  if (!n) return 'SD:/wai/images is empty';
+  return n + ' PNG or BMP in SD:/wai/images';
+}
+function deskHomeRows() {
+  return [
+    {k: 'notes', title: 'Saved notes', a: '3 files in SD:/wai/notes', b: 'Last saved: groceries.md  milk, eggs, bread'},
+    {k: 'status', title: 'Deck status', a: 'Bridge off. Needle ready. TEMP n/a', b: 'MEM1 and MEM2 free, SD catalog, USB overflow'},
+    {k: 'pics', title: 'Pictures', a: picCountText(), b: picsOn ? 'Open a file. Preview uses one RAM slot' : 'Copy PNG or BMP to the card, then open Pictures'},
+    {k: 'voice', title: 'Voice', a: 'Blocked: the bridge is off', b: 'Set [bridge] ip in SD:/wai/config.ini', block: true}
+  ];
+}
+function planRooms() {
+  return [
+    {k: 'notes', x: 8, y: 8, w: 396, h: 176, t: 'Notes room', s: '3 files  SD:/wai/notes'},
+    {k: 'usb', x: 412, y: 8, w: 196, h: 84, t: 'USB annex', s: 'Overflow models'},
+    {k: 'gc', x: 412, y: 100, w: 196, h: 84, t: 'GC slots A B', s: 'Not a catalog disk'},
+    {k: 'pics', x: 8, y: 192, w: 196, h: 128, t: 'Pictures well', s: picsOn ? '2 files' : 'Empty folder'},
+    {k: 'audio', x: 212, y: 192, w: 192, h: 128, t: 'Audio well', s: 'WAV fallback on SD'},
+    {k: 'voice', x: 412, y: 192, w: 196, h: 128, t: 'Config door', s: 'Voice blocked', block: true}
+  ];
+}
+function lamps() {
+  return [
+    {k: 'status', t: 'Status', v: 'Open sheet'},
+    {k: 'mem', t: 'MEM', v: '6.1 / 0.39'},
+    {k: 'needle', t: 'Needle', v: 'Ready'},
+    {k: 'bridge', t: 'Bridge', v: 'Off', bad: true}
+  ];
+}
+function maxSel() {
+  if (screen === 'home' && gui === 'desk') return 4;
+  if (screen === 'home' && gui === 'plan') return 10;
+  if (screen === 'notes') return notes.length;
+  if (screen === 'pics') return Math.max(1, picsNow().length);
+  return 1;
+}
+function paintDeskHome() {
+  titleEl.textContent = 'Answer Desk';
+  setRam('RAM none');
+  var rows = deskHomeRows();
+  var list = el('div', 'list');
+  rows.forEach(function (r, i) {
+    var b = btn('row' + (r.block ? ' block' : ''), i === sel);
+    b.appendChild(el('span', 'k', r.title));
+    var a = el('div', 'a');
+    a.appendChild(el('strong', null, r.a));
+    a.appendChild(el('span', null, r.b));
+    b.appendChild(a);
+    b.addEventListener('click', function () { sel = i; openDesk(); paint(); });
+    list.appendChild(b);
+  });
+  body.appendChild(list);
+}
+function paintPlanHome() {
+  titleEl.textContent = 'Card Plan';
+  setRam('RAM none');
+  var plan = el('div', 'plan');
+  planRooms().forEach(function (r, i) {
+    var b = btn('rm' + (r.block ? ' block' : ''), i === sel);
+    b.style.left = r.x + 'px';
+    b.style.top = r.y + 'px';
+    b.style.width = r.w + 'px';
+    b.style.height = r.h + 'px';
+    b.appendChild(el('strong', null, r.t));
+    b.appendChild(el('span', null, r.s));
+    b.addEventListener('click', function () { sel = i; openPlan(); paint(); });
+    plan.appendChild(b);
+  });
+  var bar = el('div', 'lamps');
+  lamps().forEach(function (L, j) {
+    var i = 6 + j;
+    var b = btn('lamp' + (L.bad ? ' bad' : ''), i === sel);
+    b.appendChild(el('span', null, L.t));
+    b.appendChild(el('b', null, L.v));
+    b.addEventListener('click', function () { sel = i; openPlan(); paint(); });
+    bar.appendChild(b);
+  });
+  plan.appendChild(bar);
+  body.appendChild(plan);
+}
+function paintNotes() {
+  titleEl.textContent = gui === 'desk' ? 'Saved notes' : 'Notes room';
+  setRam('RAM none');
+  var hd = el('div', 'hd');
+  hd.appendChild(el('h2', null, 'Notes on the card'));
+  hd.appendChild(el('p', null, 'Each row shows the file name, first line, and path. Last saved is first.'));
+  body.appendChild(hd);
+  var list = el('div', 'list');
+  notes.forEach(function (n, i) {
+    var b = btn('item', i === sel);
+    var box = el('div', 'n');
+    box.appendChild(el('strong', null, n.file + '   ' + n.line));
+    box.appendChild(el('span', null, n.when + '   SD:/wai/notes/' + n.file));
+    b.appendChild(box);
+    b.addEventListener('click', function () { sel = i; openNote(); paint(); });
+    list.appendChild(b);
+  });
+  body.appendChild(list);
+}
+function paintNote() {
+  var n = notes.filter(function (x) { return x.id === openId; })[0] || notes[0];
+  titleEl.textContent = n.file;
+  setRam('RAM ' + n.file);
+  var sh = el('div', 'sheet');
+  sh.appendChild(el('h3', null, n.file));
+  sh.appendChild(el('p', 'path', 'SD:/wai/notes/' + n.file));
+  sh.appendChild(el('p', null, n.body));
+  sh.appendChild(el('p', null, 'Only this note is in RAM. The other notes stay on SD. USB holds a mirror copy of notes and config.ini.'));
+  body.appendChild(sh);
+}
+function addKv(rows) {
+  var kv = el('div', 'kv');
+  rows.forEach(function (r) {
+    var d = el('div');
+    d.appendChild(el('span', null, r[0]));
+    var b = el('b', r[2] ? 'bad' : null, r[1]);
+    d.appendChild(b);
+    kv.appendChild(d);
+  });
+  body.appendChild(kv);
+}
+function paintStatus() {
+  titleEl.textContent = 'Deck status';
+  setRam('RAM none');
+  var hd = el('div', 'hd');
+  hd.appendChild(el('h2', null, 'What the deck is doing'));
+  hd.appendChild(el('p', null, 'Status is grouped so each fact sits with its label. Figures below are sample values.'));
+  body.appendChild(hd);
+  addKv([
+    ['MEM1 free', '6.1 MB'],
+    ['MEM2 free', '0.39 MB'],
+    ['Temperature', 'n/a'],
+    ['Needle v1', 'Ready in MEM1'],
+    ['Bridge', 'Off', true],
+    ['NIC', 'off'],
+    ['SD', 'Primary catalog'],
+    ['USB', 'Overflow and mirror'],
+    ['GameCube', 'Not a catalog disk'],
+    ['Open item', 'none']
+  ]);
+}
+function paintPics() {
+  titleEl.textContent = 'Pictures';
+  setRam('RAM none');
+  var listPics = picsNow();
+  var hd = el('div', 'hd');
+  hd.appendChild(el('h2', null, 'Pictures on the card'));
+  hd.appendChild(el('p', null, 'SD:/wai/images. Names come from the card. RAM stays empty until a file opens.'));
+  body.appendChild(hd);
+  if (!listPics.length) {
+    var e = el('div', 'empty');
+    e.appendChild(el('strong', null, 'No picture is in SD:/wai/images'));
+    e.appendChild(el('p', null, 'Copy a PNG or BMP onto the card, then open Pictures again. Sketch can also send a drawing once the bridge is up.'));
+    e.appendChild(el('p', null, 'Until then this well stays empty on purpose. RAM holds no pixels.'));
+    body.appendChild(e);
+    return;
+  }
+  var list = el('div', 'list');
+  listPics.forEach(function (p, i) {
+    var b = btn('item', i === sel);
+    var box = el('div', 'n');
+    box.appendChild(el('strong', null, p.file));
+    box.appendChild(el('span', null, p.line + '   SD:/wai/images/' + p.file));
+    b.appendChild(box);
+    b.addEventListener('click', function () { sel = i; openPic(); paint(); });
+    list.appendChild(b);
+  });
+  body.appendChild(list);
+}
+function paintPic() {
+  var p = picsNow().filter(function (x) { return x.id === openId; })[0] || picsNow()[0];
+  if (!p) { screen = 'pics'; paint(); return; }
+  titleEl.textContent = p.file;
+  setRam('RAM ' + p.file);
+  var sh = el('div', 'sheet');
+  sh.appendChild(el('h3', null, p.file));
+  sh.appendChild(el('p', 'path', 'SD:/wai/images/' + p.file));
+  var pv = el('div', 'preview');
+  pv.appendChild(el('span', null, 'Preview 288 by 216, one file in RAM'));
+  sh.appendChild(pv);
+  sh.appendChild(el('p', null, p.body));
+  body.appendChild(sh);
+}
+function paintVoice() {
+  titleEl.textContent = 'Voice blocked';
+  setRam('RAM none');
+  var sh = el('div', 'sheet');
+  sh.appendChild(el('h3', null, 'Voice cannot start'));
+  sh.appendChild(el('p', 'path', 'SD:/wai/config.ini'));
+  sh.appendChild(el('p', null, 'The bridge is off. Voice, picture reading, and Needle 3 run on the LAN host at <WII_LAN_IP>, not on the Wii.'));
+  sh.appendChild(el('p', null, 'Set [bridge] ip to <WII_LAN_IP> and port 4310 in SD:/wai/config.ini, then restart NC-Deck. No keyboard is required to read this.'));
+  sh.appendChild(el('p', null, 'A WAV in SD:/wai/audio is the fallback with no USB microphone. Even then, Voice stays blocked until the bridge answers.'));
+  sh.appendChild(el('p', null, 'This job stays marked unfinished until the bridge is set.'));
+  body.appendChild(sh);
+}
+function paintUsb() {
+  titleEl.textContent = 'USB annex';
+  setRam('RAM none');
+  var sh = el('div', 'sheet');
+  sh.appendChild(el('h3', null, 'USB overflow'));
+  sh.appendChild(el('p', 'path', 'USB:/apps/wiillama'));
+  sh.appendChild(el('p', null, 'USB holds extra models when the SD catalog is full. Notes and config.ini are mirrored here. The live catalog stays on SD.'));
+  sh.appendChild(el('p', null, 'Sample overflow file: needle_v1_q4.wnl copy. RAM does not load a model from this annex until you choose it.'));
+  body.appendChild(sh);
+}
+function paintGc() {
+  titleEl.textContent = 'GameCube slots';
+  setRam('RAM none');
+  var sh = el('div', 'sheet');
+  sh.appendChild(el('h3', null, 'Not a catalog disk'));
+  sh.appendChild(el('p', 'path', 'Slot A and Slot B'));
+  sh.appendChild(el('p', null, 'GameCube memory cards are not a catalog disk. Official cards hold 0.5 to 8 MiB. Leave both slots unused for notes, pictures, and models.'));
+  body.appendChild(sh);
+}
+function paintAudio() {
+  titleEl.textContent = 'Audio well';
+  setRam('RAM none');
+  var sh = el('div', 'sheet');
+  sh.appendChild(el('h3', null, 'WAV on the card'));
+  sh.appendChild(el('p', 'path', 'SD:/wai/audio'));
+  sh.appendChild(el('p', null, 'If no USB microphone is ready, Voice can read a WAV from this well. Transcription still needs the bridge.'));
+  sh.appendChild(el('p', null, 'Sample file: whistle.wav. Open Config door to see why Voice is blocked right now.'));
+  body.appendChild(sh);
+}
+function clearBody() { while (body.firstChild) body.removeChild(body.firstChild); }
+function paint() {
+  clearBody();
+  if (screen === 'home' && gui === 'desk') paintDeskHome();
+  else if (screen === 'home' && gui === 'plan') paintPlanHome();
+  else if (screen === 'notes') paintNotes();
+  else if (screen === 'note') paintNote();
+  else if (screen === 'status') paintStatus();
+  else if (screen === 'pics') paintPics();
+  else if (screen === 'pic') paintPic();
+  else if (screen === 'voice') paintVoice();
+  else if (screen === 'usb') paintUsb();
+  else if (screen === 'gc') paintGc();
+  else if (screen === 'audio') paintAudio();
+  fitScale();
+}
+function openDesk() {
+  var k = deskHomeRows()[sel].k;
+  if (k === 'notes') { screen = 'notes'; sel = 0; }
+  else if (k === 'status') { screen = 'status'; sel = 0; }
+  else if (k === 'pics') { screen = 'pics'; sel = 0; }
+  else { screen = 'voice'; sel = 0; }
+}
+function openPlan() {
+  if (sel < 6) {
+    var k = planRooms()[sel].k;
+    if (k === 'notes') { screen = 'notes'; sel = 0; }
+    else if (k === 'pics') { screen = 'pics'; sel = 0; }
+    else if (k === 'audio') { screen = 'audio'; sel = 0; }
+    else if (k === 'voice') { screen = 'voice'; sel = 0; }
+    else if (k === 'usb') { screen = 'usb'; sel = 0; }
+    else { screen = 'gc'; sel = 0; }
+  } else {
+    screen = sel === 9 ? 'voice' : 'status';
+    sel = 0;
+  }
+}
+function openNote() {
+  openId = notes[sel].id;
+  screen = 'note';
+}
+function openPic() {
+  if (!picsNow().length) return;
+  openId = picsNow()[sel].id;
+  screen = 'pic';
+}
+function goBack() {
+  if (screen === 'note') { screen = 'notes'; sel = notes.findIndex(function (n) { return n.id === openId; }); if (sel < 0) sel = 0; }
+  else if (screen === 'pic') { screen = 'pics'; sel = 0; }
+  else if (screen !== 'home') { screen = 'home'; sel = 0; }
+  paint();
+}
+function pressA() {
+  if (screen === 'home' && gui === 'desk') openDesk();
+  else if (screen === 'home' && gui === 'plan') openPlan();
+  else if (screen === 'notes') openNote();
+  else if (screen === 'pics') openPic();
+  paint();
+}
+function move(dx, dy) {
+  if (screen === 'home' && gui === 'plan') {
+    var step = {
+      0: {r: 1, d: 3},
+      1: {l: 0, d: 2},
+      2: {u: 1, d: 5, l: 0},
+      3: {u: 0, r: 4, d: 6},
+      4: {l: 3, r: 5, u: 0, d: 7},
+      5: {l: 4, u: 2, d: 9},
+      6: {u: 3, r: 7},
+      7: {l: 6, r: 8, u: 4},
+      8: {l: 7, r: 9, u: 4},
+      9: {l: 8, u: 5}
+    };
+    var m = step[sel] || {};
+    if (dx > 0 && m.r !== undefined) sel = m.r;
+    else if (dx < 0 && m.l !== undefined) sel = m.l;
+    else if (dy > 0 && m.d !== undefined) sel = m.d;
+    else if (dy < 0 && m.u !== undefined) sel = m.u;
+  } else if (screen === 'home' || screen === 'notes' || (screen === 'pics' && picsNow().length)) {
+    var n = maxSel();
+    if (dy > 0 || dx > 0) sel = (sel + 1) % n;
+    if (dy < 0 || dx < 0) sel = (sel + n - 1) % n;
+  }
+  paint();
+}
+root.querySelectorAll('[data-g]').forEach(function (b) {
+  b.addEventListener('click', function () {
+    gui = b.getAttribute('data-g');
+    root.querySelectorAll('[data-g]').forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
+    screen = 'home';
+    sel = 0;
+    paint();
+    st.focus();
+  });
+});
+root.querySelectorAll('[data-p]').forEach(function (b) {
+  b.addEventListener('click', function () {
+    picsOn = b.getAttribute('data-p') === 'on';
+    root.querySelectorAll('[data-p]').forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
+    if (screen === 'pic' && !picsOn) screen = 'pics';
+    if (screen === 'pics') sel = 0;
+    paint();
+  });
+});
+st.addEventListener('keydown', function (e) {
+  var k = e.key;
+  if (k === 'ArrowDown') { e.preventDefault(); move(0, 1); }
+  else if (k === 'ArrowUp') { e.preventDefault(); move(0, -1); }
+  else if (k === 'ArrowRight') { e.preventDefault(); move(1, 0); }
+  else if (k === 'ArrowLeft') { e.preventDefault(); move(-1, 0); }
+  else if (k === 'Enter' || k === ' ') { e.preventDefault(); pressA(); }
+  else if (k === 'Escape' || k === 'Backspace') { e.preventDefault(); goBack(); }
+});
+st.addEventListener('click', function () { st.focus(); });
+window.addEventListener('resize', fitScale);
+paint();
+})();
+</script>
+</div>
+</body></html>
