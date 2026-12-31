@@ -9,9 +9,10 @@
 4. Require explicit operator confirmation before any `sudo` (`apt`, `ufw`, `dkp-pacman` only). Keep UFW on `default deny incoming` and `default deny outgoing` (outbound `<WII_LAN_IP>` ports `4299/tcp`, `2121,21210:21229/tcp`, and `4310/tcp` active; `ftpii-sd.dol` only runs ephemerally when pushed via `wiiload` and cleanly exits back to HBC `4299/tcp` via `SITE EXIT`).
 
 ## Live Deployed SD State (`<WII_LAN_IP>`, Wii `4.3U`, MAC `00:1b:ea:xx:xx:xx`)
-- **`SD:/apps/wiillama/boot.dol`** (`WiiLlama // NC-Deck v2.4` hardened): `2,153,056 B`, SHA-256 `8959bbfee99f49339a4818559eb7ecc0e6c9f295a6d6dd04145d40b148411e39` (`SITE SHA256` verified `true`; supersedes prior `2,150,240 B` `10ea0135...`).
-- **`SD:/apps/wiillama/meta.xml`** (`v2.4`): `705 B`, SHA-256 `121a9a1501a3e5fccfd5d658064cc33bebd95149445785bdb83eb6e5dea92d07`, readback-verified `True`.
+- **`SD:/apps/wiillama/boot.dol`** (`WiiLlama // NC-Deck v2.5` live): `2,543,296 B`, SHA-256 `e7cc39c872f1424e71380406937d68fe75a8a10185d783f5d6f42cf74ff4fe8b` (`SITE SHA256` verified `true`; supersedes live `v2.4` `2,153,056 B` `8959bbfe...`). Staged dist `boot.dol` remains `2,544,864 B` `1dbeb417...` and was not written to SD.
+- **`SD:/apps/wiillama/meta.xml`** (`v2.5` live, coder still dual credit): `697 B`, SHA-256 `21b7f7f1faf391dfcc305ccdf98d2c6ab22bec38192835f1c65056e20570b115`, readback-verified `True`. Staged dist `meta.xml` is `744 B` `d21b4f73...` with coder `Syntaxis`.
 - **`SD:/apps/wiillama/icon.png`** (`128x48` Cyberdeck `WII//LLAMA` badge): `4,120 B`, SHA-256 `9ec8bbd1b1cc102cd29e8df2ef0702a3912fea78dffb2315951aa5e8448630b5`, readback-verified `True`.
+- **`SD:/wai/config.ini`:** missing, so the cactus-bridge is off.
 - **Offline Models on `SD:/apps/wiillama/`:**
   1. `[1/3] 33M`: `model.bin` (`Felladrin/Minueza-32M-Chat` @ `cca87ef9...`, `WLM2` `int8`, `35,334,484 B`, SHA-256 `4a7b326ee37f551753bbf61bf99da85c4b8ae7e4a5de42702d6b6dd327af4d89`; `model.bin.kv` `WKV1` `3.12 MiB` primed KV snapshot reloads in `~0.30s`).
   2. `[2/3] 15M`: `stories15M.bin` (`WLM1` `int8`, `16.3 MiB`).

@@ -54,6 +54,7 @@ cactus/wii-needle/needle_host_asan
 cactus/wii-needle/cact_inspect_host
 wii-mesh-worker/wii-mesh-worker-host
 wii-mesh-worker/wii-mesh-hybrid-runner
+benchmarks/mem2_walk/mem2_walk_host
 
 # Deferred local research / orchestrator (excluded from initial push pending review)
 k3s-orchestrator/

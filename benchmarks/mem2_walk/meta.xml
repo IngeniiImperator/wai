@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<app version="1">
+  <name>MEM2 high-window walker</name>
+  <coder>Syntaxis</coder>
+  <version>0.1</version>
+  <release_date>20261231</release_date>
+  <short_description>Read-only probe of 0x94000000-0x97FFFFFF</short_description>
+  <long_description>Cold-boot before picture for stock 64 MB MEM2. Expected result is a fault or alias. HOME returns to the loader.</long_description>
+</app>

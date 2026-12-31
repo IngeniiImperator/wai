@@ -1,3 +1,4 @@
+# WAI Session Continuation Prompt (`NC-Deck v2.5`: Ethernet, MEM2, and Remaining Hardware Gates)
 # WAI Session Continuation Prompt (`NC-Deck v2.5`: Live Review Follow-up)
 
 **Project:** `IngeniiImperator/wai` (`<REPO_ROOT>` = `/home/syntaxis/Tools/Wai/wai`)
@@ -76,7 +77,7 @@ Sample catalog entries in those pages are illustrative. Do not treat them as SD 
 ---
 
 ## Quick Reference: Verified Key Paths & Endpoints
-- **Wii LAN Target:** `<WII_LAN_IP>` (`00:1b:ea:xx:xx:xx`), ports `4299/tcp` (`wiiload`), `2121/tcp` (`ftpii-sd`), `4310/tcp` (`WMSH`)
+- **Wii LAN Target:** `<WII_LAN_IP>` (`00:1b:ea:xx:xx:xx`), ports `4299/tcp` (`wiiload`), `2121/tcp` plus `21210:21229/tcp` (`ftpii-sd`), `4310/tcp` (`WMSH`), `4311/tcp` and `4312/udp` (`wii-eth-bench`)
 - **Primary Wii App (`NC-Deck v2.5`):** `wiillama/wii/source/` (`main.c`, `ui.c`, `deck_app.c`, `deck_tools.c`, `deck_media.c`, `bridge_client.c`, `needle_rt.c`, `audio_mic.c`, `llm.c`)
 - **HBC Dist:** `wiillama/dist/sd/apps/wiillama/{boot.dol,meta.xml,icon.png}` (`meta.xml` coder `Syntaxis`, SD sync pending)
 - **Deck Data:** `SD:/wai/notes`, `SD:/wai/images`, `SD:/wai/audio`, `SD:/wai/config.ini`, `SD:/wai/models/needle_v1_q4.wnl`
