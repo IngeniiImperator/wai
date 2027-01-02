@@ -2,6 +2,10 @@
 
 **Project Author:** Syntaxis (`IngeniiImperator/wai`)
 
+## 2027-01-02 | Water workload for #6
+
+[Physical runbook](water_wii/README.md). Optimized and sanitized host replays agreed for both 120 x 60 cases. Next, build with devkitPPC and record paired timings plus checksum parity on a physical Wii. Keep readings in .audit/. No console result yet.
+
 ## Resume & Isolation Protocol
 1. Read `benchmarks/AGENTS.md`, `benchmarks/PROVENANCE.md`, and this `scratchpad.md` first.
 2. **Repository isolation:** Nothing from this project goes into `Verbos` (`norma-agent` stays untouched). Keep work inside the standalone `wai` monorepo (`wiillama/`, `iiama2/`, `ftpii-sd/`, `cactus/`, `wii-eth/`, `wii-mesh-worker/`, `benchmarks/`); never commit raw `.audit/` telemetry. `k3s-orchestrator/` and `RouteForge` evaluation remain gitignored and deferred from the initial push pending review by Syntaxis.
