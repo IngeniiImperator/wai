@@ -65,6 +65,13 @@ Illustrative mockups (not on-console UI), under /home/syntaxis/.local/state/curs
 - visualizations/norma-catalog-guis.html (Answer Desk and Card Plan)
 Sample catalog entries in those pages are illustrative. Do not treat them as SD contents.
 
+### 5a. Courtyard Benchmarks and Run Stamp (2027-01-02)
+- PR #11 is merged. The run stamp and its notes live on branch feat/run-stamp-and-recording.
+- benchmarks/courtyard_wii/ archives the 2027-01-02 CPU, GX, and network runs (SVC-025, LES-007). Graphics have ample headroom. The link to the Wii loses packets and stalls TCP.
+- benchmarks/runstamp/ is the R2 pilot for stamped, recorded runs (ER-042, ADR-020, RB-004). The Gaia Council did not approve R1 (3 of 8). See benchmarks/runstamp/review/README.md.
+- The capture host has built recorder contract R3. The VM still needs its token (WII_RECORDER_TOKEN_FILE). Keep the recorder host name private.
+- Next for this track: one full recorded run, then ask the council about the pilot only.
+
 ### 6. Next Steps (ask Syntaxis before acting)
 1. Confirm whether to FTP the updated dist meta.xml to SD:/apps/wiillama/meta.xml and record SITE SHA256. Do this only if asked.
 2. If asked, walk Notes, Status, bridge setup, and Vision on the live console. Sketch and USB UAC1 remain untested on hardware.

@@ -11,6 +11,18 @@
 #include <ogc/lwp_watchdog.h>
 #include <wiiuse/wpad.h>
 #include <network.h>
+#ifdef RUNSTAMP
+#include "stamp.h"
+static void restore_gx(void) {
+    GX_ClearVtxDesc();
+    GX_SetVtxDesc(GX_VA_POS, GX_DIRECT);
+    GX_SetVtxDesc(GX_VA_NRM, GX_DIRECT);
+    GX_SetVtxDesc(GX_VA_TEX0, GX_DIRECT);
+    GX_SetNumChans(1);
+    GX_SetTevOrder(GX_TEVSTAGE0, GX_TEXCOORD0, GX_TEXMAP0, GX_COLOR0A0);
+    GX_SetTevOp(GX_TEVSTAGE0, GX_MODULATE);
+}
+#endif
 
 #define FIFO (512 * 1024)
 #define STEP_US 3000000ULL
@@ -215,6 +227,11 @@ static char screen[S_N][100];
 
 // Returns p95 total work in microseconds.
 static u32 run(int s, int n, u64 dur, float *fps_out) {
+#ifdef RUNSTAMP
+    char ph[32];
+    snprintf(ph, sizeof ph, "%s %d", sname[s], n);
+    stamp_phase(ph);
+#endif
     int f = 0, late = 0, late2 = 0;
     u64 ss = 0, st = 0;
     VIDEO_WaitVSync();
@@ -222,6 +239,17 @@ static u32 run(int s, int n, u64 dur, float *fps_out) {
     do {
         u64 a = now();
         scene(s, n, (a % 100000000ULL) / 1e6f);
+#ifdef RUNSTAMP
+        /* Time the stamp on its own and keep it out of measured work. */
+        GX_DrawDone();
+        uint64_t s0 = now();
+        stamp_draw_gx(mode->fbWidth, mode->efbHeight);
+        restore_gx();
+        GX_DrawDone();
+        uint32_t sc = now() - s0;
+        stamp_cost(sc);
+        a += sc;
+#endif
         GX_SetZMode(GX_TRUE, GX_LEQUAL, GX_TRUE);
         GX_SetColorUpdate(GX_TRUE);
         cur ^= 1;
@@ -290,7 +318,12 @@ static void serve(void) {
     if (ls >= 0) net_close(ls);
 }
 
+#ifdef RUNSTAMP
+int main(int argc, char **argv) {
+    stamp_init(argc, argv, "gx-bench");
+#else
 int main(void) {
+#endif
     VIDEO_Init(); WPAD_Init();
     mode = VIDEO_GetPreferredMode(NULL);
     fb[0] = MEM_K0_TO_K1(SYS_AllocateFramebuffer(mode));
@@ -340,6 +373,9 @@ int main(void) {
     guPerspective(persp, 55, wide ? 16.0f / 9 : 4.0f / 3, 0.5f, 200);
     guOrtho(ortho, 1, -1, -1, 1, 0, 10);
 
+#ifdef RUNSTAMP
+    OUT("# run=%s build=%s\n", stamp_run_id(), stamp_build());
+#endif
     OUT("# gx_bench tv=%u fb=%ux%u wide=%d dl=%u,%u,%u mem1_free=%u mem2_free=%u\n", (unsigned)mode->viTVMode,
         mode->fbWidth, mode->xfbHeight, wide, (unsigned)cube.n, (unsigned)sphere.n, (unsigned)chunk[0].n,
         (unsigned)SYS_GetArena1Size(), (unsigned)SYS_GetArena2Size());
@@ -359,6 +395,9 @@ int main(void) {
         }
         snprintf(screen[s], sizeof screen[s], "%-18s 60fps<=%d 30fps<=%d\n", sname[s], best60, best30);
     }
+#ifdef RUNSTAMP
+    OUT("# stamp_us mean=%u max=%u\n", (unsigned)stamp_cost_mean(), (unsigned)stamp_cost_max());
+#endif
     OUT("END\n");
     console_init(fb[cur], 40, 40, mode->fbWidth - 40, mode->xfbHeight - 40, mode->fbWidth * 2);
     printf("WAI GX load test\n\n");

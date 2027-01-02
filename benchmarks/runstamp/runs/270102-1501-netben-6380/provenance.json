@@ -1,0 +1,41 @@
+{
+ "dol": "netbench.dol",
+ "dol_sha256": "a33297e532da23ee102c7ff67a8ec115eb9f78f67dce64b1fe95e73c3c18dbaf",
+ "git_at_launch": {
+  "commit": "fc885c6106759ab42eaeb8a12d7f0cca8ccd956b",
+  "dirty": true
+ },
+ "host_sources": {
+  "runstamp.py": "c1af3c2c245ce35ad93a3d6471e7c17f6032403612a33c9695cc1c3f2c347213",
+  "host.py": "5dfc1f96b9b5854c43c48e47772bfbf49c96048f7fe4bf4ae7d18c85683831e4",
+  "run_bench.py": "ac5d35af7292ab12835f54d9161167c30b5213f9a67bcc1c71096784ac7743cf"
+ },
+ "build": {
+  "built_utc": "2027-01-02T15:01:28.418Z",
+  "build_id": "2579c6a2",
+  "stamp_line": "v0.2.0 wai@fc885c6+ #2579c6a2 2027-01-02 15:01Z run-stamp-and-recording",
+  "version": "v0.2.0",
+  "repo": "wai",
+  "branch": "feat/run-stamp-and-recording",
+  "dol_sha256": "a33297e532da23ee102c7ff67a8ec115eb9f78f67dce64b1fe95e73c3c18dbaf",
+  "src_tar_sha256": "79aa88e5d2d65a0bda93ed3f645f55f5a295be3ea70d2f0f725913d3dabed2a2",
+  "compiler": "powerpc-eabi-gcc (devkitPPC) 16.2.0",
+  "flags": "-std=gnu99 -O2 -Wall -Wno-unused-function -DGEKKO -mrvl -mcpu=750 -meabi -mhard-float -D_REENTRANT -DRUNSTAMP",
+  "git_at_build": {
+   "commit": "fc885c6106759ab42eaeb8a12d7f0cca8ccd956b",
+   "dirty": true
+  },
+  "sources": {
+   "../courtyard_wii/net_bench/wii.c": "5b1492acf8157184a096b73308e7555c5b7320c9eab4cac0c90226858e86871d",
+   "../courtyard_wii/net_bench/core.c": "e45da01ac935424bb1a2a598d608c9ca94e57d06be767f9d0c3a40cf3b1a3158",
+   "stamp.c": "0ec8b89b8bfcd01a20c31c4c8b7d9a2cafeb04c01505fdf85661d57bbc64c43e",
+   "stamp_gx.c": "8d9ba5af9b50adf9f20509540c73b3d062b1569a519285ac6e29223374d91a42",
+   "../courtyard_wii/net_bench/core.h": "f3264cf7a2725802ed9c6f4641042b7fe987eecae9fbd53fd2a3160638d0d79f",
+   "stamp.h": "f2e9b18ab07ede2bcf6658b5cf005f079cc7f593591aabe0ed4936796d82e030",
+   "font8x16.h": "54f20ad0cd0e22f54cadd248fa3f87a4d3a246b396386a90840a499fd2d41ba9",
+   "Makefile": "a796baf5b59ea4911a96a313a8174695abaf4811460e81e4525dd75f24527e0c",
+   "VERSION": "fb31663e843d506f2c2bb375bb125b8e99e8692482d903e7fdcf5aad1f5f72b2",
+   "build_record.py": "44cc4a403e69ddd5a85ad6ed1f4560325e8f051968ae84ff103918aeb5eb6e76"
+  }
+ }
+}

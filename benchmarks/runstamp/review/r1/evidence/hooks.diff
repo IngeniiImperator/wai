@@ -1,0 +1,278 @@
+diff --git a/benchmarks/courtyard_wii/gx_bench/gxbench.c b/benchmarks/courtyard_wii/gx_bench/gxbench.c
+index 0ccf0f5..5c45667 100644
+--- a/benchmarks/courtyard_wii/gx_bench/gxbench.c
++++ b/benchmarks/courtyard_wii/gx_bench/gxbench.c
+@@ -11,6 +11,18 @@
+ #include <ogc/lwp_watchdog.h>
+ #include <wiiuse/wpad.h>
+ #include <network.h>
++#ifdef RUNSTAMP
++#include "stamp.h"
++static void restore_gx(void) {
++    GX_ClearVtxDesc();
++    GX_SetVtxDesc(GX_VA_POS, GX_DIRECT);
++    GX_SetVtxDesc(GX_VA_NRM, GX_DIRECT);
++    GX_SetVtxDesc(GX_VA_TEX0, GX_DIRECT);
++    GX_SetNumChans(1);
++    GX_SetTevOrder(GX_TEVSTAGE0, GX_TEXCOORD0, GX_TEXMAP0, GX_COLOR0A0);
++    GX_SetTevOp(GX_TEVSTAGE0, GX_MODULATE);
++}
++#endif
+ 
+ #define FIFO (512 * 1024)
+ #define STEP_US 3000000ULL
+@@ -215,6 +227,11 @@ static char screen[S_N][100];
+ 
+ // Returns p95 total work in microseconds.
+ static u32 run(int s, int n, u64 dur, float *fps_out) {
++#ifdef RUNSTAMP
++    char ph[32];
++    snprintf(ph, sizeof ph, "%s %d", sname[s], n);
++    stamp_phase(ph);
++#endif
+     int f = 0, late = 0, late2 = 0;
+     u64 ss = 0, st = 0;
+     VIDEO_WaitVSync();
+@@ -222,6 +239,10 @@ static u32 run(int s, int n, u64 dur, float *fps_out) {
+     do {
+         u64 a = now();
+         scene(s, n, (a % 100000000ULL) / 1e6f);
++#ifdef RUNSTAMP
++        stamp_draw_gx(mode->fbWidth, mode->efbHeight);
++        restore_gx();
++#endif
+         GX_SetZMode(GX_TRUE, GX_LEQUAL, GX_TRUE);
+         GX_SetColorUpdate(GX_TRUE);
+         cur ^= 1;
+@@ -290,7 +311,12 @@ static void serve(void) {
+     if (ls >= 0) net_close(ls);
+ }
+ 
++#ifdef RUNSTAMP
++int main(int argc, char **argv) {
++    stamp_init(argc, argv, "gx-bench");
++#else
+ int main(void) {
++#endif
+     VIDEO_Init(); WPAD_Init();
+     mode = VIDEO_GetPreferredMode(NULL);
+     fb[0] = MEM_K0_TO_K1(SYS_AllocateFramebuffer(mode));
+@@ -340,6 +366,9 @@ int main(void) {
+     guPerspective(persp, 55, wide ? 16.0f / 9 : 4.0f / 3, 0.5f, 200);
+     guOrtho(ortho, 1, -1, -1, 1, 0, 10);
+ 
++#ifdef RUNSTAMP
++    OUT("# run=%s\n", stamp_run_id());
++#endif
+     OUT("# gx_bench tv=%u fb=%ux%u wide=%d dl=%u,%u,%u mem1_free=%u mem2_free=%u\n", (unsigned)mode->viTVMode,
+         mode->fbWidth, mode->xfbHeight, wide, (unsigned)cube.n, (unsigned)sphere.n, (unsigned)chunk[0].n,
+         (unsigned)SYS_GetArena1Size(), (unsigned)SYS_GetArena2Size());
+diff --git a/benchmarks/courtyard_wii/net_bench/core.c b/benchmarks/courtyard_wii/net_bench/core.c
+index 72c0fa2..7a635b7 100644
+--- a/benchmarks/courtyard_wii/net_bench/core.c
++++ b/benchmarks/courtyard_wii/net_bench/core.c
+@@ -1,4 +1,7 @@
+ #include "core.h"
++#ifdef RUNSTAMP
++#include "stamp.h"
++#endif
+ #include <stdio.h>
+ #include <stdlib.h>
+ #include <string.h>
+@@ -161,6 +164,15 @@ static int handle(int c, const uint8_t *h, const uint8_t *d, int len) {
+     int op = rd(h + 4) >> 16, flags = rd(h + 4) & 0xffff;
+     uint32_t req = rd(h + 8), seq = rd(h + 12);
+     if (op == OP_QUIT) { done = 1; return -1; }
++#ifdef RUNSTAMP
++    if (op == OP_STAMP) {
++        char line[256];
++        if (len >= (int)sizeof line) return -1;
++        memcpy(line, d, len); line[len] = 0;
++        stamp_command(line);
++        return 0;
++    }
++#endif
+     if (op == OP_STATS) {
+         static char o[MAXP];
+         LOCK();
+diff --git a/benchmarks/courtyard_wii/net_bench/core.h b/benchmarks/courtyard_wii/net_bench/core.h
+index 0faf2aa..9c62254 100644
+--- a/benchmarks/courtyard_wii/net_bench/core.h
++++ b/benchmarks/courtyard_wii/net_bench/core.h
+@@ -4,7 +4,7 @@
+ #include <stdint.h>
+ 
+ #define NENT 3
+-enum { OP_STATE = 0x100, OP_RECV, OP_SHOWN, OP_INPUT, OP_STATS, OP_QUIT };
++enum { OP_STATE = 0x100, OP_RECV, OP_SHOWN, OP_INPUT, OP_STATS, OP_QUIT, OP_STAMP };
+ enum { F_CHECK = 1, F_AUTO = 2 };
+ 
+ typedef struct {
+diff --git a/benchmarks/courtyard_wii/net_bench/host.py b/benchmarks/courtyard_wii/net_bench/host.py
+index 2a28503..89651db 100644
+--- a/benchmarks/courtyard_wii/net_bench/host.py
++++ b/benchmarks/courtyard_wii/net_bench/host.py
+@@ -1,10 +1,11 @@
+ """Authoritative host for the networked courtyard test."""
+-import argparse, json, math, select, socket, struct, time
++import argparse, json, queue, math, select, socket, struct, time
+ from pathlib import Path
+ 
+ HDR = struct.Struct(">IHHIII")
+ MAGIC = 0x574D5348
+-STATE, RECV, SHOWN, INPUT, STATS, QUIT = range(0x100, 0x106)
++STATE, RECV, SHOWN, INPUT, STATS, QUIT, STAMP = range(0x100, 0x107)
++outbox = queue.Queue()  # stamp commands from other threads
+ CHECK, AUTO = 1, 2
+ HZ = 30
+ 
+@@ -120,6 +121,8 @@ class Run:
+         base = self.w.tick
+         while time.monotonic() - start < secs:
+             wait = self.advance()
++            while self.link and not outbox.empty():
++                self.link.send(STAMP, data=outbox.get().encode()[:255])
+             el = time.monotonic() - start
+             if drop_at is not None and dropped is None and el >= drop_at:
+                 self.link.s.close()
+@@ -175,14 +178,14 @@ class Run:
+                 "recover_ms": recovered, "client": st}
+ 
+ 
+-def main():
++def main(run=None, argv=None):
+     ap = argparse.ArgumentParser()
+     ap.add_argument("--host", default="127.0.0.1")
+     ap.add_argument("--port", type=int, default=4311)
+     ap.add_argument("--scale", type=float, default=1.0)
+     ap.add_argument("--out", default="result.json")
+     ap.add_argument("--manual", type=float, default=0)
+-    a = ap.parse_args()
++    a = ap.parse_args(argv)
+     r = Run((a.host, a.port), True)
+     k = a.scale
+     plan = [("warmup", dict(secs=5 * k), True),
+@@ -196,6 +199,8 @@ def main():
+     res = {}
+     for name, kw, imm in plan:
+         r.immediate = imm
++        if run:
++            run.phase(name)
+         res[name] = r.phase(**kw)
+         print(time.strftime("%H:%M:%S"), name, json.dumps(res[name]), flush=True)
+         Path(a.out).write_text(json.dumps(res, indent=1))
+diff --git a/benchmarks/courtyard_wii/net_bench/wii.c b/benchmarks/courtyard_wii/net_bench/wii.c
+index 1673455..1382799 100644
+--- a/benchmarks/courtyard_wii/net_bench/wii.c
++++ b/benchmarks/courtyard_wii/net_bench/wii.c
+@@ -10,6 +10,18 @@
+ #include <ogc/lwp_watchdog.h>
+ #include <wiiuse/wpad.h>
+ #include "core.h"
++#ifdef RUNSTAMP
++#include "stamp.h"
++static void restore_gx(void) {
++    GX_ClearVtxDesc();
++    GX_SetVtxDesc(GX_VA_POS, GX_DIRECT);
++    GX_SetVtxDesc(GX_VA_NRM, GX_DIRECT);
++    GX_SetVtxDesc(GX_VA_TEX0, GX_DIRECT);
++    GX_SetNumChans(1);
++    GX_SetTevOrder(GX_TEVSTAGE0, GX_TEXCOORD0, GX_TEXMAP0, GX_COLOR0A0);
++    GX_SetTevOp(GX_TEVSTAGE0, GX_MODULATE);
++}
++#endif
+ 
+ #define FIFO (512 * 1024)
+ #define STEP_US 3000000ULL
+@@ -183,7 +195,12 @@ static void scene(const View *v, int first) {
+     }
+ }
+ 
++#ifdef RUNSTAMP
++int main(int argc, char **argv) {
++    stamp_init(argc, argv, "net-bench");
++#else
+ int main(void) {
++#endif
+     VIDEO_Init(); WPAD_Init();
+     mode = VIDEO_GetPreferredMode(NULL);
+     fb[0] = MEM_K0_TO_K1(SYS_AllocateFramebuffer(mode));
+@@ -234,6 +251,9 @@ int main(void) {
+     char info[120];
+     snprintf(info, sizeof info, "tv=%u fb=%ux%u mem1_free=%u mem2_free=%u", (unsigned)mode->viTVMode,
+              mode->fbWidth, mode->xfbHeight, (unsigned)SYS_GetArena1Size(), (unsigned)SYS_GetArena2Size());
++#ifdef RUNSTAMP
++    snprintf(info + strlen(info), sizeof info - strlen(info), " run=%s", stamp_run_id());
++#endif
+     core_set_info(info);
+     if (core_start(4311) < 0) return 1;
+     int first = 0;
+@@ -250,6 +270,10 @@ int main(void) {
+         View v;
+         core_view(&v);
+         scene(&v, first);
++#ifdef RUNSTAMP
++        stamp_draw_gx(mode->fbWidth, mode->efbHeight);
++        restore_gx();
++#endif
+         cur ^= 1;
+         GX_CopyDisp(fb[cur], GX_TRUE);
+         GX_DrawDone();
+diff --git a/benchmarks/courtyard_wii/quick_bench/quick.c b/benchmarks/courtyard_wii/quick_bench/quick.c
+index 4bbcee8..fed054e 100644
+--- a/benchmarks/courtyard_wii/quick_bench/quick.c
++++ b/benchmarks/courtyard_wii/quick_bench/quick.c
+@@ -12,6 +12,9 @@
+ #include <unistd.h>
+ #include <errno.h>
+ #include <fcntl.h>
++#ifdef RUNSTAMP
++#include "stamp.h"
++#endif
+ #else
+ #include <time.h>
+ #endif
+@@ -218,7 +221,12 @@ wait:
+ }
+ #endif
+ 
++#ifdef RUNSTAMP
++int main(int argc, char **argv) {
++    stamp_init(argc, argv, "quick-bench");
++#else
+ int main(void) {
++#endif
+     static const char *names[4] = {"agon80", "agon160", "flat", "waves"};
+     static char screen[4][160];
+     unsigned tv = 0;
+@@ -243,6 +251,9 @@ int main(void) {
+ #else
+     fb[0] = malloc(fbw * fbh * 2);
+     fb[1] = malloc(fbw * fbh * 2);
++#endif
++#ifdef RUNSTAMP
++    OUT("run=%s\n", stamp_run_id());
+ #endif
+     OUT("quick_bench tv=%u fb=%dx%d case_s=%d snapshot=%.16s\n", tv, fbw, fbh, CASE_SECONDS, SOURCE_HASH);
+     int front = 0;
+@@ -253,6 +264,9 @@ int main(void) {
+         memset(height, 0, sizeof height);
+         memset(velocity, 0, sizeof velocity);
+         memset(pixels, 0, sizeof pixels);
++#ifdef RUNSTAMP
++        stamp_phase(names[k]);
++#endif
+ #ifdef GEKKO
+         VIDEO_WaitVSync();
+ #endif
+@@ -269,6 +283,10 @@ int main(void) {
+             uint64_t d = micros();
+             if (k < 2) agon_draw(front, width); else water_draw(front);
+             uint64_t e = micros();
++#ifdef RUNSTAMP
++            stamp_frame();
++            stamp_blit_xfb(fb[front], fbw, fbh);
++#endif
+             present(front);
+             if (home()) return 0;
+             now = micros();

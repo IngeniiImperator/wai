@@ -1,10 +1,12 @@
 """Authoritative host for the networked courtyard test."""
-import argparse, json, math, select, socket, struct, time
+import argparse, json, queue, math, select, socket, struct, time
 from pathlib import Path
 
 HDR = struct.Struct(">IHHIII")
 MAGIC = 0x574D5348
-STATE, RECV, SHOWN, INPUT, STATS, QUIT = range(0x100, 0x106)
+STATE, RECV, SHOWN, INPUT, STATS, QUIT, STAMP, SHOT = range(0x100, 0x108)
+outbox = queue.Queue()  # stamp commands from other threads
+clock_ms = lambda: int(time.time() * 1000)
 CHECK, AUTO = 1, 2
 HZ = 30
 
@@ -57,6 +59,24 @@ class Link:
                 out.append((op, req, seq, self.buf[20:20 + n]))
                 self.buf = self.buf[20 + n:]
         return out
+
+    def shot(self):
+        """Read back the console framebuffer (stamped builds only) as raw YUYV."""
+        rows, y, h = {}, 0, 480
+        while y < h:
+            self.send(SHOT, seq=y)
+            done, end = False, time.monotonic() + 20
+            while not done:
+                if time.monotonic() > end:
+                    raise TimeoutError("shot")
+                for op, _, seq, d in self.poll(0.5):
+                    if op == SHOT:
+                        if d:
+                            rows[seq] = rows.get(seq, b"") + d
+                        else:
+                            h, done = seq, True
+            y += 16
+        return b"".join(rows[i] for i in range(h))
 
     def stats(self, reset=True):
         self.send(STATS, 1 if reset else 0)
@@ -111,7 +131,7 @@ class Run:
         start = time.monotonic()
         sent, expect, rtt = {}, {}, []
         ok = bad = 0
-        every = max(2, int(secs * HZ / checks) // 2 * 2)
+        every = max(2, int(secs * HZ / max(checks, 1)) // 2 * 2)
         last_sent = -1
         pending = False
         dropped = recovered = None
@@ -120,6 +140,11 @@ class Run:
         base = self.w.tick
         while time.monotonic() - start < secs:
             wait = self.advance()
+            while self.link and not outbox.empty():
+                cmd = outbox.get()
+                if cmd.startswith("T|"):  # stamp the clock at send time
+                    cmd = f"T|{clock_ms()}"
+                self.link.send(STAMP, data=cmd.encode()[:255])
             el = time.monotonic() - start
             if drop_at is not None and dropped is None and el >= drop_at:
                 self.link.s.close()
@@ -175,14 +200,15 @@ class Run:
                 "recover_ms": recovered, "client": st}
 
 
-def main():
+def main(run=None, argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--host", default="127.0.0.1")
     ap.add_argument("--port", type=int, default=4311)
     ap.add_argument("--scale", type=float, default=1.0)
     ap.add_argument("--out", default="result.json")
     ap.add_argument("--manual", type=float, default=0)
-    a = ap.parse_args()
+    ap.add_argument("--shots", action="store_true")
+    a = ap.parse_args(argv)
     r = Run((a.host, a.port), True)
     k = a.scale
     plan = [("warmup", dict(secs=5 * k), True),
@@ -196,9 +222,27 @@ def main():
     res = {}
     for name, kw, imm in plan:
         r.immediate = imm
+        if run:
+            run.sync_clock()
+            run.phase(name)
         res[name] = r.phase(**kw)
         print(time.strftime("%H:%M:%S"), name, json.dumps(res[name]), flush=True)
         Path(a.out).write_text(json.dumps(res, indent=1))
+    if a.shots:  # after all phases, so readback cannot disturb measurements
+        if run:
+            run.caption("Final frame read back from the console", ttl=60)
+        for name, load in (("base", 0), ("load_4000", 4000)):
+            if run:
+                run.phase("shot " + name)
+            for _ in range(3):
+                try:
+                    r.phase(1, load=load, checks=0, auto=False)
+                    Path(a.out).with_name(f"console_{name}.yuyv").write_bytes(r.link.shot())
+                    break
+                except (OSError, AssertionError) as e:  # readback is optional
+                    print("readback failed:", type(e).__name__, flush=True)
+                    r.link.s.close()
+                    r.link = connect(r.addr, 15)
     r.link.send(QUIT)
     time.sleep(0.5)
 
