@@ -1050,7 +1050,8 @@ void deck_nand_screen(void) {
             }
             return;
         }
-        int activate = (k & K_ENTER) || ((k & K_A) && (x < 0 || h == H_NAND_SD || h == H_NAND_USB || h == H_ACTION));
+        int activate = (k & K_ENTER) ||
+                       ((k & K_A) && (x < 0 || h == H_NONE || h == H_NAND_SD || h == H_NAND_USB || h == H_ACTION));
         if (activate) {
             int target = h == H_NAND_SD ? 0 : h == H_NAND_USB ? 1 : h == H_ACTION ? 2 : sel;
             if (target == 2) {
@@ -1077,6 +1078,9 @@ void deck_nand_screen(void) {
                     app_present();
                     if (na_archive_dests(src, "sd:", "usb:", (unsigned)dest, "4.3U", &cfg, &res) == 0) {
                         snprintf(status, sizeof status, "Archived to %.180s\nSHA-256 %.64s", res.dest, res.nand_sha256);
+                    } else if (res.dest[0]) {
+                        snprintf(status, sizeof status, "Saved %.108s (SHA %.16s...)\nERROR: %.150s",
+                                 res.dest, res.nand_sha256, res.error);
                     } else {
                         snprintf(status, sizeof status, "ERROR: %s", res.error);
                     }
