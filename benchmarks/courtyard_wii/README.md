@@ -1,6 +1,6 @@
 # Wii courtyard feasibility benchmarks (2027-01-02)
 
-Complete record of four exploratory benchmarks for [WAI #6](https://github.com/IngeniiImperator/wai/issues/6). Source, the exact binaries that ran, raw results, and capture-card frames are all kept here at the owner's request. This is a deliberate exception to the usual rule that raw telemetry stays in `.audit/` and binaries ship through Releases.
+Record of four exploratory benchmarks for [WAI #6](https://github.com/IngeniiImperator/wai/issues/6). Source, the exact binaries that ran, raw results, and a few representative capture-card frames per test are kept here at the owner's request. This is a deliberate exception to the usual rule that raw telemetry stays in `.audit/` and binaries ship through Releases.
 
 All runs used one retail Wii 4.3U at NTSC 480p with a 640 x 480 framebuffer, built with devkitPPC 16.2.0 and libogc 3.2.1 at `-O2`. Each test ran once. These are exploratory measurements and do not replace the longer runbooks in #8 and #9.
 
@@ -56,6 +56,14 @@ A minimal blocking echo server with no graphics. The host sent 64-byte messages 
 | UDP 2 | 9.5 | 27.9 | 49.4 | 10/450 |
 
 The path ran from a VirtualBox NAT guest over Wi-Fi to the Wii. The test does not locate where packets were lost. A separate check of 200 TCP connects from the same guest to the capture host had a median of 5.6 ms and a maximum of 43 ms; only that summary was kept.
+
+## Capture frames
+
+Thirteen of the 223 captured frames are kept. The rest stay in the local `.audit/` folder.
+
+- `quick_bench/run_084032/`: one frame per workload and the results screen.
+- `gx_bench/run_084853/`: `f003` courtyard, `f012` moving boxes, `f025` static boxes, `f038` spheres, `f051` blended layers.
+- `net_bench/run_090831/`: `f038` baseline, `f151` with 4,000 extra boxes, `f206` disconnected (red walls).
 
 ## Rerunning
 

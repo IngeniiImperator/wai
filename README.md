@@ -31,7 +31,7 @@ Native C99 small language model runtimes, Terminator Cyberdeck + Matrix CRT inte
   - `ftp_deploy.py`: Python stdlib client for `ftpii-sd` with loopback `selftest`, `MEM2`-staged chunked upload/resume, and SHA-256 verification.
   - `nand_archive.py`: Copy-only BootMii `nand.bin` / `keys.bin` archive helper (`--selftest`, `status`, `archive --to sd|usb|both`, `restore`, `usb-copy`) for mounted SD and USB volumes.
   - `roofline_cactus.py`: Hardware-calibrated Wii `MEM1`/`MEM2`/TEV roofline calculator (`--selftest` within `0.78%` of `Cactus-Compute/needle3` `needle3.cact` byte size).
-  - `courtyard_wii/`: Full archive of the 2027-01-02 Wii CPU, GX, and network benchmarks for the shared courtyard (#6).
+  - `courtyard_wii/`: Archive of the 2027-01-02 Wii CPU, GX, and network benchmarks for the shared courtyard (#6).
   - `PROVENANCE.md` & `content/`: Cryptographic provenance ledger, Architecture Decision Records (`adr-018`, `adr-019`), Operations Runbooks (`rb-002`, `rb-003`), Hardware & UI Baselines (`svc-022`, `svc-023`, `svc-024`), Enhancement Requests (`er-040`, `er-041` SD NAND archive vault), Lessons Learned (`les-006`), and session changelogs (`content/changelog/`).
 - **Deferred / Gitignored Local Research:** `k3s-orchestrator/` and `mani-mal/routeForge` evaluation are intentionally gitignored and deferred from the initial push pending operator review by Syntaxis.
 
