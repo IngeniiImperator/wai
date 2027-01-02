@@ -1,0 +1,3 @@
+# Keep the exact binaries used for the recorded runs.
+!*.dol
+!*.elf

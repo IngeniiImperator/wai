@@ -1,0 +1,30 @@
+quick_bench tv=2 fb=640x480 case_s=75 snapshot=ebbc7f4b47d47bb1
+case agon80 frames=4496 fps=59.94 checksum=e4814107 complete=1 over33.3=0 r1=4496 r2=0 r3plus=0
+  work_us mean=122 p50=124 p95=171 p99=178 max=213
+  hash_us mean=40 p50=40 p95=41 p99=41 max=49
+  clear_us mean=2528 p50=2528 p95=2529 p99=2529 max=2546
+  draw_us mean=290 p50=295 p95=503 p99=521 max=533
+  cpu_us mean=2980 p50=2985 p95=3242 p99=3266 max=3276
+  frame_us mean=16683 p50=16683 p95=16684 p99=16684 max=16688
+case agon160 frames=4496 fps=59.94 checksum=dd92ad7c complete=1 over33.3=0 r1=4496 r2=0 r3plus=0
+  work_us mean=133 p50=135 p95=185 p99=192 max=229
+  hash_us mean=162 p50=162 p95=163 p99=163 max=164
+  clear_us mean=2528 p50=2528 p95=2529 p99=2529 max=2530
+  draw_us mean=241 p50=243 p95=371 p99=380 max=385
+  cpu_us mean=3064 p50=3067 p95=3244 p99=3260 max=3271
+  frame_us mean=16683 p50=16683 p95=16684 p99=16684 max=16686
+case flat frames=4496 fps=59.94 checksum=b0384500 complete=1 over33.3=0 r1=4496 r2=0 r3plus=0
+  work_us mean=424 p50=424 p95=424 p99=424 max=427
+  hash_us mean=179 p50=179 p95=180 p99=180 max=181
+  clear_us mean=2529 p50=2529 p95=2529 p99=2529 max=2530
+  draw_us mean=1897 p50=1897 p95=1897 p99=1898 max=1899
+  cpu_us mean=5029 p50=5029 p95=5029 p99=5029 max=5035
+  frame_us mean=16683 p50=16683 p95=16684 p99=16684 max=16685
+case waves frames=4496 fps=59.94 checksum=7efe837c complete=1 over33.3=0 r1=4496 r2=0 r3plus=0
+  work_us mean=700 p50=700 p95=701 p99=701 max=701
+  hash_us mean=180 p50=180 p95=181 p99=181 max=181
+  clear_us mean=2528 p50=2528 p95=2529 p99=2529 max=2530
+  draw_us mean=1897 p50=1897 p95=1898 p99=1898 max=1899
+  cpu_us mean=5306 p50=5306 p95=5307 p99=5307 max=5308
+  frame_us mean=16683 p50=16683 p95=16684 p99=16684 max=16685
+END
