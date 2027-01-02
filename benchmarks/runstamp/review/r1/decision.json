@@ -1,0 +1,110 @@
+{
+ "contract_version": "0.1.0",
+ "is_synthetic": false,
+ "motion_id": "wai_runstamp",
+ "motion_revision": 1,
+ "evidence_snapshot_id": "sha256:dc25a941e6eb80bf076c4b0c030b43653cd51f66f2059fffa2e192032f5f5e69",
+ "policy_version": "gaia_foundation_v1_c9b34f3",
+ "decision_id": "wai_runstamp_r1_decision",
+ "policy_status": "proposed",
+ "deliberation_mode": "independent_agent",
+ "ballot_ids": [
+  "wai_runstamp_r1_gaia",
+  "wai_runstamp_r1_atlas",
+  "wai_runstamp_r1_hermes",
+  "wai_runstamp_r1_athena",
+  "wai_runstamp_r1_apollo",
+  "wai_runstamp_r1_hephaestus",
+  "wai_runstamp_r1_demeter",
+  "wai_runstamp_r1_artemis"
+ ],
+ "threshold_met": false,
+ "council_approval_status": "not_approved",
+ "dissent": [
+  {
+   "member_id": "gaia",
+   "ballot_id": "wai_runstamp_r1_gaia",
+   "summary": "Resubmit after adding code identity and a resolvable results record, excluding or disclosing stamp overhead, flagging partial recordings, requiring owner review before publication, and passing the open ER-042 checks in a pilot.",
+   "evidence_ids": [
+    "motion.md",
+    "er-042-citable-run-recording-and-screen-stamp.md",
+    "adr-020-dual-stamp-run-provenance.md",
+    "recorder_spec.md",
+    "runstamp.py",
+    "run_bench.py",
+    "hooks.diff",
+    "courtyard_readme.md"
+   ]
+  },
+  {
+   "member_id": "atlas",
+   "ballot_id": "wai_runstamp_r1_atlas",
+   "summary": "Resubmit after overhead is measured and excluded from or reported separately in results, the controller reconciles timeouts and early stops, and each run records its commit and binary hash.",
+   "evidence_ids": [
+    "motion.md",
+    "adr-020-dual-stamp-run-provenance.md",
+    "er-042-citable-run-recording-and-screen-stamp.md",
+    "recorder_spec.md",
+    "runstamp.py",
+    "hooks.diff",
+    "stamp.c",
+    "test_runstamp.py"
+   ]
+  },
+  {
+   "member_id": "hermes",
+   "ballot_id": "wai_runstamp_r1_hermes",
+   "summary": "Record a commit and binary hash, resolve the clean.mp4 contradiction, align caption limits, and require human review before publishing.",
+   "evidence_ids": [
+    "motion.md",
+    "er-042-citable-run-recording-and-screen-stamp.md",
+    "recorder_spec.md",
+    "runstamp.py",
+    "run_bench.py",
+    "stamp.c",
+    "hooks.diff"
+   ]
+  },
+  {
+   "member_id": "athena",
+   "ballot_id": "wai_runstamp_r1_athena",
+   "summary": "Before adoption, log the commit and binary hash for each run, define a public index, label stamped results separately, and require owner review before publishing. A limited recorder pilot may proceed now.",
+   "evidence_ids": [
+    "motion.md",
+    "er-042-citable-run-recording-and-screen-stamp.md",
+    "adr-020-dual-stamp-run-provenance.md",
+    "recorder_spec.md",
+    "runstamp.py",
+    "stamp.c",
+    "stamp_gx.c",
+    "hooks.diff",
+    "courtyard_readme.md"
+   ]
+  },
+  {
+   "member_id": "apollo",
+   "ballot_id": "wai_runstamp_r1_apollo",
+   "summary": "Resubmit after timing the stamp separately, logging binary and commit hashes, verifying run IDs in results, and adding clock, frame-drop, and caption criteria to the contract.",
+   "evidence_ids": [
+    "motion.md",
+    "er-042-citable-run-recording-and-screen-stamp.md",
+    "adr-020-dual-stamp-run-provenance.md",
+    "recorder_spec.md",
+    "hooks.diff",
+    "stamp.c",
+    "stamp_gx.c",
+    "runstamp.py",
+    "run_bench.py",
+    "test_runstamp.py",
+    "courtyard_readme.md"
+   ]
+  }
+ ],
+ "human_authorization_status": "pending",
+ "human_authorization_ref": null,
+ "execution_status": "not_started",
+ "execution_receipt_exists": false,
+ "execution_receipt_ref": null,
+ "recorded_at": "2027-01-02T14:53:00Z",
+ "summary": "3 of 8 advisory approvals; 7 required. Motion to adopt the R1 run recording design as standard and hand off the recorder contract was not approved. Separate invocations shared one model and no authenticated ballots were cast."
+}

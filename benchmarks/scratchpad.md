@@ -52,3 +52,14 @@
 ## 2027-01-02 | Courtyard feasibility benchmarks (#6)
 
 Four exploratory runs on the physical Wii are archived in [courtyard_wii](courtyard_wii/README.md), including source, binaries, raw results, and representative capture frames, at the owner's request. The #8 and #9 workloads held 59.94 FPS at 3.0 to 5.3 ms of CPU per frame. A nine-box GX courtyard took 0.71 ms per frame. The networked courtyard held 59.94 FPS and matched 118 of 118 checkpoints, but input latency stalled for up to 3.8 s. A plain echo test showed the same TCP stalls and 6.4% UDP loss. Next: improve the link or move state updates to UDP with local prediction.
+
+## 2027-01-02 | Run stamp pilot (ER-042)
+
+PR #11 merged as `6956dec`. [runstamp](runstamp/README.md) on branch `feat/run-stamp-and-recording` adds an on-screen stamp (run ID, UTC, version, commit, build ID), recording control, and live captions, documented in ER-042, ADR-020, RB-004, SVC-025, and LES-007.
+
+- **Review:** The Gaia Council declined R1 (3 approve, 5 reject). R2 narrowed scope to a 10-run pilot.
+- **Verified:** Nine host tests pass. On the Wii the stamp costs 0.23 ms per frame and is legible through the capture card.
+- **Recorder:** The capture host built contract R3 and reports 10 of 10 checks passed. It is reachable over HTTPS on a private overlay network. The VM reaches the feed but has no token yet.
+- **Known issues:** Frame readback is unreliable, one launch in five never opened port 4311, and extra connections appear during the disconnect phase.
+- **Next:** Install the recorder token, do one full recorded run, then ask the council about the pilot only.
+- **Reminder for Syntaxis:** decide on the R2 pilot after its council review, and say whether "FPS" meant frame rate or first person.

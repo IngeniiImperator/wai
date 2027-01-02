@@ -1,0 +1,12 @@
+{"utc": "2027-01-02T15:21:04.095Z", "t": 0.0, "run_id": "270102-1521-netben-0367", "kind": "start", "task": "net-bench"}
+{"utc": "2027-01-02T15:21:04.357Z", "t": 0.262, "run_id": "270102-1521-netben-0367", "kind": "launched", "dol": "netbench.dol", "sha256": "a001034c183f55e8b4877547b1719d41b4ed3d545675ec74d79dc4901ddab631"}
+{"utc": "2027-01-02T15:21:04.358Z", "t": 0.262, "run_id": "270102-1521-netben-0367", "kind": "caption", "author": "agent", "text": "Networked courtyard test starting"}
+{"utc": "2027-01-02T15:21:16.418Z", "t": 12.323, "run_id": "270102-1521-netben-0367", "kind": "phase", "name": "warmup"}
+{"utc": "2027-01-02T15:21:17.235Z", "t": 13.14, "run_id": "270102-1521-netben-0367", "kind": "phase", "name": "base_1"}
+{"utc": "2027-01-02T15:21:23.372Z", "t": 19.276, "run_id": "270102-1521-netben-0367", "kind": "phase", "name": "fixed_15hz"}
+{"utc": "2027-01-02T15:21:27.992Z", "t": 23.897, "run_id": "270102-1521-netben-0367", "kind": "phase", "name": "load_4000"}
+{"utc": "2027-01-02T15:21:34.035Z", "t": 29.94, "run_id": "270102-1521-netben-0367", "kind": "phase", "name": "disconnect"}
+{"utc": "2027-01-02T15:21:46.160Z", "t": 42.065, "run_id": "270102-1521-netben-0367", "kind": "phase", "name": "base_2"}
+{"utc": "2027-01-02T15:21:52.249Z", "t": 48.159, "run_id": "270102-1521-netben-0367", "kind": "caption", "author": "agent", "text": "Final frame read back from the console"}
+{"utc": "2027-01-02T15:21:52.255Z", "t": 48.16, "run_id": "270102-1521-netben-0367", "kind": "phase", "name": "shot base"}
+{"utc": "2027-01-02T15:22:02.744Z", "t": 58.649, "run_id": "270102-1521-netben-0367", "kind": "stop", "ok": false, "recorded": false, "stop_reason": null}

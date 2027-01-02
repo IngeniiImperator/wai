@@ -12,6 +12,9 @@
 #include <unistd.h>
 #include <errno.h>
 #include <fcntl.h>
+#ifdef RUNSTAMP
+#include "stamp.h"
+#endif
 #else
 #include <time.h>
 #endif
@@ -218,7 +221,12 @@ wait:
 }
 #endif
 
+#ifdef RUNSTAMP
+int main(int argc, char **argv) {
+    stamp_init(argc, argv, "quick-bench");
+#else
 int main(void) {
+#endif
     static const char *names[4] = {"agon80", "agon160", "flat", "waves"};
     static char screen[4][160];
     unsigned tv = 0;
@@ -244,6 +252,9 @@ int main(void) {
     fb[0] = malloc(fbw * fbh * 2);
     fb[1] = malloc(fbw * fbh * 2);
 #endif
+#ifdef RUNSTAMP
+    OUT("run=%s build=%s\n", stamp_run_id(), stamp_build());
+#endif
     OUT("quick_bench tv=%u fb=%dx%d case_s=%d snapshot=%.16s\n", tv, fbw, fbh, CASE_SECONDS, SOURCE_HASH);
     int front = 0;
     for (int k = 0; k < 4; k++) {
@@ -253,6 +264,9 @@ int main(void) {
         memset(height, 0, sizeof height);
         memset(velocity, 0, sizeof velocity);
         memset(pixels, 0, sizeof pixels);
+#ifdef RUNSTAMP
+        stamp_phase(names[k]);
+#endif
 #ifdef GEKKO
         VIDEO_WaitVSync();
 #endif
@@ -269,6 +283,12 @@ int main(void) {
             uint64_t d = micros();
             if (k < 2) agon_draw(front, width); else water_draw(front);
             uint64_t e = micros();
+#ifdef RUNSTAMP
+            uint64_t s0 = micros();
+            stamp_frame();
+            stamp_blit_xfb(fb[front], fbw, fbh);
+            stamp_cost(micros() - s0);
+#endif
             present(front);
             if (home()) return 0;
             now = micros();
@@ -307,6 +327,9 @@ int main(void) {
                  mean[S_HASH] / 1000, mean[S_CLEAR] / 1000, mean[S_DRAW] / 1000,
                  pct(samp[S_CPU], n, 95) / 1000.0, r2 + r3);
     }
+#ifdef RUNSTAMP
+    OUT("stamp_us mean=%u max=%u\n", (unsigned)stamp_cost_mean(), (unsigned)stamp_cost_max());
+#endif
     OUT("END\n");
 #ifdef GEKKO
     present(0);

@@ -1,0 +1,40 @@
+{
+ "dol": "netbench.dol",
+ "dol_sha256": "a001034c183f55e8b4877547b1719d41b4ed3d545675ec74d79dc4901ddab631",
+ "git_at_launch": {
+  "commit": "fc885c6106759ab42eaeb8a12d7f0cca8ccd956b",
+  "dirty": true
+ },
+ "host_sources": {
+  "runstamp.py": "ae0af8a8b5fe7fc2a154539674c9466a495c243ae436c045f4b7f6cad908763a",
+  "host.py": "928db4605108273c78414d2e6a1502a55d3d0351f1089551ede4c65a1baf6e06"
+ },
+ "build": {
+  "built_utc": "2027-01-02T15:07:22.942Z",
+  "build_id": "9a05fa9b",
+  "stamp_line": "v0.2.0 wai@fc885c6+ #9a05fa9b 2027-01-02 15:07Z run-stamp-and-recording",
+  "version": "v0.2.0",
+  "repo": "wai",
+  "branch": "feat/run-stamp-and-recording",
+  "dol_sha256": "a001034c183f55e8b4877547b1719d41b4ed3d545675ec74d79dc4901ddab631",
+  "src_tar_sha256": "952112bb4a89b27badb1ea8dc1f76ab7fae1e8b095d194711083b750dbce9236",
+  "compiler": "powerpc-eabi-gcc (devkitPPC) 16.2.0",
+  "flags": "-std=gnu99 -O2 -Wall -Wno-unused-function -DGEKKO -mrvl -mcpu=750 -meabi -mhard-float -D_REENTRANT -DRUNSTAMP",
+  "git_at_build": {
+   "commit": "fc885c6106759ab42eaeb8a12d7f0cca8ccd956b",
+   "dirty": true
+  },
+  "sources": {
+   "../courtyard_wii/net_bench/wii.c": "5b1492acf8157184a096b73308e7555c5b7320c9eab4cac0c90226858e86871d",
+   "../courtyard_wii/net_bench/core.c": "0c81aad24c73245d195bbc00b1ee3856b8fe4a6835e26828a4fa836699282e16",
+   "stamp.c": "0ec8b89b8bfcd01a20c31c4c8b7d9a2cafeb04c01505fdf85661d57bbc64c43e",
+   "stamp_gx.c": "8d9ba5af9b50adf9f20509540c73b3d062b1569a519285ac6e29223374d91a42",
+   "../courtyard_wii/net_bench/core.h": "f3264cf7a2725802ed9c6f4641042b7fe987eecae9fbd53fd2a3160638d0d79f",
+   "stamp.h": "f2e9b18ab07ede2bcf6658b5cf005f079cc7f593591aabe0ed4936796d82e030",
+   "font8x16.h": "54f20ad0cd0e22f54cadd248fa3f87a4d3a246b396386a90840a499fd2d41ba9",
+   "Makefile": "a796baf5b59ea4911a96a313a8174695abaf4811460e81e4525dd75f24527e0c",
+   "VERSION": "fb31663e843d506f2c2bb375bb125b8e99e8692482d903e7fdcf5aad1f5f72b2",
+   "build_record.py": "44cc4a403e69ddd5a85ad6ed1f4560325e8f051968ae84ff103918aeb5eb6e76"
+  }
+ }
+}

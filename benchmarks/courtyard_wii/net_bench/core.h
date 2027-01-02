@@ -4,7 +4,9 @@
 #include <stdint.h>
 
 #define NENT 3
-enum { OP_STATE = 0x100, OP_RECV, OP_SHOWN, OP_INPUT, OP_STATS, OP_QUIT };
+enum { OP_STATE = 0x100, OP_RECV, OP_SHOWN, OP_INPUT, OP_STATS, OP_QUIT, OP_STAMP, OP_SHOT };
+/* Stamped builds: expose the last presented YUYV frame for readback. */
+void core_set_frame(const void *fb, int w, int h);
 enum { F_CHECK = 1, F_AUTO = 2 };
 
 typedef struct {

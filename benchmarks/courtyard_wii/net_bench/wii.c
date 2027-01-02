@@ -10,6 +10,18 @@
 #include <ogc/lwp_watchdog.h>
 #include <wiiuse/wpad.h>
 #include "core.h"
+#ifdef RUNSTAMP
+#include "stamp.h"
+static void restore_gx(void) {
+    GX_ClearVtxDesc();
+    GX_SetVtxDesc(GX_VA_POS, GX_DIRECT);
+    GX_SetVtxDesc(GX_VA_NRM, GX_DIRECT);
+    GX_SetVtxDesc(GX_VA_TEX0, GX_DIRECT);
+    GX_SetNumChans(1);
+    GX_SetTevOrder(GX_TEVSTAGE0, GX_TEXCOORD0, GX_TEXMAP0, GX_COLOR0A0);
+    GX_SetTevOp(GX_TEVSTAGE0, GX_MODULATE);
+}
+#endif
 
 #define FIFO (512 * 1024)
 #define STEP_US 3000000ULL
@@ -183,7 +195,12 @@ static void scene(const View *v, int first) {
     }
 }
 
+#ifdef RUNSTAMP
+int main(int argc, char **argv) {
+    stamp_init(argc, argv, "net-bench");
+#else
 int main(void) {
+#endif
     VIDEO_Init(); WPAD_Init();
     mode = VIDEO_GetPreferredMode(NULL);
     fb[0] = MEM_K0_TO_K1(SYS_AllocateFramebuffer(mode));
@@ -234,6 +251,9 @@ int main(void) {
     char info[120];
     snprintf(info, sizeof info, "tv=%u fb=%ux%u mem1_free=%u mem2_free=%u", (unsigned)mode->viTVMode,
              mode->fbWidth, mode->xfbHeight, (unsigned)SYS_GetArena1Size(), (unsigned)SYS_GetArena2Size());
+#ifdef RUNSTAMP
+    snprintf(info + strlen(info), sizeof info - strlen(info), " run=%s", stamp_run_id());
+#endif
     core_set_info(info);
     if (core_start(4311) < 0) return 1;
     int first = 0;
@@ -250,6 +270,17 @@ int main(void) {
         View v;
         core_view(&v);
         scene(&v, first);
+#ifdef RUNSTAMP
+        /* Time the stamp on its own and keep it out of measured work. */
+        GX_DrawDone();
+        uint64_t s0 = core_now();
+        stamp_draw_gx(mode->fbWidth, mode->efbHeight);
+        restore_gx();
+        GX_DrawDone();
+        uint32_t sc = core_now() - s0;
+        stamp_cost(sc);
+        a += sc;
+#endif
         cur ^= 1;
         GX_CopyDisp(fb[cur], GX_TRUE);
         GX_DrawDone();
@@ -258,6 +289,9 @@ int main(void) {
         VIDEO_Flush();
         VIDEO_WaitVSync();
         uint64_t t = core_now();
+#ifdef RUNSTAMP
+        core_set_frame(fb[cur], mode->fbWidth, mode->xfbHeight);
+#endif
         core_frame(&v, c - a, t - prev);
         prev = t;
     }

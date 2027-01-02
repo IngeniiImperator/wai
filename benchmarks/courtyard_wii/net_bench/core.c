@@ -1,4 +1,7 @@
 #include "core.h"
+#ifdef RUNSTAMP
+#include "stamp.h"
+#endif
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -138,6 +141,18 @@ static int send_msg(int c, int op, int flags, uint32_t req, uint32_t seq, const 
     memcpy(b + 20, d, len);
     int off = 0, tot = 20 + len;
     uint64_t t0 = core_now();
+#if defined(GEKKO) && defined(RUNSTAMP)
+    /* LES-006: non-blocking sends can duplicate bytes, so send in blocking mode. */
+    net_fcntl(c, F_SETFL, 0);
+    while (off < tot) {
+        int r = S_SEND(c, b + off, tot - off);
+        if (r <= 0) return -1;
+        off += r;
+    }
+    nonblock(c);
+    (void)t0;
+    return 0;
+#endif
     while (off < tot) {
         int r = S_SEND(c, b + off, tot - off);
         if (r > 0) { off += r; continue; }
@@ -148,7 +163,11 @@ static int send_msg(int c, int op, int flags, uint32_t req, uint32_t seq, const 
 }
 
 static int stats(char *o) {
+#ifdef RUNSTAMP
+    int n = snprintf(o, MAXP, "%s stamp_us=%u stamp_max_us=%u\n", info, (unsigned)stamp_cost_mean(), (unsigned)stamp_cost_max());
+#else
     int n = snprintf(o, MAXP, "%s\n", info);
+#endif
     n += snprintf(o + n, MAXP - n, "over1=%u over2=%u states=%u stale=%u conns=%u drops=%u offline_frames=%u offline_over1=%u inputs=%u lost_inputs=%u bytes=%u\n",
                   cnt.over1, cnt.over2, cnt.states, cnt.stale, cnt.conns, cnt.drops, cnt.offline_frames, cnt.offline_over1, cnt.inputs, cnt.lost_inputs, cnt.bytes);
     for (int h = 0; h < H_N; h++)
@@ -157,10 +176,36 @@ static int stats(char *o) {
     return n;
 }
 
+#ifdef RUNSTAMP
+static const volatile uint8_t *shot;
+static int shot_w, shot_h;
+void core_set_frame(const void *fb, int w, int h) { shot = fb; shot_w = w; shot_h = h; }
+#endif
+
 static int handle(int c, const uint8_t *h, const uint8_t *d, int len) {
     int op = rd(h + 4) >> 16, flags = rd(h + 4) & 0xffff;
     uint32_t req = rd(h + 8), seq = rd(h + 12);
     if (op == OP_QUIT) { done = 1; return -1; }
+#ifdef RUNSTAMP
+    if (op == OP_SHOT) {
+        /* Reply with up to 16 rows from row seq, each row in two halves. */
+        static uint8_t row[640];
+        for (int y = seq; shot && y < (int)seq + 16 && y < shot_h; y++)
+            for (int half = 0; half < 2; half++) {
+                const volatile uint8_t *src = shot + (y * shot_w) * 2 + half * 640;
+                for (int i = 0; i < 640; i++) row[i] = src[i];
+                if (send_msg(c, OP_SHOT, half, req, y, row, 640) < 0) return -1;
+            }
+        return send_msg(c, OP_SHOT, 2, req, shot_h, row, 0);
+    }
+    if (op == OP_STAMP) {
+        char line[256];
+        if (len >= (int)sizeof line) return -1;
+        memcpy(line, d, len); line[len] = 0;
+        stamp_command(line);
+        return 0;
+    }
+#endif
     if (op == OP_STATS) {
         static char o[MAXP];
         LOCK();
@@ -218,6 +263,9 @@ static void *net_main(void *arg) {
                 if (!AGAIN(r)) break;
             } else {
                 if (handle(c, buf, buf + 20, need - 20) < 0) break;
+#ifdef RUNSTAMP
+                seen = core_now(); /* a slow reply is not idleness */
+#endif
                 got = 0;
                 continue;
             }
@@ -241,6 +289,9 @@ static void *net_main(void *arg) {
         idle_since = core_now();
     }
     S_CLOSE(ls);
+#if defined(GEKKO) && defined(RUNSTAMP)
+    net_deinit();
+#endif
     return 0;
 }
 

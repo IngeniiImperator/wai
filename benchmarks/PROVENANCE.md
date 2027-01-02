@@ -94,3 +94,14 @@ Divergent scalar `!GEKKO` `q8` reference hashes: `bdc59d32b66d2507` (`stories260
 | `SD:/wai/config.ini` | missing | n/a | n/a | `WAI-PROV-SD-BRIDGE-OFF` |
 
 Superseded live SD `v2.4` readback: `boot.dol` `2,153,056 B` `8959bbfee99f49339a4818559eb7ecc0e6c9f295a6d6dd04145d40b148411e39`; `meta.xml` `705 B` `121a9a1501a3e5fccfd5d658064cc33bebd95149445785bdb83eb6e5dea92d07`.
+
+## 5. Courtyard Benchmarks and Run Stamp (2027-01-02)
+
+| Binary | SHA-256 |
+|---|---|
+| `courtyard_wii/gx_bench/gxbench.dol` | `6e97966bd69251a45ad956d78411221f8b698b45e186cd4f44e13338f22a308b` |
+| `courtyard_wii/net_bench/echo.dol` | `8d05d2b7a3c2e744233dc181409dde9da024e13506c64afc479ad44de044b614` |
+| `courtyard_wii/net_bench/netbench.dol` | `14543b05abf7e46e1f0cebe69eb893f1b5c9d632959151c5910efb2b49689a46` |
+| `courtyard_wii/quick_bench/quick.dol` | `c72ee87a0694723027ab40f9df38018ac4c24db0a0d5ed45606fc2b1f31d618d` |
+
+`courtyard_wii/quick_bench/points.h` derives from the public Asciilands API. Its reuse terms are unestablished and it is outside the MIT license. `runstamp/font8x16.h` derives from DejaVu Sans Mono Bold under the Bitstream Vera license in `runstamp/FONT_LICENSE`. Gaia Council definitions come from `IngeniiImperator/Gaia-council` at `c9b34f3`.
