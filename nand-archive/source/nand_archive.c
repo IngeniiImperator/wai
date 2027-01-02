@@ -406,15 +406,23 @@ static int copy_pair(const char *src_root, const char *dst_root, const NaConfig 
     uint64_t nand_sz = 0, keys_sz = 0;
     if (require_pair(src_root, cfg, &nand_sz, &keys_sz, out) != 0) return -1;
     if (mkdir_p(dst_root) != 0) {
-        set_error(out, "cannot create archive folder");
+        char msg[160];
+        int e = errno;
+        snprintf(msg, sizeof msg, "cannot create archive folder (%s: %s)",
+                 dst_root, e ? strerror(e) : "mkdir failed");
+        set_error(out, msg);
         return -1;
     }
     if (pair_paths(src_root, src_nand, src_keys) != 0 || pair_paths(dst_root, dst_nand, dst_keys) != 0) {
         set_error(out, "path too long");
         return -1;
     }
+    errno = 0;
     if (copy_file(src_nand, dst_nand) != 0 || copy_file(src_keys, dst_keys) != 0) {
-        set_error(out, "copy failed");
+        char msg[160];
+        int e = errno;
+        snprintf(msg, sizeof msg, "copy failed (%s)", e ? strerror(e) : "I/O error");
+        set_error(out, msg);
         return -1;
     }
     if (verify_copy(src_nand, dst_nand, out->nand_sha256) != 0 ||
@@ -503,7 +511,9 @@ int na_archive_dests(const char *src_root, const char *sd_root, const char *usb_
     if (dests & NA_DEST_SD) {
         memset(&one, 0, sizeof one);
         if (copy_pair(src_root, sd_dest, cfg, &one) != 0) {
-            set_error(out, one.error[0] ? one.error : "SD archive failed");
+            char msg[160];
+            snprintf(msg, sizeof msg, "SD: %.148s", one.error[0] ? one.error : "SD archive failed");
+            set_error(out, msg);
             return -1;
         }
         memcpy(out->nand_sha256, one.nand_sha256, NA_HASH_HEX);
@@ -514,8 +524,10 @@ int na_archive_dests(const char *src_root, const char *sd_root, const char *usb_
     if (dests & NA_DEST_USB) {
         memset(&one, 0, sizeof one);
         if (copy_pair(src_root, usb_dest, cfg, &one) != 0) {
+            char msg[160];
             if (wrote) snprintf(out->dest, sizeof out->dest, "%s", dests_text);
-            set_error(out, one.error[0] ? one.error : "USB archive failed");
+            snprintf(msg, sizeof msg, "USB: %.147s", one.error[0] ? one.error : "USB archive failed");
+            set_error(out, msg);
             return -1;
         }
         memcpy(out->nand_sha256, one.nand_sha256, NA_HASH_HEX);

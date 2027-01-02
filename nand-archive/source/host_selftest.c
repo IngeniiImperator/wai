@@ -121,6 +121,16 @@ int main(void) {
             snprintf(colon_golden, sizeof colon_golden, "%s/wai/nand-archive/golden/nand.bin", colon_usb);
             check(na_sha256_file(colon_golden, hash_after) == 0, "colon volume root golden/ readable");
         }
+        {
+            char blocked_usb[320];
+            snprintf(blocked_usb, sizeof blocked_usb, "%s/blocked-usb", tmpl);
+            mkdir(blocked_usb, 0777);
+            check(chmod(blocked_usb, 0555) == 0, "USB fixture made read-only");
+            check(na_archive_dests(sd, sd, blocked_usb, NA_DEST_SD | NA_DEST_USB, "partial", &cfg, &res) != 0 &&
+                      res.dest[0] != '\0' && strstr(res.error, "USB:") != NULL,
+                  "partial dual-dest failure keeps SD dest and prefixes USB error");
+            check(chmod(blocked_usb, 0777) == 0, "USB fixture restored writable");
+        }
     }
 
     cfg.min_free = ~(uint64_t)0;
