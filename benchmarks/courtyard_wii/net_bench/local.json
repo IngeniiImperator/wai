@@ -1,0 +1,374 @@
+{
+ "warmup": {
+  "secs": 0.5,
+  "load": 0,
+  "immediate": true,
+  "rtt_ms": {
+   "n": 9,
+   "p50": 1.01,
+   "p95": 19.63,
+   "p99": 19.63,
+   "max": 19.63
+  },
+  "checks_sent": 0,
+  "checks_ok": 0,
+  "checks_bad": 0,
+  "recover_ms": null,
+  "client": {
+   "info": "host client",
+   "over1": 8,
+   "over2": 2,
+   "states": 9,
+   "stale": 0,
+   "conns": 0,
+   "drops": 0,
+   "offline_frames": 0,
+   "offline_over1": 0,
+   "inputs": 2,
+   "lost_inputs": 0,
+   "bytes": 576,
+   "frame": {
+    "n": 28,
+    "mean": 18850,
+    "p50": 17500,
+    "p95": 52500,
+    "p99": 57750,
+    "max": 57621
+   },
+   "work": {
+    "n": 28,
+    "mean": 100,
+    "p50": 250,
+    "p95": 250,
+    "p99": 250,
+    "max": 100
+   },
+   "gap": {
+    "n": 8,
+    "mean": 58517,
+    "p50": 47750,
+    "p95": 86000,
+    "p99": 86000,
+    "max": 85936
+   },
+   "input": {
+    "n": 2,
+    "mean": 27844,
+    "p50": 21000,
+    "p95": 34750,
+    "p99": 34750,
+    "max": 34701
+   }
+  }
+ },
+ "base_1": {
+  "secs": 6.0,
+  "load": 0,
+  "immediate": true,
+  "rtt_ms": {
+   "n": 109,
+   "p50": 1.44,
+   "p95": 22.78,
+   "p99": 29.59,
+   "max": 32.56
+  },
+  "checks_sent": 20,
+  "checks_ok": 20,
+  "checks_bad": 0,
+  "recover_ms": null,
+  "client": {
+   "info": "host client",
+   "over1": 46,
+   "over2": 4,
+   "states": 109,
+   "stale": 0,
+   "conns": 0,
+   "drops": 0,
+   "offline_frames": 0,
+   "offline_over1": 0,
+   "inputs": 20,
+   "lost_inputs": 0,
+   "bytes": 6976,
+   "frame": {
+    "n": 353,
+    "mean": 17060,
+    "p50": 17000,
+    "p95": 32000,
+    "p99": 48500,
+    "max": 53490
+   },
+   "work": {
+    "n": 353,
+    "mean": 100,
+    "p50": 250,
+    "p95": 250,
+    "p99": 250,
+    "max": 100
+   },
+   "gap": {
+    "n": 109,
+    "mean": 55723,
+    "p50": 62000,
+    "p95": 82500,
+    "p99": 85750,
+    "max": 96464
+   },
+   "input": {
+    "n": 20,
+    "mean": 45311,
+    "p50": 37000,
+    "p95": 68750,
+    "p99": 116250,
+    "max": 116111
+   }
+  }
+ },
+ "fixed_15hz": {
+  "secs": 4.5,
+  "load": 0,
+  "immediate": false,
+  "rtt_ms": {
+   "n": 68,
+   "p50": 1.34,
+   "p95": 16.17,
+   "p99": 20.34,
+   "max": 20.34
+  },
+  "checks_sent": 20,
+  "checks_ok": 19,
+  "checks_bad": 0,
+  "recover_ms": null,
+  "client": {
+   "info": "host client",
+   "over1": 26,
+   "over2": 2,
+   "states": 67,
+   "stale": 1,
+   "conns": 0,
+   "drops": 0,
+   "offline_frames": 0,
+   "offline_over1": 0,
+   "inputs": 15,
+   "lost_inputs": 0,
+   "bytes": 4352,
+   "frame": {
+    "n": 286,
+    "mean": 17017,
+    "p50": 17000,
+    "p95": 31500,
+    "p99": 40750,
+    "max": 43002
+   },
+   "work": {
+    "n": 286,
+    "mean": 100,
+    "p50": 250,
+    "p95": 250,
+    "p99": 250,
+    "max": 100
+   },
+   "gap": {
+    "n": 67,
+    "mean": 66624,
+    "p50": 67000,
+    "p95": 84750,
+    "p99": 91750,
+    "max": 91524
+   },
+   "input": {
+    "n": 14,
+    "mean": 62578,
+    "p50": 52000,
+    "p95": 118500,
+    "p99": 118500,
+    "max": 118284
+   }
+  }
+ },
+ "load_4000": {
+  "secs": 6.0,
+  "load": 4000,
+  "immediate": true,
+  "rtt_ms": {
+   "n": 109,
+   "p50": 1.55,
+   "p95": 13.53,
+   "p99": 21.27,
+   "max": 23.4
+  },
+  "checks_sent": 20,
+  "checks_ok": 20,
+  "checks_bad": 0,
+  "recover_ms": null,
+  "client": {
+   "info": "host client",
+   "over1": 46,
+   "over2": 3,
+   "states": 109,
+   "stale": 0,
+   "conns": 0,
+   "drops": 0,
+   "offline_frames": 0,
+   "offline_over1": 0,
+   "inputs": 20,
+   "lost_inputs": 0,
+   "bytes": 6976,
+   "frame": {
+    "n": 344,
+    "mean": 17473,
+    "p50": 17000,
+    "p95": 33500,
+    "p99": 41250,
+    "max": 167696
+   },
+   "work": {
+    "n": 344,
+    "mean": 100,
+    "p50": 250,
+    "p95": 250,
+    "p99": 250,
+    "max": 100
+   },
+   "gap": {
+    "n": 109,
+    "mean": 58729,
+    "p50": 61750,
+    "p95": 82250,
+    "p99": 191750,
+    "max": 411680
+   },
+   "input": {
+    "n": 21,
+    "mean": 53452,
+    "p50": 35750,
+    "p95": 74250,
+    "p99": 253250,
+    "max": 253065
+   }
+  }
+ },
+ "disconnect": {
+  "secs": 12,
+  "load": 0,
+  "immediate": true,
+  "rtt_ms": {
+   "n": 128,
+   "p50": 2.19,
+   "p95": 18.47,
+   "p99": 28.82,
+   "max": 46.54
+  },
+  "checks_sent": 12,
+  "checks_ok": 12,
+  "checks_bad": 0,
+  "recover_ms": 42.0,
+  "client": {
+   "info": "host client",
+   "over1": 88,
+   "over2": 5,
+   "states": 128,
+   "stale": 0,
+   "conns": 1,
+   "drops": 1,
+   "offline_frames": 292,
+   "offline_over1": 39,
+   "inputs": 22,
+   "lost_inputs": 0,
+   "bytes": 8192,
+   "frame": {
+    "n": 705,
+    "mean": 17072,
+    "p50": 17000,
+    "p95": 32250,
+    "p99": 40750,
+    "max": 61180
+   },
+   "work": {
+    "n": 705,
+    "mean": 100,
+    "p50": 250,
+    "p95": 250,
+    "p99": 250,
+    "max": 100
+   },
+   "gap": {
+    "n": 127,
+    "mean": 54458,
+    "p50": 59500,
+    "p95": 79500,
+    "p99": 86250,
+    "max": 102538
+   },
+   "input": {
+    "n": 22,
+    "mean": 46633,
+    "p50": 40750,
+    "p95": 86750,
+    "p99": 108250,
+    "max": 108128
+   }
+  }
+ },
+ "base_2": {
+  "secs": 6.0,
+  "load": 0,
+  "immediate": true,
+  "rtt_ms": {
+   "n": 110,
+   "p50": 1.71,
+   "p95": 18.93,
+   "p99": 22.41,
+   "max": 22.71
+  },
+  "checks_sent": 20,
+  "checks_ok": 20,
+  "checks_bad": 0,
+  "recover_ms": null,
+  "client": {
+   "info": "host client",
+   "over1": 38,
+   "over2": 5,
+   "states": 110,
+   "stale": 0,
+   "conns": 0,
+   "drops": 0,
+   "offline_frames": 0,
+   "offline_over1": 0,
+   "inputs": 20,
+   "lost_inputs": 0,
+   "bytes": 7040,
+   "frame": {
+    "n": 350,
+    "mean": 17205,
+    "p50": 17500,
+    "p95": 30250,
+    "p99": 42750,
+    "max": 61107
+   },
+   "work": {
+    "n": 350,
+    "mean": 100,
+    "p50": 250,
+    "p95": 250,
+    "p99": 250,
+    "max": 100
+   },
+   "gap": {
+    "n": 110,
+    "mean": 55131,
+    "p50": 60750,
+    "p95": 83000,
+    "p99": 87250,
+    "max": 122039
+   },
+   "input": {
+    "n": 20,
+    "mean": 51329,
+    "p50": 46750,
+    "p95": 79250,
+    "p99": 113250,
+    "max": 113244
+   }
+  }
+ }
+}
